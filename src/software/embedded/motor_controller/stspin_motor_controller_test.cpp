@@ -81,6 +81,10 @@ class StSpinMotorControllerTest
 
         LOG(INFO) << "PID configuration complete";
 
+        LOG(INFO) << "WAITING";
+        std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+        LOG(INFO) << "WAITING DONE";
+
         LOG(INFO) << "Running " << args_.mode << " profile";
 
         for (const int16_t setpoint : args_.setpoints)
@@ -93,6 +97,8 @@ class StSpinMotorControllerTest
             StSpinMotorController::OutgoingMessage command_message;
             if (args_.mode == "speed")
             {
+                LOG(INFO) << "Speed: " << static_cast<int>(setpoint) << " RPM";
+
                 command_message = SetTargetSpeedMessage{
                     .motor_enabled          = true,
                     .motor_target_speed_rpm = setpoint,
@@ -100,6 +106,8 @@ class StSpinMotorControllerTest
             }
             else if (args_.mode == "torque")
             {
+                LOG(INFO) << "Current: " << static_cast<int>(setpoint);
+
                 command_message = SetTargetTorqueMessage{
                     .motor_enabled       = true,
                     .motor_target_torque = setpoint,

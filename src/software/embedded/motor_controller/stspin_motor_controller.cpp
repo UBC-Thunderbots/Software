@@ -44,14 +44,25 @@ void StSpinMotorController::setup()
         motor_status_[motor].enabled = true;
     }
 
+    LOG(INFO) << "Pause for encoder calibration";
+    for (const MotorIndex motor : driveMotors())
+    {
+        sendAndReceiveMessage(motor, SetTargetSpeedMessage{
+            .motor_enabled          = true,
+            .motor_target_speed_rpm = 0,
+        });
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+    LOG(INFO) << "Done pausing for encoder calibration";
+
     for (const MotorIndex motor : driveMotors())
     {
         sendAndReceiveMessage(motor,
                               SetPidSpeedKpKiMessage{.kp = SPEED_PID_PROPORTIONAL_GAIN,
                                                      .ki = SPEED_PID_INTEGRAL_GAIN});
-        sendAndReceiveMessage(motor,
-                              SetPidTorqueKpKiMessage{.kp = TORQUE_PID_PROPORTIONAL_GAIN,
-                                                      .ki = TORQUE_PID_INTEGRAL_GAIN});
+        // sendAndReceiveMessage(motor,
+        //                       SetPidTorqueKpKiMessage{.kp = TORQUE_PID_PROPORTIONAL_GAIN,
+        //                                               .ki = TORQUE_PID_INTEGRAL_GAIN});
     }
 }
 
@@ -187,6 +198,7 @@ int StSpinMotorController::readThenWriteVelocity(const MotorIndex motor,
     };
 
     sendAndReceiveMessage(motor, outgoing_message);
+    sendMotorStatusToPlotJuggler(motor);
 
     return motor_status_.at(motor).speed;
 }
