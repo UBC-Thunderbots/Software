@@ -158,6 +158,39 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
         help="Which interface to communicate over",
     )
     field_group.add_argument(
+        "--vision_interface",
+        action="store",
+        type=str,
+        default=None,
+        help="Which interface to listen for SSL vision on, defaults to --interface "
+        + "(open loop field tests only)",
+    )
+    field_group.add_argument(
+        "--vision_robot_id",
+        action="store",
+        type=int,
+        default=None,
+        help="The id vision sees the tested robot as, if it differs from the "
+        + "robot's id (open loop field tests only)",
+    )
+    field_group.add_argument(
+        "--angle_deg",
+        action="store",
+        type=float,
+        default=0.0,
+        help="The local-frame heading to drive at in degrees, 0 is forward and "
+        + "angles increase CCW (open loop angle field test only)",
+    )
+    field_group.add_argument(
+        "--csv_name",
+        action="store",
+        type=str,
+        default=None,
+        help="Name of a CSV file in ~/Documents/open_loop_robot_testing to also log "
+        + "the values sent to PlotJuggler to, appended to if it exists "
+        + "(open loop field tests only)",
+    )
+    field_group.add_argument(
         "--channel",
         action="store",
         type=int,

@@ -101,3 +101,80 @@ py_library(
         requirement("pytest"),
     ],
 )
+
+py_library(
+    name = "csv_logger",
+    srcs = [
+        "csv_logger.py",
+    ],
+)
+
+py_library(
+    name = "plotjuggler_sender",
+    srcs = [
+        "plotjuggler_sender.py",
+    ],
+    data = [
+        "//software:py_constants.so",
+    ],
+)
+
+py_library(
+    name = "open_loop_field_test_runner",
+    srcs = [
+        "open_loop_field_test_runner.py",
+    ],
+    data = [
+        "//software:py_constants.so",
+        "//software:python_bindings.so",
+    ],
+    deps = [
+        ":csv_logger",
+        ":plotjuggler_sender",
+        ":util",
+        "//proto:import_all_protos",
+        "//software/logger:py_logger",
+        "//software/thunderscope",
+        "//software/thunderscope:config",
+        "//software/thunderscope:constants",
+        "//software/thunderscope:estop_helpers",
+        "//software/thunderscope:robot_communication",
+        "//software/thunderscope:thread_safe_buffer",
+        "//software/thunderscope:wifi_communication_manager",
+        requirement("pytest"),
+    ],
+)
+
+py_library(
+    name = "open_loop_field_test_helpers",
+    srcs = [
+        "open_loop_field_test_helpers.py",
+    ],
+    deps = [
+        "//software/logger:py_logger",
+    ],
+)
+
+py_test(
+    name = "open_loop_field_square_test",
+    srcs = [
+        "open_loop_field_square_test.py",
+    ],
+    deps = [
+        ":open_loop_field_test_helpers",
+        "//software:conftest",
+        requirement("pytest"),
+    ],
+)
+
+py_test(
+    name = "open_loop_field_angle_test",
+    srcs = [
+        "open_loop_field_angle_test.py",
+    ],
+    deps = [
+        ":open_loop_field_test_helpers",
+        "//software:conftest",
+        requirement("pytest"),
+    ],
+)
