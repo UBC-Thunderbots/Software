@@ -66,8 +66,8 @@ class StSpinMotorController : public MotorController
 
     static constexpr int RESET_GPIO_PIN = 12;
 
-    static constexpr int SPEED_PID_PROPORTIONAL_GAIN  = 7000;
-    static constexpr int SPEED_PID_INTEGRAL_GAIN      = 7800;
+    static constexpr int SPEED_PID_PROPORTIONAL_GAIN  = 6800;
+    static constexpr int SPEED_PID_INTEGRAL_GAIN      = 7200;
     // static constexpr int TORQUE_PID_PROPORTIONAL_GAIN = 103;
     // static constexpr int TORQUE_PID_INTEGRAL_GAIN     = 57;
 
