@@ -22,27 +22,22 @@ EuclideanToWheel::EuclideanToWheel(const robot_constants::RobotConstants& robot_
     const double b_bl = t;
     const double b_br = (M_PI - t);
 
-    // Mapped to the robot frame: +X = Forward, +Y = Left
-    const double fr_x = robot_constants_.fr_x_pos_meters;
-    const double fr_y = robot_constants_.fr_y_pos_meters;
-    const double fl_x = robot_constants_.fl_x_pos_meters;
-    const double fl_y = robot_constants_.fl_y_pos_meters;
-    const double bl_x = robot_constants_.bl_x_pos_meters;
-    const double bl_y = robot_constants_.bl_y_pos_meters;
-    const double br_x = robot_constants_.br_x_pos_meters;
-    const double br_y = robot_constants_.br_y_pos_meters;
-
+    // Distance from the centre of the robot to the centre of each wheel [m]
+    const double fr_r = robot_constants_.fr_distance_meters;
+    const double fl_r = robot_constants_.fl_distance_meters;
+    const double bl_r = robot_constants_.bl_distance_meters;
+    const double br_r = robot_constants_.br_distance_meters;
 
     // Assuming that CCW when looking end of shaft into motor is the positive direction.
-    // Formula is u_1 = v_x * cos(B_1) + v_y * sin(B_1) + W * (x_1 * sin(B_1) - y_1 *
-    // cos(B_1))
+    // Formula is u_i = -(v_x * cos(B_i) + v_y * sin(B_i)) + W * r_i, treating each
+    // wheel's rolling direction as tangent to the circle of radius r_i.
 
     // clang-format off
     euclidean_to_wheel_velocity_D_ <<
-         -std::cos(b_fr), -std::sin(b_fr), -(fr_x * std::sin(b_fr) - fr_y * std::cos(b_fr)),
-         -std::cos(b_fl), -std::sin(b_fl), -(fl_x * std::sin(b_fl) - fl_y * std::cos(b_fl)),
-         -std::cos(b_bl), -std::sin(b_bl), -(bl_x * std::sin(b_bl) - bl_y * std::cos(b_bl)),
-         -std::cos(b_br), -std::sin(b_br), -(br_x * std::sin(b_br) - br_y * std::cos(b_br));
+         -std::cos(b_fr), -std::sin(b_fr), fr_r,
+         -std::cos(b_fl), -std::sin(b_fl), fl_r,
+         -std::cos(b_bl), -std::sin(b_bl), bl_r,
+         -std::cos(b_br), -std::sin(b_br), br_r;
     // clang-format on
 
     // Inverse of euclidean to wheel matrix (D) for converting wheel velocity to euclidean

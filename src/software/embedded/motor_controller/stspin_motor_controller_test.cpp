@@ -81,10 +81,6 @@ class StSpinMotorControllerTest
 
         LOG(INFO) << "PID configuration complete";
 
-        LOG(INFO) << "WAITING";
-        std::this_thread::sleep_for(std::chrono::milliseconds(5000));
-        LOG(INFO) << "WAITING DONE";
-
         LOG(INFO) << "Running " << args_.mode << " profile";
 
         for (const int16_t setpoint : args_.setpoints)
