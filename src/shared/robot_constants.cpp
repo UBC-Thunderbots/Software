@@ -1,5 +1,7 @@
 #include "shared/robot_constants.h"
 
+#include <cmath>
+
 #include "shared/constants.h"
 
 namespace robot_constants
@@ -13,14 +15,11 @@ RobotConstants createRobotConstants()
         .front_wheel_angle_deg = 35.0f,
         .back_wheel_angle_deg  = 40.0f,
 
-        .fr_x_pos_meters = 0.03485f,
-        .fr_y_pos_meters = -0.06632f,
-        .fl_x_pos_meters = 0.03485f,
-        .fl_y_pos_meters = 0.06632f,
-        .bl_x_pos_meters = -0.04985f,
-        .bl_y_pos_meters = 0.05592f,
-        .br_x_pos_meters = -0.04985f,
-        .br_y_pos_meters = -0.05592f,
+        // sqrt(x^2 + y^2) of each wheel's centre, in the robot frame
+        .fr_distance_meters = 0.074994f,
+        .fl_distance_meters = 0.074994f,
+        .bl_distance_meters = 0.074994f,
+        .br_distance_meters = 0.074994f,
 
         .front_of_robot_width_meters = 0.11f,
         .dribbler_width_meters       = 0.07825f,
@@ -30,7 +29,7 @@ RobotConstants createRobotConstants()
         .max_force_dribbler_speed_rpm  = -12000,
 
         // Motor constant
-        .motor_max_acceleration_m_per_s_2 = 4.5f,
+        .motor_max_acceleration_m_per_s_2 = 3.5f,
 
         // Robot's linear movement constants
         .robot_max_speed_m_per_s            = 3.0f,

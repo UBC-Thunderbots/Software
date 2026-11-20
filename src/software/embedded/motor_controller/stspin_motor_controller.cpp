@@ -47,15 +47,32 @@ void StSpinMotorController::setup()
     std::this_thread::sleep_for(std::chrono::milliseconds(2000));
     LOG(INFO) << "Done pausing for encoder calibration";
 
-    //for (const MotorIndex motor : driveMotors())
-    //{
-    //    sendAndReceiveMessage(motor,
-    //                          SetPidSpeedKpKiMessage{.kp = SPEED_PID_PROPORTIONAL_GAIN,
-    //                                                 .ki = SPEED_PID_INTEGRAL_GAIN});
-    //    sendAndReceiveMessage(motor,
-    //                          SetPidTorqueKpKiMessage{.kp = TORQUE_PID_PROPORTIONAL_GAIN,
-    //                                                  .ki = TORQUE_PID_INTEGRAL_GAIN});
-    //}
+    LOG(INFO) << "Pause for encoder calibration";
+    for (const MotorIndex motor : driveMotors())
+    {
+        sendAndReceiveMessage(motor, SetTargetSpeedMessage{
+            .motor_enabled          = true,
+            .motor_target_speed_rpm = 0,
+        });
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+    LOG(INFO) << "Done pausing for encoder calibration";
+
+    for (const MotorIndex motor : driveMotors())
+    {
+        sendAndReceiveMessage(motor,
+                              SetPidSpeedKpKiMessage{.kp = SPEED_PID_PROPORTIONAL_GAIN,
+                                                     .ki = SPEED_PID_INTEGRAL_GAIN});
+        // sendAndReceiveMessage(motor,
+        //                       SetSpeedFeedForwardKaKvMessage{.ka = 300,
+        //                                              .kv = 0});
+         // sendAndReceiveMessage(motor,
+         //                       SetSpeedFeedForwardKsMessage{.ks = 800,
+         //                                              });
+        // sendAndReceiveMessage(motor,
+        //                       SetPidTorqueKpKiMessage{.kp = TORQUE_PID_PROPORTIONAL_GAIN,
+        //                                               .ki = TORQUE_PID_INTEGRAL_GAIN});
+    }
 }
 
 void StSpinMotorController::reset()
@@ -190,6 +207,7 @@ int StSpinMotorController::readThenWriteVelocity(const MotorIndex motor,
     };
 
     sendAndReceiveMessage(motor, outgoing_message);
+    sendMotorStatusToPlotJuggler(motor);
 
     return motor_status_.at(motor).speed;
 }
@@ -487,11 +505,11 @@ void StSpinMotorController::sendMotorStatusToPlotJuggler(const MotorIndex motor)
     const MotorStatus& motor_status = motor_status_.at(motor);
 
     LOG(PLOTJUGGLER) << *createPlotJugglerValue({
-        {"speed_" + motor, motor_status.speed},
-        {"speed_ref_" + motor, motor_status.speed_ref},
-        {"iq_" + motor, motor_status.iq},
-        {"iq_ref_" + motor, motor_status.iq_ref},
-        {"id_" + motor, motor_status.id},
-        {"id_ref_" + motor, motor_status.id_ref},
+        {motor + "/speed", motor_status.speed},
+        {motor + "/speed_ref", motor_status.speed_ref},
+        {motor + "/iq", motor_status.iq},
+        {motor + "/iq_ref", motor_status.iq_ref},
+        {motor + "/id", motor_status.id},
+        {motor + "/id_ref", motor_status.id_ref},
     });
 }

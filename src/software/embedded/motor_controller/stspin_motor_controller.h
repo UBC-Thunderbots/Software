@@ -12,9 +12,9 @@
 /**
  * Motor controller for controlling our 6th generation STSPIN motor drivers.
  *
- * We communicate with our MDv6 boards over SPI in full-duplex mode using a custom
- * frame-based protocol. This protocol is documented in the MDv6 firmware repo, which
- * can be found at https://github.com/UBC-Thunderbots/MDv6_Firmware
+ * We communicate with our MDv6.5 boards over SPI in full-duplex mode using a custom
+ * frame-based protocol. This protocol is documented in the MDv6.5 firmware repo, which
+ * can be found at https://github.com/UBC-Thunderbots/MDv6.5_Firmware
  */
 class StSpinMotorController : public MotorController
 {
@@ -33,7 +33,6 @@ class StSpinMotorController : public MotorController
     void immediatelyDisable() override;
 
    private:
-    // TODO: #3750 Use a template function instead of std::variant.
     using OutgoingMessage =
         std::variant<NoOpMessage, SetResponseTypeMessage, SetTargetSpeedMessage,
                      SetTargetTorqueMessage, SetPidTorqueKpKiMessage,
@@ -67,10 +66,19 @@ class StSpinMotorController : public MotorController
 
     static constexpr int RESET_GPIO_PIN = 12;
 
-    static constexpr int SPEED_PID_PROPORTIONAL_GAIN  = 439;
-    static constexpr int SPEED_PID_INTEGRAL_GAIN      = 535;
-    static constexpr int TORQUE_PID_PROPORTIONAL_GAIN = 336;
-    static constexpr int TORQUE_PID_INTEGRAL_GAIN     = 170;
+    static constexpr int SPEED_PID_PROPORTIONAL_GAIN  = 6800;
+
+
+
+
+
+    \
+
+
+    static constexpr int SPEED_PID_INTEGRAL_GAIN      = 7200
+    ;
+    // static constexpr int TORQUE_PID_PROPORTIONAL_GAIN = 103;
+    // static constexpr int TORQUE_PID_INTEGRAL_GAIN     = 57;
 
     robot_constants::RobotConstants robot_constants_;
 
