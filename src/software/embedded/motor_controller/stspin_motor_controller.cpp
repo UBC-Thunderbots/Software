@@ -38,14 +38,11 @@ void StSpinMotorController::setup()
 {
     reset();
 
-    LOG(INFO) << "Pause for encoder calibration";
     for (const MotorIndex motor : reflective_enum::values<MotorIndex>())
     {
         motor_status_[motor]         = MotorStatus();
         motor_status_[motor].enabled = true;
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
-    LOG(INFO) << "Done pausing for encoder calibration";
 
     LOG(INFO) << "Pause for encoder calibration";
     for (const MotorIndex motor : driveMotors())
