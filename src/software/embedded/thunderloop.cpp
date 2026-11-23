@@ -263,6 +263,14 @@ void Thunderloop::updateRobotLocalizer(const TbotsProto::Primitive& primitive)
             createAngle(primitive.move().w_traj_params().start_angle());
         robot_localizer_->update(
             RobotLocalizer::VisionData{position, orientation, RTT_S / 2});
+
+        const std::string prefix =
+            "robot_" + std::to_string(robot_status_.robot_id()) + "/raw/vision/";
+        LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+            {prefix + "x", position.x()},
+            {prefix + "y", position.y()},
+            {prefix + "orientation", orientation.toRadians()},
+        });
     }
 }
 
@@ -283,11 +291,19 @@ void Thunderloop::sendRobotStateToPlotJuggler(const RobotState& robot_state) con
 
 void Thunderloop::updateRobotLocalizer(const TbotsProto::RobotStatus& robot_status)
 {
+    const std::string prefix =
+        "robot_" + std::to_string(robot_status.robot_id()) + "/raw/";
+
     // Separate update is okay because measurement model is linear
     if (robot_status.has_imu_status())
     {
-        robot_localizer_->update(RobotLocalizer::ImuData{
-            createAngularVelocity(robot_status.imu_status().angular_velocity())});
+        const AngularVelocity angular_velocity =
+            createAngularVelocity(robot_status.imu_status().angular_velocity());
+        robot_localizer_->update(RobotLocalizer::ImuData{angular_velocity});
+
+        LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+            {prefix + "imu/angular_velocity", angular_velocity.toRadians()},
+        });
     }
     if (robot_status.has_motor_status())
     {
@@ -296,5 +312,11 @@ void Thunderloop::updateRobotLocalizer(const TbotsProto::RobotStatus& robot_stat
         const AngularVelocity angular_velocity =
             createAngularVelocity(robot_status.motor_status().angular_velocity());
         robot_localizer_->update(RobotLocalizer::MotorData{velocity, angular_velocity});
+
+        LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+            {prefix + "motor/local_v_x", velocity.x()},
+            {prefix + "motor/local_v_y", velocity.y()},
+            {prefix + "motor/angular_velocity", angular_velocity.toRadians()},
+        });
     }
 }

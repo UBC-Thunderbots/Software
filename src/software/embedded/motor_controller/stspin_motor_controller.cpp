@@ -63,9 +63,9 @@ void StSpinMotorController::setup()
         // sendAndReceiveMessage(motor,
         //                       SetSpeedFeedForwardKaKvMessage{.ka = 300,
         //                                              .kv = 0});
-         // sendAndReceiveMessage(motor,
-         //                       SetSpeedFeedForwardKsMessage{.ks = 800,
-         //                                              });
+        //   sendAndReceiveMessage(motor,
+        //                         SetSpeedFeedForwardKsMessage{.ks = 400,
+        //                                                });
         // sendAndReceiveMessage(motor,
         //                       SetPidTorqueKpKiMessage{.kp = TORQUE_PID_PROPORTIONAL_GAIN,
         //                                               .ki = TORQUE_PID_INTEGRAL_GAIN});

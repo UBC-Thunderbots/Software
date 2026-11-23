@@ -71,20 +71,20 @@ def test_basic_rotation(angle, gameplay_test_runner):
     "start_position, end_position",
     [
         (
-            tbots_cpp.Point(-1.5, 0.6),
-            tbots_cpp.Point(-0.3, 0.6),
+            tbots_cpp.Point(-1.7, 1.0),
+            tbots_cpp.Point(-0.9, 1.0),
         ),
         (
-            tbots_cpp.Point(-0.3, 0.6),
-            tbots_cpp.Point(-0.3, -0.6),
+            tbots_cpp.Point(-0.9, 1.0),
+            tbots_cpp.Point(-0.9, 0.2),
         ),
         (
-            tbots_cpp.Point(-0.3, -0.6),
-            tbots_cpp.Point(-1.5, -0.6),
+            tbots_cpp.Point(-0.9, 0.2),
+            tbots_cpp.Point(-1.7, 0.2),
         ),
         (
-            tbots_cpp.Point(-1.5, -0.6),
-            tbots_cpp.Point(-1.5, 0.6),
+            tbots_cpp.Point(-1.7, 0.2),
+            tbots_cpp.Point(-1.7, 1.0),
         ),
     ],
 )

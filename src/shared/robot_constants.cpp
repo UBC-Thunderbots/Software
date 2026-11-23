@@ -15,7 +15,6 @@ RobotConstants createRobotConstants()
         .front_wheel_angle_deg = 35.0f,
         .back_wheel_angle_deg  = 40.0f,
 
-        // sqrt(x^2 + y^2) of each wheel's centre, in the robot frame
         .fr_distance_meters = 0.074994f,
         .fl_distance_meters = 0.074994f,
         .bl_distance_meters = 0.074994f,
@@ -33,10 +32,10 @@ RobotConstants createRobotConstants()
 
         // Robot's linear movement constants
         .robot_max_speed_m_per_s            = 3.0f,
-        .robot_trajectory_max_speed_m_per_s = 2.5f,
+        .robot_trajectory_max_speed_m_per_s = 4.0f,
 
-        .robot_max_acceleration_m_per_s_2 = 4.5f,
-        .robot_max_deceleration_m_per_s_2 = 3.0f,
+        .robot_max_acceleration_m_per_s_2 = 5.0f,
+        .robot_max_deceleration_m_per_s_2 = 5.0f,
 
         .robot_trajectory_max_acceleration_m_per_s_2 = 3.0f,
         .robot_trajectory_max_deceleration_m_per_s_2 = 2.0f,
