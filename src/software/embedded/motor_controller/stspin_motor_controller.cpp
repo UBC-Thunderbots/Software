@@ -68,8 +68,8 @@ void StSpinMotorController::setup()
             // sendAndReceiveMessage(motor,
             //                     SetSpeedFeedForwardKaKvMessage{.ka = FRONT_SPEED_FEED_FORWARD_KA,
             //                                             .kv = FRONT_SPEED_FEED_FORWARD_KV});
-            // sendAndReceiveMessage(motor,
-            //                     SetSpeedFeedForwardKsMessage{.ks = FRONT_SPEED_FEED_FORWARD_KS});
+             sendAndReceiveMessage(motor,
+                                 SetSpeedFeedForwardKsMessage{.ks = FRONT_SPEED_FEED_FORWARD_KS});
         }
         else if (motor == MotorIndex::BACK_LEFT || motor == MotorIndex::BACK_RIGHT)
         {
@@ -82,8 +82,8 @@ void StSpinMotorController::setup()
             // sendAndReceiveMessage(motor,
             //                     SetSpeedFeedForwardKaKvMessage{.ka = BACK_SPEED_FEED_FORWARD_KA,
             //                                             .kv = BACK_SPEED_FEED_FORWARD_KV});
-            // sendAndReceiveMessage(motor,
-            //                     SetSpeedFeedForwardKsMessage{.ks = BACK_SPEED_FEED_FORWARD_KS});
+             sendAndReceiveMessage(motor,
+                                 SetSpeedFeedForwardKsMessage{.ks = BACK_SPEED_FEED_FORWARD_KS});
         }
     }
 }

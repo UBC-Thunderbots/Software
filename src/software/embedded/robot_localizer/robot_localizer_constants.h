@@ -21,19 +21,19 @@ static constexpr size_t MEASUREMENT_SIZE = reflective_enum::size<MeasurementInde
 static constexpr size_t CONTROL_SIZE     = reflective_enum::size<ControlIndex>();
 
 // Initial Covariances
-static constexpr double VISION_X_INITIAL_VARIANCE_M       = 0.01;
-static constexpr double VISION_Y_INITIAL_VARIANCE_M       = 0.01;
-static constexpr double VISION_THETA_INITIAL_VARIANCE_RAD = 0.01;
+static constexpr double VISION_X_INITIAL_VARIANCE_M       = 0.001;
+static constexpr double VISION_Y_INITIAL_VARIANCE_M       = 0.001;
+static constexpr double VISION_THETA_INITIAL_VARIANCE_RAD = 0.001;
 
-static constexpr double MOTOR_X_INITIAL_VARIANCE_M_S       = 0.05;
-static constexpr double MOTOR_Y_INITIAL_VARIANCE_M_S       = 0.05;
-static constexpr double MOTOR_THETA_INITIAL_VARIANCE_RAD_S = 0.05;
+static constexpr double MOTOR_X_INITIAL_VARIANCE_M_S       = 0.01;
+static constexpr double MOTOR_Y_INITIAL_VARIANCE_M_S       = 0.01;
+static constexpr double MOTOR_THETA_INITIAL_VARIANCE_RAD_S = 0.01;
 
-static constexpr double PROCESS_MODEL_INITIAL_VARIANCE = 1;
+static constexpr double PROCESS_MODEL_INITIAL_VARIANCE = 5;
 
 
 static constexpr double PROCESS_LINEAR_VELOCITY_NOISE_VARIANCE      = 1;
-static constexpr double PROCESS_ANGULAR_ACCELERATION_NOISE_VARIANCE = 1;
+static constexpr double PROCESS_ANGULAR_ACCELERATION_NOISE_VARIANCE = 5;
 
 // Measurement models (H). Rows: MeasurementIndex, columns: StateIndex
 // (X_POSITION, Y_POSITION, ORIENTATION, X_VELOCITY, Y_VELOCITY, ANGULAR_VELOCITY)
