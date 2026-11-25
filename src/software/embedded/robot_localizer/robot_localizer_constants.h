@@ -25,9 +25,9 @@ static constexpr double VISION_X_INITIAL_VARIANCE_M       = 0.001;
 static constexpr double VISION_Y_INITIAL_VARIANCE_M       = 0.001;
 static constexpr double VISION_THETA_INITIAL_VARIANCE_RAD = 0.001;
 
-static constexpr double MOTOR_X_INITIAL_VARIANCE_M_S       = 0.3;
-static constexpr double MOTOR_Y_INITIAL_VARIANCE_M_S       = 0.3;
-static constexpr double MOTOR_THETA_INITIAL_VARIANCE_RAD_S = 0.3;
+static constexpr double MOTOR_X_INITIAL_VARIANCE_M_S       = 0.03;
+static constexpr double MOTOR_Y_INITIAL_VARIANCE_M_S       = 0.03;
+static constexpr double MOTOR_THETA_INITIAL_VARIANCE_RAD_S = 0.03;
 
 static constexpr double PROCESS_MODEL_INITIAL_VARIANCE = 1;
 

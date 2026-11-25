@@ -242,7 +242,7 @@ static const unsigned THUNDERLOOP_HZ = 300u;
 
 
 
-static constexpr double RTT_S = 0.00;
+static constexpr double RTT_S = 0.02;
 
 // Robot diagnostics constants
 constexpr double AUTO_CHIP_DISTANCE_DEFAULT_M     = 1.5;

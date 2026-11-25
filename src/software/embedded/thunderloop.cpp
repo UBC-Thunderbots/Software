@@ -311,7 +311,7 @@ void Thunderloop::updateRobotLocalizer(const TbotsProto::Primitive& primitive)
                   << primitive.estimated_one_way_latency_s() * 1000.0
                   << " ms, on robot: " << seconds_since_received * 1000.0 << " ms)";
         robot_localizer_->update(
-            RobotLocalizer::VisionData{position, orientation, RTT_S / 2});
+            RobotLocalizer::VisionData{position, orientation, vision_age_s});
 
         const std::string prefix =
             "robot_" + std::to_string(robot_status_.robot_id()) + "/raw/vision/";
@@ -320,7 +320,6 @@ void Thunderloop::updateRobotLocalizer(const TbotsProto::Primitive& primitive)
             {prefix + "y", position.y()},
             {prefix + "orientation", orientation.toRadians()},
         });
-            RobotLocalizer::VisionData{position, orientation, vision_age_s});
     }
 }
 
