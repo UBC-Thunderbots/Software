@@ -185,6 +185,11 @@ void ImuService::sendImuDataToPlotJuggler(
     const std::optional<Eigen::Vector2d>& imu_linear_acceleration,
     const std::optional<Eigen::Vector2d>& linear_acceleration) const
 {
+    if (!ENABLE_ROBOT_PLOTJUGGLER)
+    {
+        return;
+    }
+
     std::map<std::string, double> values;
 
     if (angular_velocity.has_value())

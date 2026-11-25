@@ -33,7 +33,7 @@ void RobotLocalizer::predict(const Vector& target_velocity, const Duration& delt
     updateFilterPredictionMatrices(delta_time_seconds);
 
     Eigen::Vector<double, CONTROL_SIZE> control_input;
-    control_input << 0.1*target_velocity.x(), 0.1*target_velocity.y();
+    control_input << target_velocity.x(), target_velocity.y();
 
     filter_.predict(control_input);
 
@@ -227,9 +227,8 @@ void RobotLocalizer::updateFilterPredictionMatrices(double delta_time_seconds)
     // the current orientation estimate -- a nonlinear operation, hence the process
     // model function/Jacobian pair instead of a constant matrix.
     //
-    // Velocity itself isn't propagated from its own estimate: it's replaced outright
-    // by the (rotated) control input every step (see control_model below), so f(x)
-    // leaves it at zero and its row of the Jacobian is zero too.
+    // Velocity is carried over unchanged (constant-velocity model) and corrected by
+    // the motor measurements. The control input is not applied (see control_model).
     filter_.process_model_function =
         [delta_time_seconds](Eigen::Vector<double, STATE_SIZE> state)
     {
@@ -251,6 +250,8 @@ void RobotLocalizer::updateFilterPredictionMatrices(double delta_time_seconds)
         next_state(static_cast<Eigen::Index>(StateIndex::ORIENTATION)) =
             theta + delta_time_seconds *
                         state(static_cast<Eigen::Index>(StateIndex::ANGULAR_VELOCITY));
+        next_state(static_cast<Eigen::Index>(StateIndex::X_VELOCITY)) = local_vx;
+        next_state(static_cast<Eigen::Index>(StateIndex::Y_VELOCITY)) = local_vy;
         next_state(static_cast<Eigen::Index>(StateIndex::ANGULAR_VELOCITY)) =
             state(static_cast<Eigen::Index>(StateIndex::ANGULAR_VELOCITY));
 
@@ -289,12 +290,6 @@ void RobotLocalizer::updateFilterPredictionMatrices(double delta_time_seconds)
 
         jacobian(orientation_index, angular_velocity_index) = delta_time_seconds;
 
-        // f leaves velocity at zero regardless of the input state (see
-        // process_model_function above), so its row of the Jacobian is zero, not the
-        // identity default.
-        jacobian(x_velocity_index, x_velocity_index) = 0;
-        jacobian(y_velocity_index, y_velocity_index) = 0;
-
         return jacobian;
     };
 
@@ -332,30 +327,9 @@ void RobotLocalizer::updateFilterPredictionMatrices(double delta_time_seconds)
         0, 0, angular_position_velocity_covariance, 0, 0, angular_velocity_variance;
     // clang-format on
 
-    // Control input is the commanded (target) linear velocity in world space: it
-    // replaces the local velocity state outright, rotated into the robot's local
-    // frame by the current orientation estimate (see process_model_function above,
-    // which then rotates that local velocity back into world space to propagate
-    // position). Position is no longer driven directly from control input here --
-    // that happens through the process model function instead.
-    const double theta =
-        filter_.state_estimate(static_cast<Eigen::Index>(StateIndex::ORIENTATION));
-    const double cos_theta = std::cos(theta);
-    const double sin_theta = std::sin(theta);
-
-    auto& control_model = filter_.control_model;
-    control_model.setZero();
-
-    control_model(static_cast<Eigen::Index>(StateIndex::X_VELOCITY),
-                  static_cast<Eigen::Index>(ControlIndex::X_VELOCITY_TARGET)) = cos_theta;
-    control_model(static_cast<Eigen::Index>(StateIndex::X_VELOCITY),
-                  static_cast<Eigen::Index>(ControlIndex::Y_VELOCITY_TARGET)) = sin_theta;
-
-    control_model(static_cast<Eigen::Index>(StateIndex::Y_VELOCITY),
-                  static_cast<Eigen::Index>(ControlIndex::X_VELOCITY_TARGET)) =
-        -sin_theta;
-    control_model(static_cast<Eigen::Index>(StateIndex::Y_VELOCITY),
-                  static_cast<Eigen::Index>(ControlIndex::Y_VELOCITY_TARGET)) = cos_theta;
+    // Control input (commanded velocity) is intentionally not applied: overwriting
+    // the velocity state with it drowned out the motor measurements.
+    filter_.control_model.setZero();
 }
 
 void RobotLocalizer::updateFilterMeasurementModel(FilterStepType source)

@@ -13,6 +13,7 @@
 #pragma GCC diagnostic pop
 
 #include "proto/message_translation/tbots_protobuf.h"
+#include "shared/constants.h"
 #include "software/embedded/gpio/gpio_char_dev.h"
 #include "software/embedded/motor_controller/stspin_types.h"
 #include "software/embedded/spi_utils.hpp"
@@ -85,6 +86,12 @@ void StSpinMotorController::setup()
              sendAndReceiveMessage(motor,
                                  SetSpeedFeedForwardKsMessage{.ks = BACK_SPEED_FEED_FORWARD_KS});
         }
+
+        // Respond with speed + faults to every speed command. The PlotJuggler logging
+        // cycles the response type and leaves it here; set it explicitly so faults are
+        // still reported when that logging is disabled.
+        sendAndReceiveMessage(
+            motor, SetResponseTypeMessage{StSpinResponseType::SPEED_AND_FAULTS});
     }
 }
 
@@ -220,7 +227,10 @@ int StSpinMotorController::readThenWriteVelocity(const MotorIndex motor,
     };
 
     sendAndReceiveMessage(motor, outgoing_message);
-    sendMotorStatusToPlotJuggler(motor);
+    if (ENABLE_STSPIN_PLOTJUGGLER)
+    {
+        sendMotorStatusToPlotJuggler(motor);
+    }
 
     return motor_status_.at(motor).speed;
 }

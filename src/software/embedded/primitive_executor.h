@@ -94,14 +94,6 @@ class PrimitiveExecutor
     AngularVelocity stepTargetAngularVelocity(const Duration& delta_time);
 
     /**
-     * Sends the position, local velocity, and target local velocity to PlotJuggler.
-     *
-     * @param target_local_velocity The local velocity being sent to the next direct
-     * control primitive
-     */
-    void sendLinearMotionToPlotJuggler(const Vector& target_local_velocity) const;
-
-    /**
      * Records the velocities commanded this step so the next step can measure the
      * commanded (tick-to-tick) acceleration. Call on every code path that commands a
      * velocity without going through stepTargetLinearVelocity/stepTargetAngularVelocity.

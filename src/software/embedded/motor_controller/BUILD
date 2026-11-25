@@ -27,6 +27,7 @@ cc_library(
         ":motor_index",
         ":stspin_types",
         "//proto/message_translation:tbots_protobuf",
+        "//shared:constants",
         "//software/embedded:spi_utils",
         "//software/embedded/gpio",
         "//software/logger",

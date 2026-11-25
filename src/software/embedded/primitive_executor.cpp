@@ -8,6 +8,7 @@
 #include "proto/primitive/primitive_msg_factory.h"
 #include "proto/tbots_software_msgs.pb.h"
 #include "proto/visualization.pb.h"
+#include "shared/constants.h"
 #include "software/embedded/robot_localizer/robot_localizer.h"
 #include "software/geom/algorithms/distance.h"
 #include "software/logger/logger.h"
@@ -44,11 +45,16 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
         *(w_traj_params.mutable_start_angle()) =
             *createAngleProto(robot_state_.orientation());
 
+        // Seed the initial velocity with the previously commanded velocity, not the
+        // measured one. Trajectories are rebuilt on every primitive (~16 ms), faster
+        // than the wheels respond; seeding from the lagging measurement throws away
+        // the planned deceleration each replan, so the robot never brakes and spins
+        // or loops through its target. Feedback still comes from the start pose.
         const auto new_trajectory_path = createTrajectoryPathFromParams(
-            xy_traj_params, robot_state_.velocity(), robot_constants_);
+            xy_traj_params, prev_target_global_velocity_, robot_constants_);
 
         const auto new_angular_trajectory = createAngularTrajectoryFromParams(
-            w_traj_params, robot_state_.angularVelocity(), robot_constants_);
+            w_traj_params, prev_target_angular_velocity_, robot_constants_);
 
         trajectory_path_ = new_trajectory_path;
         position_controller_.reset();
@@ -187,8 +193,42 @@ TbotsProto::DirectControlPrimitive PrimitiveExecutor::stepPrimitive(
             const AngularVelocity angular_velocity =
                 stepTargetAngularVelocity(delta_time);
 
-            // For debugging:
-            // sendLinearMotionToPlotJuggler(local_velocity);
+            if (ENABLE_ROBOT_PLOTJUGGLER)
+            {
+                // Global frame, so it overlays directly on localizer/v_x, v_y
+                const std::string prefix =
+                    "robot_" + std::to_string(robot_id_) + "/target/";
+                const double t_lin = time_since_linear_trajectory_creation_.toSeconds();
+                const double t_ang =
+                    time_since_angular_trajectory_creation_.toSeconds();
+                const Vector ref_v  = trajectory_path_->getVelocity(t_lin);
+                const Point ref_pos = trajectory_path_->getPosition(t_lin);
+                const Angle traj_heading = angular_trajectory_->getPosition(t_ang);
+                const Angle final_heading =
+                    createAngle(current_primitive_.move().w_traj_params().final_angle());
+                LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+                    {prefix + "v_x", prev_target_global_velocity_.x()},
+                    {prefix + "v_y", prev_target_global_velocity_.y()},
+                    {prefix + "local_v_x", local_velocity.x()},
+                    {prefix + "local_v_y", local_velocity.y()},
+                    {prefix + "angular_velocity", angular_velocity.toRadians()},
+                    {prefix + "traj_v_x", ref_v.x()},
+                    {prefix + "traj_v_y", ref_v.y()},
+                    {prefix + "traj_x", ref_pos.x()},
+                    {prefix + "traj_y", ref_pos.y()},
+                    {prefix + "traj_angular_velocity",
+                     angular_trajectory_->getVelocity(t_ang).toRadians()},
+                    // Heading diagnostics: what heading the robot is being told to
+                    // hold, not just how well it follows the commanded rate
+                    {prefix + "heading", robot_state_.orientation().toRadians()},
+                    {prefix + "traj_heading", traj_heading.clamp().toRadians()},
+                    {prefix + "final_heading", final_heading.clamp().toRadians()},
+                    {prefix + "heading_error",
+                     (traj_heading - robot_state_.orientation()).clamp().toRadians()},
+                    {prefix + "heading_to_final",
+                     (final_heading - robot_state_.orientation()).clamp().toRadians()},
+                });
+            }
 
             auto prim = createDirectControlPrimitive(
                 local_velocity, angular_velocity,
@@ -237,16 +277,3 @@ void PrimitiveExecutor::setPrevCommandedVelocity(const Vector& local_velocity,
     prev_target_angular_velocity_ = angular_velocity;
 }
 
-void PrimitiveExecutor::sendLinearMotionToPlotJuggler(
-    const Vector& target_local_velocity) const
-{
-    const std::string robot_prefix = "robot_" + std::to_string(robot_id_);
-
-    LOG(PLOTJUGGLER) << *createPlotJugglerValue(
-        {{robot_prefix + "/x", robot_state_.position().x()},
-         {robot_prefix + "/y", robot_state_.position().y()},
-         {robot_prefix + "/v_x", robot_state_.velocity().x()},
-         {robot_prefix + "/v_y", robot_state_.velocity().y()},
-         {robot_prefix + "/target_v_x", target_local_velocity.x()},
-         {robot_prefix + "/target_v_y", target_local_velocity.y()}});
-}

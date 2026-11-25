@@ -37,6 +37,7 @@ cc_library(
     deps = [
         "//proto:tbots_cc_proto",
         "//proto/primitive:primitive_msg_factory",
+        "//shared:constants",
         "//software/ai/navigator/trajectory:bang_bang_trajectory_1d_angular",
         "//software/ai/navigator/trajectory:trajectory_path",
         "//software/embedded/motion_control:orientation_controller",

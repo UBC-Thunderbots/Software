@@ -305,26 +305,35 @@ void Thunderloop::updateRobotLocalizer(const TbotsProto::Primitive& primitive)
             network_service_->getSecondsSinceReturnedPrimitiveReceived();
         const double vision_age_s =
             estimateVisionAgeSeconds(primitive, seconds_since_received);
-        LOG(INFO) << "Total vision age: " << vision_age_s * 1000.0 << " ms"
-                  << " (at send: " << primitive.vision_age_at_send_s() * 1000.0
-                  << " ms, one-way: "
-                  << primitive.estimated_one_way_latency_s() * 1000.0
-                  << " ms, on robot: " << seconds_since_received * 1000.0 << " ms)";
         robot_localizer_->update(
             RobotLocalizer::VisionData{position, orientation, vision_age_s});
 
-        const std::string prefix =
-            "robot_" + std::to_string(robot_status_.robot_id()) + "/raw/vision/";
-        LOG(PLOTJUGGLER) << *createPlotJugglerValue({
-            {prefix + "x", position.x()},
-            {prefix + "y", position.y()},
-            {prefix + "orientation", orientation.toRadians()},
-        });
+        if (ENABLE_ROBOT_PLOTJUGGLER)
+        {
+            LOG(INFO) << "Total vision age: " << vision_age_s * 1000.0 << " ms"
+                      << " (at send: " << primitive.vision_age_at_send_s() * 1000.0
+                      << " ms, one-way: "
+                      << primitive.estimated_one_way_latency_s() * 1000.0
+                      << " ms, on robot: " << seconds_since_received * 1000.0 << " ms)";
+
+            const std::string prefix =
+                "robot_" + std::to_string(robot_status_.robot_id()) + "/raw/vision/";
+            LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+                {prefix + "x", position.x()},
+                {prefix + "y", position.y()},
+                {prefix + "orientation", orientation.toRadians()},
+            });
+        }
     }
 }
 
 void Thunderloop::sendRobotStateToPlotJuggler(const RobotState& robot_state) const
 {
+    if (!ENABLE_ROBOT_PLOTJUGGLER)
+    {
+        return;
+    }
+
     const std::string prefix =
         "robot_" + std::to_string(robot_status_.robot_id()) + "/localizer/";
 
@@ -350,9 +359,12 @@ void Thunderloop::updateRobotLocalizer(const TbotsProto::RobotStatus& robot_stat
             createAngularVelocity(robot_status.imu_status().angular_velocity());
         robot_localizer_->update(RobotLocalizer::ImuData{angular_velocity});
 
-        LOG(PLOTJUGGLER) << *createPlotJugglerValue({
-            {prefix + "imu/angular_velocity", angular_velocity.toRadians()},
-        });
+        if (ENABLE_ROBOT_PLOTJUGGLER)
+        {
+            LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+                {prefix + "imu/angular_velocity", angular_velocity.toRadians()},
+            });
+        }
     }
     if (robot_status.has_motor_status())
     {
@@ -362,10 +374,13 @@ void Thunderloop::updateRobotLocalizer(const TbotsProto::RobotStatus& robot_stat
             createAngularVelocity(robot_status.motor_status().angular_velocity());
         robot_localizer_->update(RobotLocalizer::MotorData{velocity, angular_velocity});
 
-        LOG(PLOTJUGGLER) << *createPlotJugglerValue({
-            {prefix + "motor/local_v_x", velocity.x()},
-            {prefix + "motor/local_v_y", velocity.y()},
-            {prefix + "motor/angular_velocity", angular_velocity.toRadians()},
-        });
+        if (ENABLE_ROBOT_PLOTJUGGLER)
+        {
+            LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+                {prefix + "motor/local_v_x", velocity.x()},
+                {prefix + "motor/local_v_y", velocity.y()},
+                {prefix + "motor/angular_velocity", angular_velocity.toRadians()},
+            });
+        }
     }
 }

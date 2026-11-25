@@ -33,6 +33,14 @@ static const std::string LOOPBACK_INTERFACE = "lo";
 static const std::string PLOTJUGGLER_GUI_DEFAULT_HOST        = "ff02::c3d0:42d2:aaaa";
 static const short unsigned int PLOTJUGGLER_GUI_DEFAULT_PORT = 9870;
 
+// Enables Thunderloop's (robot-side) PlotJuggler debug logging. Turn off for
+// competition: at 300 Hz it adds a lot of multicast traffic on the Wi-Fi.
+static constexpr bool ENABLE_ROBOT_PLOTJUGGLER = true;
+
+// Enables per-motor STSPIN PlotJuggler logging (speed/iq/id and their refs). Separate
+// because it costs 4 extra SPI transfers per motor per tick, which overruns the loop.
+static constexpr bool ENABLE_STSPIN_PLOTJUGGLER = false;
+
 // ProtoLogger constants for replay files
 static const std::string REPLAY_FILE_EXTENSION      = "replay";
 static const std::string REPLAY_METADATA_DELIMITER  = ",";

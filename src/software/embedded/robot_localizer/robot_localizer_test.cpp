@@ -42,8 +42,8 @@ RobotLocalizer runConstantVelocity(bool feed_vision, double vision_age = RTT_S /
         localizer.update(
             RobotLocalizer::MotorData{local_velocity, AngularVelocity::zero()});
 
-        // predict() uses the commanded (target) velocity directly as the new velocity
-        // estimate (see RobotLocalizer::updateFilterPredictionMatrices).
+        // predict() carries velocity over (constant-velocity model); the commanded
+        // velocity passed here is currently not applied.
         localizer.predict(true_velocity, Duration::fromSeconds(DT));
 
         // Periodic vision fix (~60 Hz). Feed the position from RTT_S/2 ago, consistent
