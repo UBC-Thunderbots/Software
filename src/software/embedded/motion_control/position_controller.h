@@ -48,8 +48,8 @@ class PositionController : public MotionController<Point, TrajectoryPath, Vector
 
    private:
     // TODO(#3737): tune constants
-    PidController<double> x_pid_{0.4, 0.0, 0.05, 0.0};
-    PidController<double> y_pid_{0.4, 0.0, 0.05, 0.0};
+    PidController<double> x_pid_{4, 0.0, 3, 0.0};
+    PidController<double> y_pid_{4, 0.0, 3, 0.0};
 
     static constexpr double MAX_DAMPENING_VELOCITY_DISTANCE_M = 0.05;
 

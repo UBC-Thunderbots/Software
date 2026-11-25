@@ -1,5 +1,7 @@
 #include "software/sensor_fusion/sensor_fusion.h"
 
+#include <iomanip>
+
 #include "proto/message_translation/tbots_protobuf.h"
 #include "software/geom/algorithms/distance.h"
 #include "software/logger/logger.h"
@@ -303,6 +305,10 @@ void SensorFusion::updateWorld(const SSLProto::SSL_DetectionFrame& ssl_detection
     }
 
     Timestamp capture_timestamp = Timestamp::fromSeconds(ssl_detection_frame.t_capture());
+    LOG(INFO) << "ssl-vision processing (t_sent - t_capture): " << std::fixed
+              << std::setprecision(3)
+              << (ssl_detection_frame.t_sent() - ssl_detection_frame.t_capture()) * 1000.0
+              << " ms";
 
     if (friendly_team_is_yellow)
     {

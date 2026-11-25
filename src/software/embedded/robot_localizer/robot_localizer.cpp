@@ -33,7 +33,7 @@ void RobotLocalizer::predict(const Vector& target_velocity, const Duration& delt
     updateFilterPredictionMatrices(delta_time_seconds);
 
     Eigen::Vector<double, CONTROL_SIZE> control_input;
-    control_input << 0.4*target_velocity.x(), 0.4*target_velocity.y();
+    control_input << 0.1*target_velocity.x(), 0.1*target_velocity.y();
 
     filter_.predict(control_input);
 
