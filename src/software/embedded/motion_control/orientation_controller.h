@@ -48,7 +48,7 @@ class OrientationController
 
    private:
     // TODO(#3737): tune constants
-    PidController<double> w_pid_{0.15, 0.0, 0.0, 0.0};
+    PidController<double> w_pid_{0.04, 0.0, 0.0, 0.0};
 
     static constexpr double ANGULAR_DESTINATION_THRESHOLD_DEGREES = 5;
 

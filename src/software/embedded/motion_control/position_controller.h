@@ -22,9 +22,7 @@ class PositionController : public MotionController<Point, TrajectoryPath, Vector
      *
      * @param position The actual position.
      * @param target_trajectory The target 2D trajectory path.
-     * @param elapsed_time The elapsed time since the trajectory was created.
-     * @param delta_time The time passed since last time step.
-     *
+     * @param elapsed_time The elapsed time since the trajectory was created. @param delta_time The time passed since last time step.
      * @return A target velocity as the sum of a feed forward vector and an error
      * correction vector.
      *
@@ -48,8 +46,8 @@ class PositionController : public MotionController<Point, TrajectoryPath, Vector
 
    private:
     // TODO(#3737): tune constants
-    PidController<double> x_pid_{0.4, 0.0, 0.05, 0.0};
-    PidController<double> y_pid_{0.4, 0.0, 0.05, 0.0};
+    PidController<double> x_pid_{0.12, 0.0, 0.0, 0.0};
+    PidController<double> y_pid_{0.12, 0.0, 0.0, 0.0};
 
     static constexpr double MAX_DAMPENING_VELOCITY_DISTANCE_M = 0.05;
 

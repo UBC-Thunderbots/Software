@@ -39,7 +39,7 @@ static constexpr bool ENABLE_ROBOT_PLOTJUGGLER = true;
 
 // Enables per-motor STSPIN PlotJuggler logging (speed/iq/id and their refs). Separate
 // because it costs 4 extra SPI transfers per motor per tick, which overruns the loop.
-static constexpr bool ENABLE_STSPIN_PLOTJUGGLER = false;
+static constexpr bool ENABLE_STSPIN_PLOTJUGGLER = true;
 
 // ProtoLogger constants for replay files
 static const std::string REPLAY_FILE_EXTENSION      = "replay";

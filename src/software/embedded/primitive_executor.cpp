@@ -45,24 +45,50 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
         *(w_traj_params.mutable_start_angle()) =
             *createAngleProto(robot_state_.orientation());
 
-        // Seed the initial velocity with the previously commanded velocity, not the
-        // measured one. Trajectories are rebuilt on every primitive (~16 ms), faster
-        // than the wheels respond; seeding from the lagging measurement throws away
-        // the planned deceleration each replan, so the robot never brakes and spins
-        // or loops through its target. Feedback still comes from the start pose.
         const auto new_trajectory_path = createTrajectoryPathFromParams(
-            xy_traj_params, prev_target_global_velocity_, robot_constants_);
-
-        const auto new_angular_trajectory = createAngularTrajectoryFromParams(
-            w_traj_params, prev_target_angular_velocity_, robot_constants_);
+            xy_traj_params, robot_state_.velocity(), robot_constants_);
 
         trajectory_path_ = new_trajectory_path;
         position_controller_.reset();
         time_since_linear_trajectory_creation_ = Duration::fromSeconds(0);
 
-        angular_trajectory_ = new_angular_trajectory;
-        orientation_controller_.reset();
-        time_since_angular_trajectory_creation_ = Duration::fromSeconds(0);
+        // Only replan the angular trajectory when the target heading actually changes
+        // (or the robot has fallen far behind it), so a single trajectory plays out
+        // to completion, including its deceleration, instead of being restarted
+        // every primitive.
+        const Angle final_angle = createAngle(w_traj_params.final_angle());
+        const bool angular_target_changed =
+            !angular_trajectory_.has_value() ||
+            angular_trajectory_->getDestination().minDiff(final_angle) >
+                Angle::fromDegrees(ANGULAR_DESTINATION_THRESHOLD_DEGREES);
+        const bool angular_stalled =
+            angular_trajectory_.has_value() &&
+            angular_trajectory_
+                    ->getPosition(time_since_angular_trajectory_creation_.toSeconds())
+                    .minDiff(robot_state_.orientation()) >
+                Angle::fromDegrees(ANGULAR_STALL_ERROR_MAX_DEGREES);
+
+        // Once the trajectory has finished, its feedforward is zero and the PID effort
+        // has decayed, so replan if the heading has drifted off the target
+        const bool angular_drifted_after_finish =
+            angular_trajectory_.has_value() &&
+            time_since_angular_trajectory_creation_.toSeconds() >=
+                angular_trajectory_->getTotalTime() &&
+            robot_state_.orientation().minDiff(final_angle) >
+                Angle::fromDegrees(ANGULAR_DESTINATION_THRESHOLD_DEGREES);
+
+        if (angular_target_changed || angular_stalled || angular_drifted_after_finish)
+        {
+            angular_trajectory_ = createAngularTrajectoryFromParams(
+                w_traj_params, robot_state_.angularVelocity(), robot_constants_);
+            orientation_controller_.reset();
+            time_since_angular_trajectory_creation_ = Duration::fromSeconds(0);
+        }
+    }
+    else
+    {
+        // Force a fresh angular trajectory when the next Move primitive arrives
+        angular_trajectory_.reset();
     }
 
     const auto update_end = std::chrono::steady_clock::now();

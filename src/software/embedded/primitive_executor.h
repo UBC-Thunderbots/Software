@@ -132,4 +132,8 @@ class PrimitiveExecutor
     // than this, we change trajectories.
     static constexpr double LINEAR_DESTINATION_THRESHOLD_METERS   = 0.03;
     static constexpr double ANGULAR_DESTINATION_THRESHOLD_DEGREES = 4;
+
+    // If the robot's heading is further than this from where the current angular
+    // trajectory says it should be, the trajectory is replanned from the current heading
+    static constexpr double ANGULAR_STALL_ERROR_MAX_DEGREES = 30;
 };
