@@ -37,7 +37,7 @@ RobotConstants createRobotConstants()
         .robot_max_acceleration_m_per_s_2 = 3.0f,
         .robot_max_deceleration_m_per_s_2 = 3.0f,
 
-        .robot_trajectory_max_acceleration_m_per_s_2 = 3.0f,
+        .robot_trajectory_max_acceleration_m_per_s_2 = 2.0f,
         .robot_trajectory_max_deceleration_m_per_s_2 = 2.0f,
 
         // Robot's angular movement constants

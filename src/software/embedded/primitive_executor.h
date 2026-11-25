@@ -104,6 +104,20 @@ class PrimitiveExecutor
     void setPrevCommandedVelocity(const Vector& local_velocity,
                                   const AngularVelocity& angular_velocity);
 
+    /**
+     * Whether the route described by new_params differs materially from old_params:
+     * a different speed mode, a different number of sub-destinations, or the
+     * destination or any sub-destination moving by more than
+     * LINEAR_DESTINATION_THRESHOLD_METERS.
+     *
+     * @param old_params The params the current linear trajectory was built from
+     * @param new_params The params from the newest primitive
+     *
+     * @return true if the linear trajectory should be replanned
+     */
+    static bool hasLinearRouteChanged(const TbotsProto::TrajectoryPathParams2D& old_params,
+                                      const TbotsProto::TrajectoryPathParams2D& new_params);
+
     RobotState robot_state_;
     TbotsProto::Primitive current_primitive_;
 
@@ -112,6 +126,9 @@ class PrimitiveExecutor
 
     std::optional<TrajectoryPath> trajectory_path_;
     std::optional<BangBangTrajectory1DAngular> angular_trajectory_;
+
+    // Params the current linear trajectory was built from, to detect route changes
+    std::optional<TbotsProto::TrajectoryPathParams2D> last_xy_traj_params_;
 
     Duration time_since_linear_trajectory_creation_;
     Duration time_since_angular_trajectory_creation_;
@@ -136,4 +153,8 @@ class PrimitiveExecutor
     // If the robot's heading is further than this from where the current angular
     // trajectory says it should be, the trajectory is replanned from the current heading
     static constexpr double ANGULAR_STALL_ERROR_MAX_DEGREES = 30;
+
+    // If the robot's position is further than this from where the current linear
+    // trajectory says it should be, the trajectory is replanned from the current position
+    static constexpr double LINEAR_STALL_ERROR_MAX_METERS = 0.25;
 };

@@ -45,12 +45,36 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
         *(w_traj_params.mutable_start_angle()) =
             *createAngleProto(robot_state_.orientation());
 
-        const auto new_trajectory_path = createTrajectoryPathFromParams(
-            xy_traj_params, robot_state_.velocity(), robot_constants_);
+        // Only replan the linear trajectory when the route actually changes (or the
+        // robot has fallen far behind it), so a single trajectory plays out to
+        // completion, including its deceleration, instead of being restarted every
+        // primitive.
+        const bool linear_route_changed =
+            !trajectory_path_.has_value() || !last_xy_traj_params_.has_value() ||
+            hasLinearRouteChanged(*last_xy_traj_params_, xy_traj_params);
+        const bool linear_stalled =
+            trajectory_path_.has_value() &&
+            distance(trajectory_path_->getPosition(
+                         time_since_linear_trajectory_creation_.toSeconds()),
+                     robot_state_.position()) > LINEAR_STALL_ERROR_MAX_METERS;
 
-        trajectory_path_ = new_trajectory_path;
-        position_controller_.reset();
-        time_since_linear_trajectory_creation_ = Duration::fromSeconds(0);
+        // Once the trajectory has finished, its feedforward is zero and the PID effort
+        // has decayed, so replan if the robot has drifted off the destination
+        const bool linear_drifted_after_finish =
+            trajectory_path_.has_value() &&
+            time_since_linear_trajectory_creation_.toSeconds() >=
+                trajectory_path_->getTotalTime() &&
+            distance(robot_state_.position(), createPoint(xy_traj_params.destination())) >
+                LINEAR_DESTINATION_THRESHOLD_METERS;
+
+        if (linear_route_changed || linear_stalled || linear_drifted_after_finish)
+        {
+            trajectory_path_ = createTrajectoryPathFromParams(
+                xy_traj_params, robot_state_.velocity(), robot_constants_);
+            last_xy_traj_params_ = xy_traj_params;
+            position_controller_.reset();
+            time_since_linear_trajectory_creation_ = Duration::fromSeconds(0);
+        }
 
         // Only replan the angular trajectory when the target heading actually changes
         // (or the robot has fallen far behind it), so a single trajectory plays out
@@ -87,7 +111,9 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
     }
     else
     {
-        // Force a fresh angular trajectory when the next Move primitive arrives
+        // Force fresh trajectories when the next Move primitive arrives
+        trajectory_path_.reset();
+        last_xy_traj_params_.reset();
         angular_trajectory_.reset();
     }
 
@@ -98,6 +124,38 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
 
     robot_status.mutable_thunderloop_status()->set_primitive_executor_update_time_ms(
         update_time.count());
+}
+
+bool PrimitiveExecutor::hasLinearRouteChanged(
+    const TbotsProto::TrajectoryPathParams2D& old_params,
+    const TbotsProto::TrajectoryPathParams2D& new_params)
+{
+    if (old_params.max_speed_mode() != new_params.max_speed_mode() ||
+        old_params.sub_destinations_size() != new_params.sub_destinations_size())
+    {
+        return true;
+    }
+
+    if (distance(createPoint(old_params.destination()),
+                 createPoint(new_params.destination())) >
+        LINEAR_DESTINATION_THRESHOLD_METERS)
+    {
+        return true;
+    }
+
+    // Sub-destinations change when the path planner re-routes (e.g. around an
+    // obstacle) even if the final destination stays put
+    for (int i = 0; i < new_params.sub_destinations_size(); ++i)
+    {
+        if (distance(createPoint(old_params.sub_destinations(i).sub_destination()),
+                     createPoint(new_params.sub_destinations(i).sub_destination())) >
+            LINEAR_DESTINATION_THRESHOLD_METERS)
+        {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void PrimitiveExecutor::updateRobotState(const RobotState& robot_state)
