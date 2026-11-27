@@ -51,7 +51,7 @@ RobotConstants createRobotConstants()
 
         // From Nov 2026 open-loop strafing tests with the 35/40 kinematics matrix
         .front_wheel_sideways_gain = 0.08f,
-        .diagonal_forward_reduction = 0.15f,
+        .diagonal_forward_reduction = 0.00f,
 
         // Kalman filter variances for robot localizer
         .kalman_process_noise_variance_rad_per_s_4      = 1.0f,
