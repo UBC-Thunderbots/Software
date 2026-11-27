@@ -46,10 +46,10 @@ class PositionController : public MotionController<Point, TrajectoryPath, Vector
 
    private:
     // TODO(#3737): tune constants
-    PidController<double> x_pid_{1.0, 0.0, 0.0, 0.0};
-    PidController<double> y_pid_{1.0, 0.0, 0.0, 0.0};
+    PidController<double> x_pid_{1.8, 0.0, 0.0, 0.0};
+    PidController<double> y_pid_{1.8, 0.0, 0.0, 0.0};
 
-    static constexpr double MAX_DAMPENING_VELOCITY_DISTANCE_M = 0.05;
+    static constexpr double MAX_DAMPENING_VELOCITY_DISTANCE_M = 0.01;
 
     // Time constant the PID effort decays with since the trajectory was created,
     // since the position estimate drifts from the last vision fix over time

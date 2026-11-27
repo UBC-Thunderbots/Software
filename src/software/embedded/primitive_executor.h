@@ -147,8 +147,8 @@ class PrimitiveExecutor
 
     // If distance between current linear trajectory destination and new one is larger
     // than this, we change trajectories.
-    static constexpr double LINEAR_DESTINATION_THRESHOLD_METERS   = 0.03;
-    static constexpr double ANGULAR_DESTINATION_THRESHOLD_DEGREES = 4;
+    static constexpr double LINEAR_DESTINATION_THRESHOLD_METERS   = 0.01;
+    static constexpr double ANGULAR_DESTINATION_THRESHOLD_DEGREES = 2;
 
     // If the robot's heading is further than this from where the current angular
     // trajectory says it should be, the trajectory is replanned from the current heading

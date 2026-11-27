@@ -2,7 +2,9 @@
 
 #include <Tracy.hpp>
 
+#include "proto/message_translation/tbots_protobuf.h"
 #include "proto/tbots_software_msgs.pb.h"
+#include "shared/constants.h"
 #include "software/embedded/motor_controller/stspin_motor_controller.h"
 #include "software/logger/logger.h"
 
@@ -246,6 +248,26 @@ void MotorService::updateMotorStatus(TbotsProto::RobotStatus& robot_status,
         static_cast<float>(current_wheel_velocities[BACK_LEFT_WHEEL_SPACE_INDEX]));
     motor_status.mutable_back_right()->set_wheel_velocity(
         static_cast<float>(current_wheel_velocities[BACK_RIGHT_WHEEL_SPACE_INDEX]));
+
+    // Log the commanded wheel speeds directly. The STSpin speed/speed_ref series
+    // are feedback from the motor driver; these are the values before the driver.
+    if (ENABLE_ROBOT_PLOTJUGGLER)
+    {
+        LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+            {"motor/target/fr",
+             static_cast<double>(
+                 target_wheel_velocities_[FRONT_RIGHT_WHEEL_SPACE_INDEX])},
+            {"motor/target/fl",
+             static_cast<double>(
+                 target_wheel_velocities_[FRONT_LEFT_WHEEL_SPACE_INDEX])},
+            {"motor/target/bl",
+             static_cast<double>(
+                 target_wheel_velocities_[BACK_LEFT_WHEEL_SPACE_INDEX])},
+            {"motor/target/br",
+             static_cast<double>(
+                 target_wheel_velocities_[BACK_RIGHT_WHEEL_SPACE_INDEX])},
+        });
+    }
 
     // Convert to Euclidean velocity
     const EuclideanSpace_t current_euclidean_velocity =

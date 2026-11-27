@@ -1,5 +1,7 @@
 #include "software/physics/euclidean_to_wheel.h"
 
+#include <cmath>
+
 #include <gtest/gtest.h>
 
 #include "proto/primitive/primitive_msg_factory.h"
@@ -193,9 +195,9 @@ TEST_F(EuclideanToWheelTest, test_conversion_is_linear)
 
 TEST_F(EuclideanToWheelTest, test_double_convertion)
 {
-    // Converting from euclidean to wheel velocity and back should result in the same
-    // value
-    target_euclidean_velocity = {3, 1, 5};
+    // Use a pure rotation here: the intentional front-wheel boost only applies to
+    // translation, so a translating command is not expected to round-trip.
+    target_euclidean_velocity = {0, 0, 5};
 
     auto wheel_velocity =
         euclidean_to_four_wheel.getWheelVelocity(target_euclidean_velocity);
@@ -204,6 +206,46 @@ TEST_F(EuclideanToWheelTest, test_double_convertion)
 
     EXPECT_TRUE(TestUtil::equalWithinTolerance(target_euclidean_velocity,
                                                calculated_euclidean_velocity, 0.001));
+}
+
+TEST_F(EuclideanToWheelTest, test_horizontal_motion_boosts_front_wheels_by_1_2)
+{
+    const double front_angle = robot_constants.front_wheel_angle_deg * M_PI / 180.0;
+    const double back_angle  = robot_constants.back_wheel_angle_deg * M_PI / 180.0;
+
+    // Pure +X motion: only the front wheels should get the 1.2x factor.
+    target_euclidean_velocity = {1, 0, 0};
+    calculated_wheel_speeds =
+        euclidean_to_four_wheel.getWheelVelocity(target_euclidean_velocity);
+
+    EXPECT_NEAR(calculated_wheel_speeds[FRONT_RIGHT_WHEEL_SPACE_INDEX],
+                1.2 * std::cos(front_angle), EQUALITY_COMPARISON);
+    EXPECT_NEAR(calculated_wheel_speeds[FRONT_LEFT_WHEEL_SPACE_INDEX],
+                -1.2 * std::cos(front_angle), EQUALITY_COMPARISON);
+    EXPECT_NEAR(calculated_wheel_speeds[BACK_LEFT_WHEEL_SPACE_INDEX],
+                -std::cos(back_angle), EQUALITY_COMPARISON);
+    EXPECT_NEAR(calculated_wheel_speeds[BACK_RIGHT_WHEEL_SPACE_INDEX],
+                std::cos(back_angle), EQUALITY_COMPARISON);
+}
+
+TEST_F(EuclideanToWheelTest, test_vertical_motion_has_no_front_wheel_boost)
+{
+    const double front_angle = robot_constants.front_wheel_angle_deg * M_PI / 180.0;
+    const double back_angle  = robot_constants.back_wheel_angle_deg * M_PI / 180.0;
+
+    // Pure +Y motion: the factor is 1.0, so no wheel is boosted.
+    target_euclidean_velocity = {0, 1, 0};
+    calculated_wheel_speeds =
+        euclidean_to_four_wheel.getWheelVelocity(target_euclidean_velocity);
+
+    EXPECT_NEAR(calculated_wheel_speeds[FRONT_RIGHT_WHEEL_SPACE_INDEX],
+                std::sin(front_angle), EQUALITY_COMPARISON);
+    EXPECT_NEAR(calculated_wheel_speeds[FRONT_LEFT_WHEEL_SPACE_INDEX],
+                std::sin(front_angle), EQUALITY_COMPARISON);
+    EXPECT_NEAR(calculated_wheel_speeds[BACK_LEFT_WHEEL_SPACE_INDEX],
+                -std::sin(back_angle), EQUALITY_COMPARISON);
+    EXPECT_NEAR(calculated_wheel_speeds[BACK_RIGHT_WHEEL_SPACE_INDEX],
+                -std::sin(back_angle), EQUALITY_COMPARISON);
 }
 
 TEST_F(EuclideanToWheelTest, test_velocity_no_ramping)

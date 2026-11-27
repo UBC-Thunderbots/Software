@@ -38,7 +38,7 @@ RobotConstants createRobotConstants()
         .robot_max_deceleration_m_per_s_2 = 3.0f,
 
         .robot_trajectory_max_acceleration_m_per_s_2 = 2.0f,
-        .robot_trajectory_max_deceleration_m_per_s_2 = 2.0f,
+        .robot_trajectory_max_deceleration_m_per_s_2 = 1.50f,
 
         // Robot's angular movement constants
         .robot_max_ang_speed_rad_per_s            = 10.0f,
@@ -47,7 +47,7 @@ RobotConstants createRobotConstants()
 
         .wheel_radius_meters = 0.03f,
 
-        .expected_lever_arm = 0.0749f,
+        .expected_lever_arm = 0.0789f,
 
         // Kalman filter variances for robot localizer
         .kalman_process_noise_variance_rad_per_s_4      = 1.0f,

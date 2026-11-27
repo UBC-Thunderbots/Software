@@ -8,6 +8,8 @@ cc_library(
     hdrs = ["motor.h"],
     deps = [
         "//proto:tbots_cc_proto",
+        "//proto/message_translation:tbots_protobuf",
+        "//shared:constants",
         "//shared:robot_constants",
         "//software/embedded/gpio",
         "//software/embedded/motor_controller",
