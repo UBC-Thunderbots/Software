@@ -72,10 +72,10 @@ class StSpinMotorController : public MotorController
     // static constexpr int TORQUE_PID_PROPORTIONAL_GAIN = 103;
     // static constexpr int TORQUE_PID_INTEGRAL_GAIN     = 57;
     // pid gains for speed
-    static constexpr int FRONT_SPEED_PID_PROPORTIONAL_GAIN   = 9800;
-    static constexpr int FRONT_SPEED_PID_INTEGRAL_GAIN       = 8700;
-    static constexpr int BACK_SPEED_PID_PROPORTIONAL_GAIN  = 9800;
-    static constexpr int BACK_SPEED_PID_INTEGRAL_GAIN      = 8700;
+    static constexpr int FRONT_SPEED_PID_PROPORTIONAL_GAIN   = 7800;
+    static constexpr int FRONT_SPEED_PID_INTEGRAL_GAIN       = 6000;
+    static constexpr int BACK_SPEED_PID_PROPORTIONAL_GAIN  = 6800;
+    static constexpr int BACK_SPEED_PID_INTEGRAL_GAIN      = 6000;
     // pid gains for torque
     static constexpr int FRONT_TORQUE_PID_PROPORTIONAL_GAIN = 0;
     static constexpr int FRONT_TORQUE_PID_INTEGRAL_GAIN     = 0;
