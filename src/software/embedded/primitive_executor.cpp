@@ -31,19 +31,24 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
 
     if (current_primitive_.has_move())
     {
-        // Start the trajectories from the current robot state rather than the vision
-        // start state in the primitive. The robot state already has that (delayed)
-        // vision measurement fused in and is propagated to the current time, so
-        // the trajectories start now and need no vision delay compensation.
+        // Start the trajectories from the robot state rather than the vision start
+        // state in the primitive. The robot state already has that (delayed) vision
+        // measurement fused in and is propagated to the current time, so it needs no
+        // vision delay compensation. It is then predicted forward by the command
+        // delay, since a command sent now only takes effect COMMAND_DELAY_S later:
+        // trajectory time 0 is when the first command from it reaches the wheels.
+        const Point predicted_position    = getPredictedPosition();
+        const Angle predicted_orientation = getPredictedOrientation();
+
         TbotsProto::TrajectoryPathParams2D xy_traj_params =
             current_primitive_.move().xy_traj_params();
         *(xy_traj_params.mutable_start_position()) =
-            *createPointProto(robot_state_.position());
+            *createPointProto(predicted_position);
 
         TbotsProto::TrajectoryParamsAngular1D w_traj_params =
             current_primitive_.move().w_traj_params();
         *(w_traj_params.mutable_start_angle()) =
-            *createAngleProto(robot_state_.orientation());
+            *createAngleProto(predicted_orientation);
 
         // Only replan the linear trajectory when the route actually changes (or the
         // robot has fallen far behind it), so a single trajectory plays out to
@@ -56,7 +61,7 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
             trajectory_path_.has_value() &&
             distance(trajectory_path_->getPosition(
                          time_since_linear_trajectory_creation_.toSeconds()),
-                     robot_state_.position()) > LINEAR_STALL_ERROR_MAX_METERS;
+                     predicted_position) > LINEAR_STALL_ERROR_MAX_METERS;
 
         // Once the trajectory has finished, its feedforward is zero and the PID effort
         // has decayed, so replan if the robot has drifted off the destination
@@ -64,7 +69,7 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
             trajectory_path_.has_value() &&
             time_since_linear_trajectory_creation_.toSeconds() >=
                 trajectory_path_->getTotalTime() &&
-            distance(robot_state_.position(), createPoint(xy_traj_params.destination())) >
+            distance(predicted_position, createPoint(xy_traj_params.destination())) >
                 LINEAR_DESTINATION_THRESHOLD_METERS;
 
         if (linear_route_changed || linear_stalled || linear_drifted_after_finish)
@@ -89,7 +94,7 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
             angular_trajectory_.has_value() &&
             angular_trajectory_
                     ->getPosition(time_since_angular_trajectory_creation_.toSeconds())
-                    .minDiff(robot_state_.orientation()) >
+                    .minDiff(predicted_orientation) >
                 Angle::fromDegrees(ANGULAR_STALL_ERROR_MAX_DEGREES);
 
         // Once the trajectory has finished, its feedforward is zero and the PID effort
@@ -98,7 +103,7 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
             angular_trajectory_.has_value() &&
             time_since_angular_trajectory_creation_.toSeconds() >=
                 angular_trajectory_->getTotalTime() &&
-            robot_state_.orientation().minDiff(final_angle) >
+            predicted_orientation.minDiff(final_angle) >
                 Angle::fromDegrees(ANGULAR_DESTINATION_THRESHOLD_DEGREES);
 
         if (angular_target_changed || angular_stalled || angular_drifted_after_finish)
@@ -158,6 +163,16 @@ bool PrimitiveExecutor::hasLinearRouteChanged(
     return false;
 }
 
+Point PrimitiveExecutor::getPredictedPosition() const
+{
+    return robot_state_.position() + robot_state_.velocity() * COMMAND_DELAY_S;
+}
+
+Angle PrimitiveExecutor::getPredictedOrientation() const
+{
+    return robot_state_.orientation() + robot_state_.angularVelocity() * COMMAND_DELAY_S;
+}
+
 void PrimitiveExecutor::updateRobotState(const RobotState& robot_state)
 {
     robot_state_ = robot_state;
@@ -171,7 +186,7 @@ Vector PrimitiveExecutor::getPrevCommandedVelocity() const
 Vector PrimitiveExecutor::stepTargetLinearVelocity(const Duration& delta_time)
 {
     Vector target_v_global =
-        position_controller_.step(robot_state_.position(), *trajectory_path_,
+        position_controller_.step(getPredictedPosition(), *trajectory_path_,
                                   time_since_linear_trajectory_creation_, delta_time);
 
     // make sure robot doesn't go faster than max speed (speed is frame-invariant)
@@ -189,13 +204,15 @@ Vector PrimitiveExecutor::stepTargetLinearVelocity(const Duration& delta_time)
     }
     prev_target_global_velocity_ = target_v_global;
 
-    return globalToLocalVelocity(target_v_global, robot_state_.orientation());
+    // Rotate into the robot frame at the heading the robot will have when this
+    // command takes effect
+    return globalToLocalVelocity(target_v_global, getPredictedOrientation());
 }
 
 AngularVelocity PrimitiveExecutor::stepTargetAngularVelocity(const Duration& delta_time)
 {
     auto target_w =
-        orientation_controller_.step(robot_state_.orientation(), *angular_trajectory_,
+        orientation_controller_.step(getPredictedOrientation(), *angular_trajectory_,
                                      time_since_angular_trajectory_creation_, delta_time);
 
     // make sure robot doesn't rotate faster than max angular speed

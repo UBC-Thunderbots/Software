@@ -118,6 +118,15 @@ class PrimitiveExecutor
     static bool hasLinearRouteChanged(const TbotsProto::TrajectoryPathParams2D& old_params,
                                       const TbotsProto::TrajectoryPathParams2D& new_params);
 
+    /**
+     * Predicts where the robot will be once a command sent now takes effect, by
+     * extrapolating the current robot state at constant velocity over COMMAND_DELAY_S.
+     *
+     * @return The predicted position/orientation of the robot
+     */
+    Point getPredictedPosition() const;
+    Angle getPredictedOrientation() const;
+
     RobotState robot_state_;
     TbotsProto::Primitive current_primitive_;
 
@@ -157,4 +166,9 @@ class PrimitiveExecutor
     // If the robot's position is further than this from where the current linear
     // trajectory says it should be, the trajectory is replanned from the current position
     static constexpr double LINEAR_STALL_ERROR_MAX_METERS = 0.25;
+
+    // Time between a command being sent from the primitive executor and it taking
+    // effect at the wheels. Trajectories are planned, and tracked, from the robot state
+    // predicted forward by this delay.
+    static constexpr double COMMAND_DELAY_S = 0.2;
 };
