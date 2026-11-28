@@ -100,7 +100,7 @@ You can use Ubuntu 24.04 LTS inside Windows through Windows Subsystem for Linux,
 
 We have a setup script to help you easily install the necessary dependencies in order to build and run our code.
 
-* Inside a terminal, navigate to the scripts folder. e.g. `cd path/to/the/repository/Software/script`
+* Inside a terminal, navigate to the scripts folder. e.g. `cd path/to/the/repository/Software/scripts`
 * Run `sudo ./environment_setup.sh`
   * You will be prompted for your admin password
   * This script will install everything necessary in order to build and run our software 
