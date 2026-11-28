@@ -1,3 +1,5 @@
+# TODO: Remove this after #4092
+
 # Save the parent dir of this so we can always run commands relative to the
 # location of this script, no matter where it is called from. This
 # helps prevent bugs and odd behaviour if this script is run through a symlink
