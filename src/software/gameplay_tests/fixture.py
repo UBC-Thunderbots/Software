@@ -84,10 +84,11 @@ def simulated_test_runner(args):
             True,
             should_restart_on_crash=False,
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
-        ) as yellow_fs,Gamecontroller(
-        suppress_logs=(not args.show_gamecontroller_logs),
-        parallelized=True,
-    ) as gamecontroller
+        ) as yellow_fs,
+        Gamecontroller(
+            suppress_logs=(not args.show_gamecontroller_logs),
+            parallelized=True,
+        ) as gamecontroller,
     ):
         blue_fs.setup_proto_unix_io(blue_full_system_proto_unix_io)
         yellow_fs.setup_proto_unix_io(yellow_full_system_proto_unix_io)
