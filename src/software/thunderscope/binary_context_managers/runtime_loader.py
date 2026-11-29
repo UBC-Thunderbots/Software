@@ -79,8 +79,7 @@ class RuntimeLoader:
         """
         runtime_list = [RuntimeManagerConstants.DEFAULT_BINARY_NAME]
 
-        if not os.path.isdir(RuntimeManagerConstants.EXTERNAL_RUNTIMES_PATH):
-            os.mkdir(RuntimeManagerConstants.EXTERNAL_RUNTIMES_PATH)
+        os.makedirs(RuntimeManagerConstants.EXTERNAL_RUNTIMES_PATH, exist_ok=True)
 
         # Check for all executable files in the directory, and add its name to the list
         for file_name in os.listdir(RuntimeManagerConstants.EXTERNAL_RUNTIMES_PATH):
