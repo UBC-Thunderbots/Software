@@ -54,7 +54,7 @@ void BallPlacementPlayFSM::alignPlacement(const Update& event)
                 .normalize();
         Angle setup_angle = alignment_vector.orientation();
         setup_point       = event.common.world_ptr->ball().position() -
-                      2 * alignment_vector * ROBOT_MAX_RADIUS_METERS;
+                            2 * alignment_vector * ROBOT_MAX_RADIUS_METERS;
 
         align_placement_tactic->updateControlParams(
             setup_point, setup_angle, TbotsProto::DribblerMode::OFF,
@@ -139,7 +139,7 @@ void BallPlacementPlayFSM::retreat(const Update& event)
             }
             retreat_direction = (closer_goal - ball_pos).normalize();
             retreat_position  = ball_pos + retreat_direction * (RETREAT_DISTANCE_METERS +
-                                                               ROBOT_MAX_RADIUS_METERS);
+                                                                ROBOT_MAX_RADIUS_METERS);
         }
 
         // setup ball placement tactic for ball placing robot
@@ -284,8 +284,7 @@ void BallPlacementPlayFSM::setupMoveTactics(const Update& event)
 
     move_tactics = std::vector<std::shared_ptr<PlaceBallMoveTactic>>(
         static_cast<size_t>(num_move_tactics));
-    std::generate(move_tactics.begin(), move_tactics.end(),
-                  [this]()
+    std::generate(move_tactics.begin(), move_tactics.end(), [this]()
                   { return std::make_shared<PlaceBallMoveTactic>(this->ai_config_ptr); });
 
     // non goalie and non ball placing robots line up along a line just outside the

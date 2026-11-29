@@ -20,12 +20,12 @@
  * @param name The name of the enum
  * @param ... The values of the enum
  */
-#define MAKE_ENUM(name, ...)                                                               \
-    constexpr std::string_view enum_string_args_##name = #__VA_ARGS__;                     \
-    static_assert(                                                                         \
-        isEnumArgsValid(enum_string_args_##name),                                          \
-        "Error: Enums created with the MAKE_ENUM macro may not manually specify enum "     \
-        "values. Please remove any enum assignments with the '=' operator");               \
+#define MAKE_ENUM(name, ...)                                                             \
+    constexpr std::string_view enum_string_args_##name = #__VA_ARGS__;                   \
+    static_assert(                                                                       \
+        isEnumArgsValid(enum_string_args_##name),                                        \
+        "Error: Enums created with the MAKE_ENUM macro may not manually specify enum "   \
+        "values. Please remove any enum assignments with the '=' operator");             \
     enum class name                                                                      \
     {                                                                                    \
         __VA_ARGS__                                                                      \
@@ -36,42 +36,42 @@
         /* switch statement. Adding an extra COUNT value that will not be handled in */  \
         /* these cases means we will get warnings (or errors). See this stackoverflow */ \
         /* answer for a similar explanation: https://stackoverflow.com/a/2102673 */      \
-    }; \
-    constexpr size_t enum_size_##name = countSubstrings(enum_string_args_##name, ',');     \
-    constexpr auto enum_values_##name = getEnumValues<name, enum_size_##name>();           \
-    constexpr auto enum_value_names_##name = splitString(                                  \
-        enum_string_args_##name, ',', std::make_index_sequence<enum_size_##name>());       \
-    template <>                                                                            \
-    struct reflective_enum::is_reflective_enum<name> : std::true_type                      \
-    {                                                                                      \
-    };                                                                                     \
-    template <>                                                                            \
-    constexpr size_t reflective_enum::size<name>()                                         \
-    {                                                                                      \
-        return enum_size_##name;                                                           \
-    }                                                                                      \
-    template <>                                                                            \
-    constexpr auto& reflective_enum::values<name>()                                        \
-    {                                                                                      \
-        return enum_values_##name;                                                         \
-    }                                                                                      \
-    template <>                                                                            \
-    constexpr auto& reflective_enum::valueNames<name>()                                    \
-    {                                                                                      \
-        return enum_value_names_##name;                                                    \
-    }                                                                                      \
-    inline std::ostream& operator<<(std::ostream& os, name value)                          \
-    {                                                                                      \
-        os << reflective_enum::nameOf<name>(value);                                        \
-        return os;                                                                         \
-    }                                                                                      \
-    inline std::string operator+(const std::string& lhs, name rhs)                         \
-    {                                                                                      \
-        return lhs + std::string(reflective_enum::nameOf<name>(rhs));                      \
-    }                                                                                      \
-    inline std::string operator+(name lhs, const std::string& rhs)                         \
-    {                                                                                      \
-        return std::string(reflective_enum::nameOf<name>(lhs)) + rhs;                      \
+    };                                                                                   \
+    constexpr size_t enum_size_##name = countSubstrings(enum_string_args_##name, ',');   \
+    constexpr auto enum_values_##name = getEnumValues<name, enum_size_##name>();         \
+    constexpr auto enum_value_names_##name = splitString(                                \
+        enum_string_args_##name, ',', std::make_index_sequence<enum_size_##name>());     \
+    template <>                                                                          \
+    struct reflective_enum::is_reflective_enum<name> : std::true_type                    \
+    {                                                                                    \
+    };                                                                                   \
+    template <>                                                                          \
+    constexpr size_t reflective_enum::size<name>()                                       \
+    {                                                                                    \
+        return enum_size_##name;                                                         \
+    }                                                                                    \
+    template <>                                                                          \
+    constexpr auto& reflective_enum::values<name>()                                      \
+    {                                                                                    \
+        return enum_values_##name;                                                       \
+    }                                                                                    \
+    template <>                                                                          \
+    constexpr auto& reflective_enum::valueNames<name>()                                  \
+    {                                                                                    \
+        return enum_value_names_##name;                                                  \
+    }                                                                                    \
+    inline std::ostream& operator<<(std::ostream& os, name value)                        \
+    {                                                                                    \
+        os << reflective_enum::nameOf<name>(value);                                      \
+        return os;                                                                       \
+    }                                                                                    \
+    inline std::string operator+(const std::string& lhs, name rhs)                       \
+    {                                                                                    \
+        return lhs + std::string(reflective_enum::nameOf<name>(rhs));                    \
+    }                                                                                    \
+    inline std::string operator+(name lhs, const std::string& rhs)                       \
+    {                                                                                    \
+        return std::string(reflective_enum::nameOf<name>(lhs)) + rhs;                    \
     }
 
 namespace reflective_enum

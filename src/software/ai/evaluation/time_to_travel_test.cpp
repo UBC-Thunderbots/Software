@@ -31,8 +31,8 @@ TEST_F(TimeToTravel, getTimeToTravelDistance_reaches_max_velocity)
     double acceleration_distance = 0.5 *
                                    robot_constants.robot_max_acceleration_m_per_s_2 *
                                    std::pow(acceleration_time, 2);
-    double time_at_max_vel = (distance_to_dest - 2 * acceleration_distance) /
-                             robot_constants.robot_max_speed_m_per_s;
+    double time_at_max_vel       = (distance_to_dest - 2 * acceleration_distance) /
+                                   robot_constants.robot_max_speed_m_per_s;
 
     double travel_time = 2 * acceleration_time + time_at_max_vel;
 
