@@ -26,9 +26,12 @@ def get_runtime_dir():
     """
     import uuid
 
-    runtime_dir = os.path.join("/tmp", f"tbots_{uuid.uuid4().hex[:8]}")
-    os.makedirs(runtime_dir, exist_ok=True)
-    return runtime_dir
+    if getattr(get_runtime_dir, "directory", None) is None:
+        get_runtime_dir.directory = os.path.join(
+            "/tmp", f"tbots_{uuid.uuid4().hex[:8]}"
+        )
+        os.makedirs(get_runtime_dir.directory, exist_ok=True)
+    return get_runtime_dir.directory
 
 
 def get_pytest_name():
