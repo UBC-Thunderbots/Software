@@ -84,51 +84,50 @@ def simulated_test_runner(args):
             True,
             should_restart_on_crash=False,
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
-        ) as yellow_fs,
+        ) as yellow_fs,Gamecontroller(
+        suppress_logs=(not args.show_gamecontroller_logs),
+        parallelized=True,
+    ) as gamecontroller
     ):
-        with Gamecontroller(
-            suppress_logs=(not args.show_gamecontroller_logs),
-            parallelized=True,
-        ) as gamecontroller:
-            blue_fs.setup_proto_unix_io(blue_full_system_proto_unix_io)
-            yellow_fs.setup_proto_unix_io(yellow_full_system_proto_unix_io)
-            simulator.setup_proto_unix_io(
-                simulator_proto_unix_io,
-                blue_full_system_proto_unix_io,
-                yellow_full_system_proto_unix_io,
-                ProtoUnixIO(),
-            )
-            gamecontroller.setup_proto_unix_io(
-                blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-                yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
-                simulator_proto_unix_io=simulator_proto_unix_io,
-            )
+        blue_fs.setup_proto_unix_io(blue_full_system_proto_unix_io)
+        yellow_fs.setup_proto_unix_io(yellow_full_system_proto_unix_io)
+        simulator.setup_proto_unix_io(
+            simulator_proto_unix_io,
+            blue_full_system_proto_unix_io,
+            yellow_full_system_proto_unix_io,
+            ProtoUnixIO(),
+        )
+        gamecontroller.setup_proto_unix_io(
+            blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
+            yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+            simulator_proto_unix_io=simulator_proto_unix_io,
+        )
 
-            # If we want to run thunderscope, inject the proto unix ios
-            # and start the test
-            if args.enable_thunderscope:
-                tscope = Thunderscope(
-                    configure_simulated_test_view(
-                        blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-                        yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
-                        simulator_proto_unix_io=simulator_proto_unix_io,
-                    ),
-                    layout_path=args.layout,
-                )
-
-            time.sleep(LAUNCH_DELAY_S)
-
-            runner = SimulatedTestRunner(
-                test_name,
-                tscope,
-                simulator_proto_unix_io,
-                blue_full_system_proto_unix_io,
-                yellow_full_system_proto_unix_io,
-                gamecontroller,
-                args.ci_mode,
+        # If we want to run thunderscope, inject the proto unix ios
+        # and start the test
+        if args.enable_thunderscope:
+            tscope = Thunderscope(
+                configure_simulated_test_view(
+                    blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
+                    yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+                    simulator_proto_unix_io=simulator_proto_unix_io,
+                ),
+                layout_path=args.layout,
             )
 
-            yield runner
+        time.sleep(LAUNCH_DELAY_S)
+
+        runner = SimulatedTestRunner(
+            test_name,
+            tscope,
+            simulator_proto_unix_io,
+            blue_full_system_proto_unix_io,
+            yellow_full_system_proto_unix_io,
+            gamecontroller,
+            args.ci_mode,
+        )
+
+        yield runner
 
 
 def field_test_runner(args):
