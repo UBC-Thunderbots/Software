@@ -22,9 +22,9 @@ void PenaltyKickPlayFSM::setupPosition(const Update& event)
     Vector behind_ball_direction = (event.common.world_ptr->ball().position() -
                                     event.common.world_ptr->field().enemyGoalpostPos())
                                        .normalize();
-    Angle shoot_angle = (event.common.world_ptr->field().enemyGoalpostPos() -
-                         event.common.world_ptr->ball().position())
-                            .orientation();
+    Angle shoot_angle            = (event.common.world_ptr->field().enemyGoalpostPos() -
+                                    event.common.world_ptr->ball().position())
+                                       .orientation();
 
     Point behind_ball = event.common.world_ptr->ball().position() +
                         behind_ball_direction.normalize(DIST_TO_FRONT_OF_ROBOT_METERS +
@@ -37,8 +37,7 @@ void PenaltyKickPlayFSM::setupPosition(const Update& event)
     {
         penalty_setup_tactics =
             std::vector<std::shared_ptr<PenaltySetupTactic>>(num_tactics);
-        std::generate(penalty_setup_tactics.begin(), penalty_setup_tactics.end(),
-                      [this]()
+        std::generate(penalty_setup_tactics.begin(), penalty_setup_tactics.end(), [this]()
                       { return std::make_shared<PenaltySetupTactic>(ai_config_ptr); });
     }
 
