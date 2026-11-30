@@ -28,14 +28,14 @@ RobotConstants createRobotConstants()
         .max_force_dribbler_speed_rpm  = -12000,
 
         // Motor constant
-        .motor_max_acceleration_m_per_s_2 = 3.5f,
+        .motor_max_acceleration_m_per_s_2 = 1.4f,
 
         // Robot's linear movement constants
         .robot_max_speed_m_per_s            = 3.0f,
         .robot_trajectory_max_speed_m_per_s = 3.0f,
 
-        .robot_max_acceleration_m_per_s_2 = 3.0f,
-        .robot_max_deceleration_m_per_s_2 = 3.0f,
+        .robot_max_acceleration_m_per_s_2 = 2.0f,
+        .robot_max_deceleration_m_per_s_2 = 2.0f,
 
         .robot_trajectory_max_acceleration_m_per_s_2 = 2.0f,
         .robot_trajectory_max_deceleration_m_per_s_2 = 1.50f,
@@ -50,7 +50,7 @@ RobotConstants createRobotConstants()
         .expected_lever_arm = 0.0789f,
 
         // From Nov 2026 open-loop strafing tests with the 35/40 kinematics matrix
-        .front_wheel_sideways_gain     = 0.12f,
+        .front_wheel_sideways_gain     = 0.0975f,
         .front_wheel_sideways_exponent = 5.0f,
         // Kalman filter variances for robot localizer
         .kalman_process_noise_variance_rad_per_s_4      = 1.0f,
