@@ -17,7 +17,9 @@ platform_config_settings()
 
 thunderscope_bundle_files(
     name = "bundle_files",
+    app_icon = ":Thunderscope.icns",
     bin = "//software/thunderscope:thunderscope_main",
+    desktop_icon = "//software/thunderscope:thunderscope-logo.png",
     macos_app = select({
         ":macos_arm64": True,
         "//conditions:default": False,

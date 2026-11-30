@@ -34,6 +34,24 @@ do
     }
 done
 
+case "$(basename "$archive")" in
+    *macos*)
+        extra_paths="Thunderscope.app/Contents/Resources/Thunderscope.icns"
+        ;;
+    *)
+        extra_paths="thunderscope/install-linux.sh
+thunderscope/usr/share/applications/thunderscope.desktop
+thunderscope/usr/share/icons/hicolor/256x256/apps/thunderscope.png"
+        ;;
+esac
+
+for path in $extra_paths; do
+    grep -qx "$path" "$entries" || {
+        echo "Missing from bundle: $path" >&2
+        exit 1
+    }
+done
+
 # The app must not ship symlinks into the build machine's output base.
 if tar -tvzf "$archive" | grep ' -> /'; then
     echo "Bundle contains an absolute symlink" >&2
