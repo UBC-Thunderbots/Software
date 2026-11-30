@@ -37,7 +37,21 @@ mv Thunderscope.app /Applications/
 open /Applications/Thunderscope.app
 ```
 
-On Linux, extract the archive anywhere and run `thunderscope/launcher`.
+On Linux, extract the archive anywhere, optionally register a desktop entry,
+and run `thunderscope/launcher`:
+
+```bash
+tar -xzf bazel-bin/software/thunderscope/packaging/thunderscope_linux_amd64.tar.gz
+cd thunderscope
+./install-linux.sh
+./launcher
+```
+
+`install-linux.sh` writes an XDG desktop entry to
+`$XDG_DATA_HOME/applications` (default `~/.local/share/applications`) and
+copies the application icon into the `hicolor` icon theme. Because the bundle
+is relocatable, the generated `Exec=` line contains the absolute launcher path;
+re-run the installer if you move the bundle.
 
 ## Bundle layout
 
@@ -50,7 +64,16 @@ Thunderscope.runfiles/
   +http_archive+tigers_autoref/...
   _repo_mapping               # regenerated for runfiles.Rlocation()
 launcher                      # macOS: Thunderscope.app/Contents/MacOS/Thunderscope
+Thunderscope.icns             # macOS only, referenced by Info.plist
+install-linux.sh              # Linux only
+usr/share/applications/thunderscope.desktop
+usr/share/icons/hicolor/256x256/apps/thunderscope.png
 ```
+
+The macOS `.icns` and Linux `thunderscope.png` are built from
+`src/software/thunderscope/thunderscope-logo.png`. The `.icns` is checked in
+because `iconutil` is macOS-only; regenerate it with `iconutil` if the logo
+changes.
 
 The launcher sets `RUNFILES_DIR` and `JAVA_RUNFILES` to the bundled tree,
 changes directory to `Thunderscope.runfiles/_main`, and starts the bundled
