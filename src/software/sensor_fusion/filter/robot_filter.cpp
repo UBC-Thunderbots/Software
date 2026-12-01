@@ -99,7 +99,8 @@ std::optional<Robot> RobotFilter::estimateRobotState(
         // 2. Statistical gating using Mahalanobis distance
         // TODO: mahalanobisDistance and update both calculate pseudoinverse. is this a
         // problem?
-        // Kinda related: #4075, #3939
+        // https://github.com/UBC-Thunderbots/Software/issues/4075
+        // Kinda related: #3939
         else if (isWithinMaxRobotSpeed(best_robot_detection->position, current_time) &&
                  kalman_filter.mahalanobisDistance(gating_measurement) <
                      RF_MAHALANOBIS_GATE_THRESHOLD)

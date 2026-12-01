@@ -4,8 +4,6 @@
 
 #include "software/sensor_fusion/filter/robot_filter.h"
 
-// TODO: Test these values when we get robots?
-
 // The robot starts out unknown, so the initial estimate is given a covariance wide
 // enough to cover anywhere on the field it might be and any speed it might legally be
 // moving at. This makes the filter trust the first detections it sees almost

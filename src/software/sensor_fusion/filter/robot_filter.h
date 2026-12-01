@@ -5,7 +5,6 @@
 
 #include "software/constants.h"
 #include "software/geom/point.h"
-// TODO: Investigate if a non-linear Kalman filter would return significant improvements
 #include "software/sensor_fusion/filter/linear_kalman_filter.hpp"
 #include "software/sensor_fusion/filter/vision_detection.h"
 #include "software/time/duration.h"
