@@ -3,7 +3,6 @@
 #include "software/sensor_fusion/filter/robot_filter_constants.h"
 #include "software/world/robot.h"
 
-// control model = 0.
 RobotFilter::RobotFilter(Robot current_robot_state, Duration expiry_buffer_duration)
     : current_robot_state(current_robot_state),
       kalman_filter(RF_INITIAL_STATE, RF_INITIAL_COVARIANCE,
