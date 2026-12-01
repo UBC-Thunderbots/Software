@@ -1,6 +1,5 @@
 #include "software/embedded/motor_controller/stspin_motor_controller.h"
 
-#include <fcntl.h>
 #include <linux/can.h>
 #include <linux/can/raw.h>
 #include <net/if.h>
@@ -248,13 +247,8 @@ void StSpinMotorController::immediatelyDisable()
 
 void StSpinMotorController::openCanSocket()
 {
-    can_fd_ = socket(PF_CAN, SOCK_RAW, CAN_RAW);
+    can_fd_ = socket(PF_CAN, SOCK_RAW | SOCK_NONBLOCK, CAN_RAW);
     CHECK(can_fd_ >= 0) << "can't open CAN socket: " << strerror(errno);
-
-    const int flags = fcntl(can_fd_, F_GETFL, 0);
-    CHECK(flags >= 0) << "can't read CAN socket flags: " << strerror(errno);
-    CHECK(fcntl(can_fd_, F_SETFL, flags | O_NONBLOCK) >= 0)
-        << "can't set CAN socket non-blocking: " << strerror(errno);
 
     ifreq ifr{};
     std::strncpy(ifr.ifr_name, CAN_INTERFACE, IFNAMSIZ - 1);
