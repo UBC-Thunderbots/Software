@@ -47,7 +47,7 @@ otg_mode=1
 
 [all]
 dtparam=pciex1
-dtoverlay=spi0-5cs
+dtoverlay=mcp251xfd,spi1-0,interrupt=25,oscillator=40000000
 dtoverlay=uart0-pi5
 
 # Fan config

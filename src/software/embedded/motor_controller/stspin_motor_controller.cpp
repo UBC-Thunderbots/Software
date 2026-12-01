@@ -1,26 +1,67 @@
 #include "software/embedded/motor_controller/stspin_motor_controller.h"
 
-#include <linux/spi/spidev.h>
+#include <fcntl.h>
+#include <linux/can.h>
+#include <linux/can/raw.h>
+#include <net/if.h>
+#include <poll.h>
+#include <sys/ioctl.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
-#include <iomanip>
+#include <cstring>
+#include <sstream>
 #include <thread>
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wconversion"
-#include "cppcrc.h"
-#pragma GCC diagnostic pop
 
 #include "proto/message_translation/tbots_protobuf.h"
 #include "software/embedded/gpio/gpio_char_dev.h"
 #include "software/embedded/motor_controller/stspin_types.h"
-#include "software/embedded/spi_utils.hpp"
 #include "software/logger/logger.h"
 
-// AUTOSAR variant of CRC-8
-// (https://reveng.sourceforge.io/crc-catalogue/all.htm#crc.cat.crc-8-autosar)
-using Crc8Autosar = crc_utils::crc<uint8_t, 0x2F, 0xFF, false, false, 0xFF>;
+namespace
+{
+constexpr size_t TYPE_INDEX    = 0;
+constexpr size_t PAYLOAD_INDEX = 1;
+
+void writeI16(uint8_t* dest, const int16_t value)
+{
+    const auto bits = static_cast<uint16_t>(value);
+    dest[0]         = static_cast<uint8_t>((bits >> 8) & 0xFF);
+    dest[1]         = static_cast<uint8_t>(bits & 0xFF);
+}
+
+int16_t readI16(const uint8_t* src)
+{
+    return static_cast<int16_t>((static_cast<uint16_t>(src[0]) << 8) | src[1]);
+}
+
+void writeEnabledValue(uint8_t* frame, const StSpinOpcode opcode, const bool enabled,
+                       const int16_t value)
+{
+    frame[TYPE_INDEX]    = static_cast<uint8_t>(opcode);
+    frame[PAYLOAD_INDEX] = static_cast<uint8_t>(enabled);
+    writeI16(frame + PAYLOAD_INDEX + 1, value);
+}
+
+template <typename PidMessage>
+void writePid(uint8_t* frame, const StSpinOpcode opcode, const PidMessage& message)
+{
+    frame[TYPE_INDEX] = static_cast<uint8_t>(opcode);
+    writeI16(frame + PAYLOAD_INDEX, message.kp);
+    writeI16(frame + PAYLOAD_INDEX + 2, message.ki);
+}
+
+void drainCanSocket(const int fd)
+{
+    can_frame discarded{};
+    while (read(fd, &discarded, sizeof(discarded)) > 0)
+    {
+    }
+}
+}  // namespace
 
 StSpinMotorController::StSpinMotorController(
     const robot_constants::RobotConstants& robot_constants)
@@ -28,9 +69,14 @@ StSpinMotorController::StSpinMotorController(
       reset_gpio_(std::make_unique<GpioCharDev>(RESET_GPIO_PIN, GpioDirection::OUTPUT,
                                                 GpioState::HIGH))
 {
-    for (const MotorIndex motor : driveMotors())
+    openCanSocket();
+}
+
+StSpinMotorController::~StSpinMotorController()
+{
+    if (can_fd_ >= 0)
     {
-        openSpiFileDescriptor(motor);
+        close(can_fd_);
     }
 }
 
@@ -200,275 +246,186 @@ void StSpinMotorController::immediatelyDisable()
     }
 }
 
-void StSpinMotorController::openSpiFileDescriptor(const MotorIndex motor)
+void StSpinMotorController::openCanSocket()
 {
-    spi_fds_[motor] = open(SPI_PATHS.at(motor).c_str(), O_RDWR);
-    CHECK(spi_fds_[motor] >= 0)
-        << "can't open device: " << motor << "error: " << strerror(errno);
+    can_fd_ = socket(PF_CAN, SOCK_RAW, CAN_RAW);
+    CHECK(can_fd_ >= 0) << "can't open CAN socket: " << strerror(errno);
 
-    int ret = ioctl(spi_fds_[motor], SPI_IOC_WR_MODE32, &SPI_MODE);
-    CHECK(ret != -1) << "can't set spi mode for: " << motor
-                     << "error: " << strerror(errno);
+    const int flags = fcntl(can_fd_, F_GETFL, 0);
+    CHECK(flags >= 0) << "can't read CAN socket flags: " << strerror(errno);
+    CHECK(fcntl(can_fd_, F_SETFL, flags | O_NONBLOCK) >= 0)
+        << "can't set CAN socket non-blocking: " << strerror(errno);
 
-    ret = ioctl(spi_fds_[motor], SPI_IOC_WR_BITS_PER_WORD, &SPI_BITS);
-    CHECK(ret != -1) << "can't set bits_per_word for: " << motor
-                     << "error: " << strerror(errno);
+    ifreq ifr{};
+    std::strncpy(ifr.ifr_name, CAN_INTERFACE, IFNAMSIZ - 1);
+    CHECK(ioctl(can_fd_, SIOCGIFINDEX, &ifr) >= 0)
+        << "can't find " << CAN_INTERFACE << ": " << strerror(errno);
 
-    ret = ioctl(spi_fds_[motor], SPI_IOC_WR_MAX_SPEED_HZ, &MAX_SPI_SPEED_HZ);
-    CHECK(ret != -1) << "can't set spi max speed hz for: " << motor
-                     << "error: " << strerror(errno);
+    sockaddr_can addr{};
+    addr.can_family  = AF_CAN;
+    addr.can_ifindex = ifr.ifr_ifindex;
+    CHECK(bind(can_fd_, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) >= 0)
+        << "can't bind CAN socket: " << strerror(errno);
 }
 
 void StSpinMotorController::sendAndReceiveMessage(const MotorIndex motor,
                                                   const OutgoingMessage& outgoing_message)
 {
-    std::array<uint8_t, MESSAGE_SIZE> tx{};
-    std::array<uint8_t, MESSAGE_SIZE> rx{};
+    const uint32_t command_id = CAN_COMMAND_ID_BASE + MOTOR_IDS.at(motor);
+    const uint32_t reply_id   = CAN_REPLY_ID_BASE + MOTOR_IDS.at(motor);
 
-    motor_status_[motor].seq_num++;
-
-    populateTx(motor, outgoing_message, tx);
-
-    std::vector<uint8_t> received_data;
-    for (unsigned int attempt = 0; attempt < MAX_SPI_TRANSFER_ATTEMPTS; ++attempt)
+    can_filter filter{};
+    filter.can_id   = reply_id;
+    filter.can_mask = CAN_SFF_MASK;
+    if (setsockopt(can_fd_, SOL_CAN_RAW, CAN_RAW_FILTER, &filter, sizeof(filter)) < 0)
     {
-        spiTransfer(spi_fds_[motor], tx, rx, SPI_SPEED_HZ);
-        received_data.insert(received_data.end(), rx.begin(), rx.end());
-
-        auto delimiter_pos =
-            std::search(received_data.begin(), received_data.end(),
-                        MESSAGE_DELIMITER.begin(), MESSAGE_DELIMITER.end());
-
-        if (delimiter_pos == received_data.end())
-        {
-            // No delimiter sequence found, discard everything
-            received_data.clear();
-            continue;
-        }
-
-        if (std::distance(delimiter_pos, received_data.end()) < MESSAGE_SIZE)
-        {
-            // Not enough bytes after delimiter sequence for a full message,
-            // wait for more bytes
-            continue;
-        }
-
-        // Message integrity check
-        const uint8_t expected_crc = *std::next(delimiter_pos, MESSAGE_SIZE - 1);
-        const uint8_t actual_crc = Crc8Autosar::calc(&(*delimiter_pos), MESSAGE_SIZE - 1);
-        if (expected_crc == actual_crc)
-        {
-            const uint8_t ack_seq_num =
-                *std::next(delimiter_pos, MESSAGE_DELIMITER.size());
-
-            const uint8_t current_seq = motor_status_.at(motor).seq_num;
-            const uint8_t prev_seq    = static_cast<uint8_t>(current_seq - 1);
-
-            // Accept responses where the sequence number is either the current
-            // sequence number (ACK for the message we just sent) or the
-            // previous sequence number
-            if (ack_seq_num == current_seq || ack_seq_num == prev_seq)
-            {
-                std::array<uint8_t, MESSAGE_SIZE> message{};
-                std::copy(delimiter_pos, std::next(delimiter_pos, MESSAGE_SIZE),
-                          message.begin());
-                processRx(motor, message);
-
-                if (ack_seq_num == current_seq)
-                {
-                    // Message with current sequence number has been acknowledged
-                    const auto now = std::chrono::steady_clock::now();
-                    motor_status_.at(motor).last_message_ack_time = now;
-                    return;
-                }
-            }
-            else
-            {
-                LOG(WARNING)
-                    << "Received unexpected sequence number in message from motor "
-                    << motor << " (current seq num is " << static_cast<int>(current_seq)
-                    << " but got seq num " << static_cast<int>(ack_seq_num) << ")";
-            }
-        }
-
-        // Erase everything up to the start of the delimiter to look for the next
-        // potential message
-        received_data.erase(received_data.begin(), std::next(delimiter_pos));
+        LOG(WARNING) << "Can't set CAN filter for motor " << motor << ": "
+                     << strerror(errno);
+        return;
     }
 
-    LOG(WARNING) << "Motor " << motor << " did not acknowledge message (seq_num "
-                 << static_cast<int>(motor_status_.at(motor).seq_num) << ") after "
-                 << MAX_SPI_TRANSFER_ATTEMPTS << " SPI attempts; giving up";
+    drainCanSocket(can_fd_);
+
+    std::array<uint8_t, MESSAGE_SIZE> payload{};
+    populateTx(outgoing_message, payload);
+
+    can_frame tx{};
+    tx.can_id  = command_id;
+    tx.can_dlc = static_cast<uint8_t>(MESSAGE_SIZE);
+    std::copy(payload.begin(), payload.end(), tx.data);
+    if (write(can_fd_, &tx, sizeof(tx)) != static_cast<ssize_t>(sizeof(tx)))
+    {
+        LOG(WARNING) << "CAN write failed for motor " << motor << ": " << strerror(errno);
+        return;
+    }
+
+    const auto deadline = std::chrono::steady_clock::now() +
+                          std::chrono::milliseconds(CAN_REPLY_TIMEOUT_MS);
+    while (std::chrono::steady_clock::now() < deadline)
+    {
+        const int remaining_ms = static_cast<int>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                deadline - std::chrono::steady_clock::now())
+                .count());
+
+        pollfd pfd{.fd = can_fd_, .events = POLLIN, .revents = 0};
+        const int poll_result = poll(&pfd, 1, std::max(remaining_ms, 0));
+        if (poll_result < 0)
+        {
+            if (errno == EINTR)
+            {
+                continue;
+            }
+            break;
+        }
+        if (poll_result == 0)
+        {
+            break;
+        }
+
+        can_frame rx{};
+        if (read(can_fd_, &rx, sizeof(rx)) != static_cast<ssize_t>(sizeof(rx)))
+        {
+            if (errno == EAGAIN || errno == EWOULDBLOCK)
+            {
+                continue;
+            }
+            break;
+        }
+        if ((rx.can_id & CAN_SFF_MASK) != reply_id || rx.can_dlc < PAYLOAD_INDEX + 4)
+        {
+            continue;
+        }
+
+        std::array<uint8_t, MESSAGE_SIZE> message{};
+        std::copy(rx.data, rx.data + MESSAGE_SIZE, message.begin());
+        processRx(motor, message);
+        return;
+    }
+
+    LOG(WARNING) << "No CAN reply from motor " << motor;
 }
 
-void StSpinMotorController::populateTx(const MotorIndex motor,
-                                       const OutgoingMessage& outgoing_message,
+void StSpinMotorController::populateTx(const OutgoingMessage& outgoing_message,
                                        std::array<uint8_t, MESSAGE_SIZE>& tx)
 {
-    std::copy(MESSAGE_DELIMITER.begin(), MESSAGE_DELIMITER.end(), tx.begin());
-
-    constexpr size_t seq_index    = MESSAGE_DELIMITER.size();
-    constexpr size_t opcode_index = seq_index + 1;
-
-    tx[seq_index] = motor_status_.at(motor).seq_num;
-
+    tx.fill(0);
     std::visit(
-        [&]<typename TMessage>(TMessage&& message)
+        [&](const auto& message)
         {
-            using T = std::decay_t<TMessage>;
+            using T = std::decay_t<decltype(message)>;
             if constexpr (std::is_same_v<T, NoOpMessage>)
             {
-                tx[opcode_index] = static_cast<uint8_t>(StSpinOpcode::NO_OP);
+                tx[TYPE_INDEX] = static_cast<uint8_t>(StSpinOpcode::NO_OP);
             }
             else if constexpr (std::is_same_v<T, SetTargetSpeedMessage>)
             {
-                tx[opcode_index] = static_cast<uint8_t>(StSpinOpcode::SET_TARGET_SPEED);
-                tx[opcode_index + 1] = static_cast<uint8_t>(message.motor_enabled);
-                tx[opcode_index + 2] =
-                    static_cast<uint8_t>(0xFF & (message.motor_target_speed_rpm >> 8));
-                tx[opcode_index + 3] =
-                    static_cast<uint8_t>(0xFF & message.motor_target_speed_rpm);
+                writeEnabledValue(tx.data(), StSpinOpcode::SET_TARGET_SPEED,
+                                  message.motor_enabled, message.motor_target_speed_rpm);
             }
             else if constexpr (std::is_same_v<T, SetTargetTorqueMessage>)
             {
-                tx[opcode_index] = static_cast<uint8_t>(StSpinOpcode::SET_TARGET_TORQUE);
-                tx[opcode_index + 1] = static_cast<uint8_t>(message.motor_enabled);
-                tx[opcode_index + 2] =
-                    static_cast<uint8_t>(0xFF & (message.motor_target_torque >> 8));
-                tx[opcode_index + 3] =
-                    static_cast<uint8_t>(0xFF & message.motor_target_torque);
+                writeEnabledValue(tx.data(), StSpinOpcode::SET_TARGET_TORQUE,
+                                  message.motor_enabled, message.motor_target_torque);
             }
             else if constexpr (std::is_same_v<T, SetResponseTypeMessage>)
             {
-                tx[opcode_index] = static_cast<uint8_t>(StSpinOpcode::SET_RESPONSE_TYPE);
-                tx[opcode_index + 1] = static_cast<uint8_t>(message.response_type);
+                tx[TYPE_INDEX]    = static_cast<uint8_t>(StSpinOpcode::SET_RESPONSE_TYPE);
+                tx[PAYLOAD_INDEX] = static_cast<uint8_t>(message.response_type);
             }
             else if constexpr (std::is_same_v<T, SetPidTorqueKpKiMessage>)
             {
-                tx[opcode_index] =
-                    static_cast<uint8_t>(StSpinOpcode::SET_PID_TORQUE_KP_KI);
-                tx[opcode_index + 1] = static_cast<uint8_t>(0xFF & (message.kp >> 8));
-                tx[opcode_index + 2] = static_cast<uint8_t>(0xFF & message.kp);
-                tx[opcode_index + 3] = static_cast<uint8_t>(0xFF & (message.ki >> 8));
-                tx[opcode_index + 4] = static_cast<uint8_t>(0xFF & message.ki);
+                writePid(tx.data(), StSpinOpcode::SET_PID_TORQUE_KP_KI, message);
             }
             else if constexpr (std::is_same_v<T, SetPidFluxKpKiMessage>)
             {
-                tx[opcode_index] = static_cast<uint8_t>(StSpinOpcode::SET_PID_FLUX_KP_KI);
-                tx[opcode_index + 1] = static_cast<uint8_t>(0xFF & (message.kp >> 8));
-                tx[opcode_index + 2] = static_cast<uint8_t>(0xFF & message.kp);
-                tx[opcode_index + 3] = static_cast<uint8_t>(0xFF & (message.ki >> 8));
-                tx[opcode_index + 4] = static_cast<uint8_t>(0xFF & message.ki);
+                writePid(tx.data(), StSpinOpcode::SET_PID_FLUX_KP_KI, message);
             }
             else if constexpr (std::is_same_v<T, SetPidSpeedKpKiMessage>)
             {
-                tx[opcode_index] =
-                    static_cast<uint8_t>(StSpinOpcode::SET_PID_SPEED_KP_KI);
-                tx[opcode_index + 1] = static_cast<uint8_t>(0xFF & (message.kp >> 8));
-                tx[opcode_index + 2] = static_cast<uint8_t>(0xFF & message.kp);
-                tx[opcode_index + 3] = static_cast<uint8_t>(0xFF & (message.ki >> 8));
-                tx[opcode_index + 4] = static_cast<uint8_t>(0xFF & message.ki);
-            }
-            else if constexpr (std::is_same_v<T, SetSpeedFeedForwardKaKvMessage>)
-            {
-                tx[opcode_index] =
-                    static_cast<uint8_t>(StSpinOpcode::SET_SPEED_FEED_FORWARD_KA_KV);
-                tx[opcode_index + 1] = static_cast<uint8_t>(0xFF & (message.ka >> 8));
-                tx[opcode_index + 2] = static_cast<uint8_t>(0xFF & message.ka);
-                tx[opcode_index + 3] = static_cast<uint8_t>(0xFF & (message.kv >> 8));
-                tx[opcode_index + 4] = static_cast<uint8_t>(0xFF & message.kv);
-            }
-            else if constexpr (std::is_same_v<T, SetSpeedFeedForwardKsMessage>)
-            {
-                tx[opcode_index] =
-                    static_cast<uint8_t>(StSpinOpcode::SET_SPEED_FEED_FORWARD_KS);
-                tx[opcode_index + 1] = static_cast<uint8_t>(0xFF & (message.ks >> 8));
-                tx[opcode_index + 2] = static_cast<uint8_t>(0xFF & message.ks);
+                writePid(tx.data(), StSpinOpcode::SET_PID_SPEED_KP_KI, message);
             }
         },
         outgoing_message);
-
-    tx[MESSAGE_SIZE - 1] = Crc8Autosar::calc(tx.data(), MESSAGE_SIZE - 1);
 }
 
 void StSpinMotorController::processRx(const MotorIndex motor,
-                                      const std::array<uint8_t, MESSAGE_SIZE>& rx)
+                                      const std::array<uint8_t, MESSAGE_SIZE>& message)
 {
-    const size_t opcode_index = MESSAGE_DELIMITER.size() + 1;
+    const int16_t first  = readI16(&message[PAYLOAD_INDEX]);
+    const int16_t second = readI16(&message[PAYLOAD_INDEX + 2]);
+    MotorStatus& status  = motor_status_.at(motor);
 
-    switch (static_cast<StSpinResponseType>(rx[opcode_index]))
+    switch (static_cast<StSpinResponseType>(message[TYPE_INDEX]))
     {
         case StSpinResponseType::SPEED_AND_FAULTS:
-        {
-            motor_status_[motor].speed =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 1]) << 8) |
-                                     rx[opcode_index + 2]);
-            const uint16_t fault_flags =
-                static_cast<uint16_t>((static_cast<uint16_t>(rx[opcode_index + 3]) << 8) |
-                                      rx[opcode_index + 4]);
-            updateFaults(motor, fault_flags);
+            status.speed = first;
+            updateFaults(motor, static_cast<uint16_t>(second));
             break;
-        }
         case StSpinResponseType::IQ_AND_ID:
-        {
-            motor_status_[motor].iq =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 1]) << 8) |
-                                     rx[opcode_index + 2]);
-            motor_status_[motor].id =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 3]) << 8) |
-                                     rx[opcode_index + 4]);
+            status.iq = first;
+            status.id = second;
             break;
-        }
         case StSpinResponseType::VQ_AND_VD:
-        {
-            motor_status_[motor].vq =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 1]) << 8) |
-                                     rx[opcode_index + 2]);
-            motor_status_[motor].vd =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 3]) << 8) |
-                                     rx[opcode_index + 4]);
+            status.vq = first;
+            status.vd = second;
             break;
-        }
         case StSpinResponseType::PHASE_CURRENT_AND_VOLTAGE:
-        {
-            motor_status_[motor].phase_current =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 1]) << 8) |
-                                     rx[opcode_index + 2]);
-            motor_status_[motor].phase_voltage =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 3]) << 8) |
-                                     rx[opcode_index + 4]);
+            status.phase_current = first;
+            status.phase_voltage = second;
             break;
-        }
         case StSpinResponseType::IQ_AND_IQ_REF:
-        {
-            motor_status_[motor].iq =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 1]) << 8) |
-                                     rx[opcode_index + 2]);
-            motor_status_[motor].iq_ref =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 3]) << 8) |
-                                     rx[opcode_index + 4]);
+            status.iq     = first;
+            status.iq_ref = second;
             break;
-        }
         case StSpinResponseType::ID_AND_ID_REF:
-        {
-            motor_status_[motor].id =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 1]) << 8) |
-                                     rx[opcode_index + 2]);
-            motor_status_[motor].id_ref =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 3]) << 8) |
-                                     rx[opcode_index + 4]);
+            status.id     = first;
+            status.id_ref = second;
             break;
-        }
         case StSpinResponseType::SPEED_AND_SPEED_REF:
-        {
-            motor_status_[motor].speed =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 1]) << 8) |
-                                     rx[opcode_index + 2]);
-            motor_status_[motor].speed_ref =
-                static_cast<int16_t>((static_cast<uint16_t>(rx[opcode_index + 3]) << 8) |
-                                     rx[opcode_index + 4]);
+            status.speed     = first;
+            status.speed_ref = second;
             break;
-        }
     }
 }
 

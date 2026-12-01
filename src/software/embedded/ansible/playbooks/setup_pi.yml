@@ -110,13 +110,7 @@
           ansible.builtin.import_tasks:
             file: ../tasks/setup_wifi_interface.yml
 
-        - name: Set up SPI overlay
-          become: true
-          become_method: ansible.builtin.sudo
-          ansible.builtin.command:
-            cmd: "mv /home/{{ ansible_user }}/spi0-5cs.dtbo /boot/firmware/overlays/"
-            creates: /boot/firmware/overlays/spi0-5cs.dtbo
-        - name: Update config.txt to select custom SPI overlay
+        - name: Update config.txt to select the MCP2518FD overlay
           become: true
           become_method: ansible.builtin.sudo
           ansible.builtin.copy:
