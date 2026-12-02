@@ -4,10 +4,10 @@ from dotenv import load_dotenv
 from paramiko import AutoAddPolicy, SSHClient
 from tomlkit import dumps, parse, TOMLDocument
 
-def set_up_robot(robot_id: str, robot_network_interface: str) -> None:
+def set_up_robot(robot_id: int, robot_network_interface: str) -> None:
     """Connects to and sets up the robot's configuration details
 
-    :param robot_id: The robot's ID.
+    :param robot_id: The robot's ID; a number from 0 to 7, inclusive.
     :param robot_network_interface: The network interface the robot will use.
 
     :raises RuntimeError: PASSWORD is not set in the .env or the commands failed to execute.
@@ -19,15 +19,15 @@ def set_up_robot(robot_id: str, robot_network_interface: str) -> None:
     if password == None:
         raise RuntimeError("PASSWORD is not set; add it in a .env file.")
 
-    ip_to_name: dict = {
-        0: "foo",
-        1: "foo",
-        2: "snow",
-        3: "foo",
-        4: "swole",
-        5: "foo",
-        6: "aim",
-        7: "foo",
+    ip_to_name: dict[int, str] = {
+        0: "piedpiper",
+        1: "bruhbot",
+        2: "snowbot",
+        3: "robert",
+        4: "swolebot",
+        5: "killit",
+        6: "aimbot",
+        7: "balle",
     }
 
     config_file_path: str = "/opt/tbotspython/robot_config.toml"
@@ -38,7 +38,7 @@ def set_up_robot(robot_id: str, robot_network_interface: str) -> None:
     username: str = "robot"
     write_mode: str = "w"
 
-    host: str = ip_to_name[robot_id] + "bot.local"
+    host: str = ip_to_name[robot_id] + ".local"
 
     with SSHClient() as client:
         client.set_missing_host_key_policy(AutoAddPolicy())
@@ -52,7 +52,7 @@ def set_up_robot(robot_id: str, robot_network_interface: str) -> None:
             document: TOMLDocument = parse(data.decode())
 
             document[config_key_network_interface] = robot_network_interface
-            document[config_key_robot_id] = robot_id
+            document[config_key_robot_id] = str(robot_id)
 
             with sftp.open(temp_file_path, write_mode) as file:
                 file.write(dumps(document))
