@@ -1,4 +1,5 @@
 colorama==0.4.6
+dotenv==0.9.9
 netifaces==0.11.0
 numpy==1.26.4
 paramiko==5.1.0
