@@ -1,3 +1,6 @@
+# Environment
+.env
+
 # Compiled firmware files
 *.map
 *.bin
