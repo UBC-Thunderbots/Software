@@ -40,7 +40,7 @@ class FloatSlider(QtWidgets.QSlider):
 
         :param min_val: value to set as the minimum
         """
-        return super(FloatSlider, self).setMinimum(int(min_val * self.decimals))
+        return super(FloatSlider, self).setMinimum(int(round(min_val * self.decimals)))
 
     @override
     def setMaximum(self, max_val: float) -> None:
@@ -48,7 +48,7 @@ class FloatSlider(QtWidgets.QSlider):
 
         :param max_val: value to set as the maximum
         """
-        return super(FloatSlider, self).setMaximum(int(max_val * self.decimals))
+        return super(FloatSlider, self).setMaximum(int(round(max_val * self.decimals)))
 
     @override
     def setValue(self, value: float) -> None:
@@ -56,7 +56,7 @@ class FloatSlider(QtWidgets.QSlider):
 
         :param value: value to set as the slider's value
         """
-        super(FloatSlider, self).setValue(int(value * self.decimals))
+        super(FloatSlider, self).setValue(int(round(value * self.decimals)))
 
 
 class ColorQLabel(QtWidgets.QLabel):
@@ -352,6 +352,72 @@ def create_float_slider(text, decimals, min_val, max_val, tick_spacing):
     slider = FloatSlider(decimals, QtCore.Qt.Orientation.Horizontal)
 
     return create_slider_abs(slider, text, min_val, max_val, tick_spacing)
+
+
+SLIDER_LABEL_WIDTH = 150
+NUMBER_INPUT_WIDTH = 90
+
+
+def create_slider_with_input(text, decimals, min_val, max_val, tick_spacing):
+    """Creates a compact horizontal row with a label, a slider, and a number input.
+
+    The slider and the number input are kept in sync, so the value can either be
+    dragged or typed directly. The number input is useful for precise values and
+    for ranges that are too large to set accurately with a slider.
+
+    :param text: text to display to the left of the slider
+    :param decimals: number of decimal places for the value (0 for integers)
+    :param min_val: lowest value of the slider and number input
+    :param max_val: highest value of the slider and number input
+    :param tick_spacing: step size used by the number input
+    :return row_widget, slider, number_input:
+            QWidget containing the label, slider and number input - add this to a layout
+            slider widget - use this to read the value or to enable/disable the row
+            number input widget - use this to read/set the value precisely
+    """
+    if decimals > 0:
+        slider = FloatSlider(decimals, QtCore.Qt.Orientation.Horizontal)
+        number_input = QtWidgets.QDoubleSpinBox()
+        number_input.setDecimals(decimals)
+        number_input.setSingleStep(float(tick_spacing))
+    else:
+        slider = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
+        number_input = QtWidgets.QSpinBox()
+        number_input.setSingleStep(int(tick_spacing))
+
+    slider.setMinimum(min_val)
+    slider.setMaximum(max_val)
+    slider.setTickPosition(QtWidgets.QSlider.TickPosition.NoTicks)
+    slider.setTickInterval(int(tick_spacing))
+
+    number_input.setRange(min_val, max_val)
+    # Don't emit while the user is still typing a partial value
+    number_input.setKeyboardTracking(False)
+    number_input.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight)
+    number_input.setFixedWidth(NUMBER_INPUT_WIDTH)
+
+    # Keep the slider and number input in sync. setValue is a no-op when the
+    # value is unchanged, so these connections don't recurse forever.
+    if isinstance(slider, FloatSlider):
+        slider.floatValueChanged.connect(lambda value: number_input.setValue(value))
+    else:
+        slider.valueChanged.connect(lambda value: number_input.setValue(value))
+    number_input.valueChanged.connect(lambda value: slider.setValue(value))
+
+    label = QtWidgets.QLabel(str(text))
+    label.setFixedWidth(SLIDER_LABEL_WIDTH)
+
+    row_layout = QtWidgets.QHBoxLayout()
+    row_layout.setContentsMargins(0, 0, 0, 0)
+    row_layout.setSpacing(8)
+    row_layout.addWidget(label)
+    row_layout.addWidget(slider, 1)
+    row_layout.addWidget(number_input)
+
+    row_widget = QtWidgets.QWidget()
+    row_widget.setLayout(row_layout)
+
+    return row_widget, slider, number_input
 
 
 def set_table_data(

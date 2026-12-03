@@ -12,7 +12,7 @@ from software.thunderscope.robot_diagnostics.handheld_controller_widget import (
 )
 
 
-class DiagnosticsWidget(QtWidgets.QScrollArea):
+class DiagnosticsWidget(QtWidgets.QWidget):
     """The DiagnosticsWidget contains all widgets related to manually
     controlling robots in Robot Diagnostics:
 
@@ -20,6 +20,8 @@ class DiagnosticsWidget(QtWidgets.QScrollArea):
     - DriveAndDribblerWidget
     - ChickerWidget
 
+    The widgets are laid out compactly so the whole pane fits on screen
+    without needing to scroll.
     """
 
     def __init__(self, proto_unix_io: ProtoUnixIO) -> None:
@@ -52,26 +54,22 @@ class DiagnosticsWidget(QtWidgets.QScrollArea):
         )
         self.drive_dribbler_widget.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Preferred,
-            QtWidgets.QSizePolicy.Policy.Expanding,
+            QtWidgets.QSizePolicy.Policy.Minimum,
         )
         self.chicker_widget.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Preferred,
-            QtWidgets.QSizePolicy.Policy.Expanding,
+            QtWidgets.QSizePolicy.Policy.Minimum,
         )
 
         diagnostics_widget_vbox_layout = QtWidgets.QVBoxLayout()
+        diagnostics_widget_vbox_layout.setContentsMargins(0, 0, 0, 0)
+        diagnostics_widget_vbox_layout.setSpacing(6)
         diagnostics_widget_vbox_layout.addWidget(self.handheld_controller_widget)
         diagnostics_widget_vbox_layout.addWidget(self.drive_dribbler_widget)
         diagnostics_widget_vbox_layout.addWidget(self.chicker_widget)
+        diagnostics_widget_vbox_layout.addStretch()
 
-        # for a QScrollArea, widgets cannot be added to it directly
-        # doing so causes no scrolling to happen, and all the components get smaller
-        # instead, widgets are added to the layout which is set for a container
-        # the container is set as the current QScrollArea's widget
-        self.container = QtWidgets.QFrame(self)
-        self.container.setLayout(diagnostics_widget_vbox_layout)
-        self.setWidget(self.container)
-        self.setWidgetResizable(True)
+        self.setLayout(diagnostics_widget_vbox_layout)
 
     def refresh(self) -> None:
         """Call the refresh function on all sub-widgets.
@@ -86,10 +84,10 @@ class DiagnosticsWidget(QtWidgets.QScrollArea):
             self.chicker_widget.disable()
             self.drive_dribbler_widget.disable()
 
-            self.drive_dribbler_widget.override_slider_values(
+            self.drive_dribbler_widget.override_values(
                 self.handheld_controller_widget.motor_control
             )
-            self.chicker_widget.override_slider_values(
+            self.chicker_widget.override_values(
                 self.handheld_controller_widget.kick_power,
                 self.handheld_controller_widget.chip_distance,
             )

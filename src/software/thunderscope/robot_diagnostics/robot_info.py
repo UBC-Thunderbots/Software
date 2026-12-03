@@ -4,7 +4,6 @@ import time as time
 from collections import deque
 from typing import Type, override
 
-import proto.import_all_protos as protos
 import pyqtgraph as pg
 from pyqtgraph.Qt import QtCore, QtGui, QtWidgets
 from software.py_constants import (
@@ -14,6 +13,8 @@ from software.py_constants import (
     MIN_BATTERY_VOLTAGE,
     SECONDS_PER_MILLISECOND,
 )
+
+import proto.import_all_protos as protos
 from software.thunderscope.common import common_widgets
 from software.thunderscope.constants import (
     MAX_ACCEPTABLE_MILLISECOND_ROUND_TRIP_TIME,
@@ -51,12 +52,11 @@ class BreakbeamLabel(QtWidgets.QLabel):
             )
         elif self.breakbeam_status:
             self.setStyleSheet(
-                f"background-color: red; {self.BREAKBEAM_BORDER};" "border-color: red"
+                f"background-color: red; {self.BREAKBEAM_BORDER};border-color: red"
             )
         else:
             self.setStyleSheet(
-                f"background-color: green; {self.BREAKBEAM_BORDER};"
-                "border-color: green"
+                f"background-color: green; {self.BREAKBEAM_BORDER};border-color: green"
             )
 
     @override
@@ -108,6 +108,8 @@ class RobotInfo(QtWidgets.QWidget):
         self.time_of_last_robot_status = time.time()
 
         self.layout = QtWidgets.QHBoxLayout()
+        self.layout.setSpacing(0)
+        self.layout.setContentsMargins(0, 0, 0, 0)
 
         self.status_layout = QtWidgets.QVBoxLayout()
 
