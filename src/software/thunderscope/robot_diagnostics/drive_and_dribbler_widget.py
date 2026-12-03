@@ -3,8 +3,8 @@ from enum import IntEnum
 import proto.import_all_protos as protos
 import software.python_bindings as tbots_cpp
 from pyqtgraph.Qt import QtWidgets
-from pyqtgraph.Qt.QtCore import Qt
 from software.thunderscope.common import common_widgets
+from software.thunderscope.constants import DiagnosticsConstants
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 
 
@@ -17,9 +17,9 @@ class ControlMode(IntEnum):
 
 class DriveAndDribblerWidget(QtWidgets.QWidget):
     """This widget provides an interface for controlling our robots'
-    drive and dribbler functionalities. It has sliders for manipulating
-    the direct velocity of the robot's motors as well as the speed of the
-    dribbler. The slider values are used to create and send MotorControl
+    drive and dribbler functionalities. Each control has a slider and a
+    number input on the same row, so values can either be dragged or typed
+    in directly. The values are used to create and send MotorControl
     messages to the robots.
     """
 
@@ -38,6 +38,7 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
         self.control_mode = ControlMode.VELOCITY
 
         layout = QtWidgets.QVBoxLayout()
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.__setup_drive_switch_radio())
         layout.addWidget(self.__setup_direct_velocity_widgets())
         layout.addWidget(self.__setup_per_motor_widgets())
@@ -51,17 +52,7 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
             return
 
         self.enabled = True
-
-        common_widgets.enable_slider(self.x_velocity_slider)
-        common_widgets.enable_slider(self.y_velocity_slider)
-        common_widgets.enable_slider(self.angular_velocity_slider)
-        common_widgets.enable_slider(self.front_left_motor_slider)
-        common_widgets.enable_slider(self.front_right_motor_slider)
-        common_widgets.enable_slider(self.back_left_motor_slider)
-        common_widgets.enable_slider(self.back_left_motor_slider)
-        common_widgets.enable_slider(self.dribbler_speed_rpm_slider)
-        common_widgets.enable_button(self.stop_and_reset_dribbler)
-        common_widgets.enable_button(self.stop_and_reset_direct)
+        self.__set_controls_enabled(True)
 
     def disable(self) -> None:
         """Disable all sliders and buttons in the DriveAndDribblerWidget"""
@@ -71,72 +62,90 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
         self.enabled = False
 
         self.__reset_all_sliders()
-        common_widgets.disable_slider(self.x_velocity_slider)
-        common_widgets.disable_slider(self.y_velocity_slider)
-        common_widgets.disable_slider(self.angular_velocity_slider)
-        common_widgets.disable_slider(self.front_left_motor_slider)
-        common_widgets.disable_slider(self.front_right_motor_slider)
-        common_widgets.disable_slider(self.back_left_motor_slider)
-        common_widgets.disable_slider(self.back_left_motor_slider)
-        common_widgets.disable_slider(self.dribbler_speed_rpm_slider)
-        common_widgets.disable_button(self.stop_and_reset_dribbler)
-        common_widgets.disable_button(self.stop_and_reset_direct)
+        self.__set_controls_enabled(False)
 
-    def override_slider_values(self, motor_control: protos.MotorControl) -> None:
-        """Set the widget's sliders to match the values in the given MotorControl
+    def __set_controls_enabled(self, enabled: bool) -> None:
+        """Enable or disable every slider, number input, and reset button
 
-        :param motor_control: the MotorControl values to override the widget's sliders with
+        :param enabled: True to enable the controls, False to disable them
+        """
+        for widget in (
+            self.x_velocity_slider,
+            self.x_velocity_input,
+            self.y_velocity_slider,
+            self.y_velocity_input,
+            self.angular_velocity_slider,
+            self.angular_velocity_input,
+            self.front_left_motor_slider,
+            self.front_left_motor_input,
+            self.front_right_motor_slider,
+            self.front_right_motor_input,
+            self.back_left_motor_slider,
+            self.back_left_motor_input,
+            self.back_right_motor_slider,
+            self.back_right_motor_input,
+            self.dribbler_speed_rpm_slider,
+            self.dribbler_speed_rpm_input,
+            self.stop_and_reset_drive,
+            self.stop_and_reset_dribbler,
+        ):
+            widget.setEnabled(enabled)
+
+    def override_values(self, motor_control: protos.MotorControl) -> None:
+        """Set the widget's sliders and number inputs to match the given MotorControl
+
+        :param motor_control: the MotorControl values to override the widget's values with
         """
         if motor_control.HasField("direct_velocity_control"):
-            self.x_velocity_slider.setValue(
+            self.x_velocity_input.setValue(
                 motor_control.direct_velocity_control.velocity.x_component_meters
             )
-            self.y_velocity_slider.setValue(
+            self.y_velocity_input.setValue(
                 motor_control.direct_velocity_control.velocity.y_component_meters
             )
-            self.angular_velocity_slider.setValue(
+            self.angular_velocity_input.setValue(
                 motor_control.direct_velocity_control.angular_velocity.radians_per_second
             )
         else:
-            self.front_left_motor_slider.setValue(
+            self.front_left_motor_input.setValue(
                 motor_control.direct_per_wheel_control.front_left_wheel_velocity
             )
-            self.front_right_motor_slider.setValue(
+            self.front_right_motor_input.setValue(
                 motor_control.direct_per_wheel_control.front_right_wheel_velocity
             )
-            self.back_left_motor_slider.setValue(
+            self.back_left_motor_input.setValue(
                 motor_control.direct_per_wheel_control.back_left_wheel_velocity
             )
-            self.back_right_motor_slider.setValue(
+            self.back_right_motor_input.setValue(
                 motor_control.direct_per_wheel_control.back_right_wheel_velocity
             )
 
-        self.dribbler_speed_rpm_slider.setValue(motor_control.dribbler_speed_rpm)
+        self.dribbler_speed_rpm_input.setValue(motor_control.dribbler_speed_rpm)
 
     def refresh(self) -> None:
         """Refresh the widget and send the MotorControl message with the current values depending on the ControlMode"""
         motor_control = protos.MotorControl()
-        motor_control.dribbler_speed_rpm = int(self.dribbler_speed_rpm_slider.value())
+        motor_control.dribbler_speed_rpm = int(self.dribbler_speed_rpm_input.value())
         if self.control_mode == ControlMode.VELOCITY:
             motor_control.direct_velocity_control.velocity.x_component_meters = (
-                self.x_velocity_slider.value()
+                self.x_velocity_input.value()
             )
             motor_control.direct_velocity_control.velocity.y_component_meters = (
-                self.y_velocity_slider.value()
+                self.y_velocity_input.value()
             )
-            motor_control.direct_velocity_control.angular_velocity.radians_per_second = self.angular_velocity_slider.value()
+            motor_control.direct_velocity_control.angular_velocity.radians_per_second = self.angular_velocity_input.value()
         else:
             motor_control.direct_per_wheel_control.front_left_wheel_velocity = (
-                self.front_left_motor_slider.value()
+                self.front_left_motor_input.value()
             )
             motor_control.direct_per_wheel_control.front_right_wheel_velocity = (
-                self.front_right_motor_slider.value()
+                self.front_right_motor_input.value()
             )
             motor_control.direct_per_wheel_control.back_left_wheel_velocity = (
-                self.back_left_motor_slider.value()
+                self.back_left_motor_input.value()
             )
             motor_control.direct_per_wheel_control.back_right_wheel_velocity = (
-                self.back_right_motor_slider.value()
+                self.back_right_motor_input.value()
             )
 
         self.proto_unix_io.send_proto(protos.MotorControl, motor_control)
@@ -144,63 +153,48 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
     def __setup_direct_velocity_widgets(self) -> QtWidgets.QGroupBox:
         """Create a widget to control the direct velocity of the robot's motors
 
-        :returns: a QGroupBox containing sliders and controls for controlling the
+        :returns: a QGroupBox containing sliders and number inputs for controlling the
                   direct velocity of the robot's motors
         """
         (
-            x_layout,
+            self.x_velocity_row,
             self.x_velocity_slider,
-            self.x_velocity_label,
-        ) = common_widgets.create_float_slider(
+            self.x_velocity_input,
+        ) = common_widgets.create_slider_with_input(
             "X (m/s)",
             2,
             -self.constants.robot_max_speed_m_per_s,
             self.constants.robot_max_speed_m_per_s,
-            1,
+            0.1,
         )
         (
-            y_layout,
+            self.y_velocity_row,
             self.y_velocity_slider,
-            self.y_velocity_label,
-        ) = common_widgets.create_float_slider(
+            self.y_velocity_input,
+        ) = common_widgets.create_slider_with_input(
             "Y (m/s)",
             2,
             -self.constants.robot_max_speed_m_per_s,
             self.constants.robot_max_speed_m_per_s,
-            1,
+            0.1,
         )
         (
-            dps_layout,
+            self.angular_velocity_row,
             self.angular_velocity_slider,
-            self.angular_velocity_label,
-        ) = common_widgets.create_float_slider(
+            self.angular_velocity_input,
+        ) = common_widgets.create_slider_with_input(
             "θ (rad/s)",
             2,
             -self.constants.robot_max_ang_speed_rad_per_s,
             self.constants.robot_max_ang_speed_rad_per_s,
-            1,
+            0.1,
         )
-
-        self.x_velocity_slider.floatValueChanged.connect(
-            lambda new_value: self.x_velocity_label.setText("%.2f" % new_value)
-        )
-        self.y_velocity_slider.floatValueChanged.connect(
-            lambda new_value: self.y_velocity_label.setText("%.2f" % new_value)
-        )
-        self.angular_velocity_slider.floatValueChanged.connect(
-            lambda new_value: self.angular_velocity_label.setText("%.2f" % new_value)
-        )
-
-        self.stop_and_reset_direct = QtWidgets.QPushButton("Stop and Reset")
-        self.stop_and_reset_direct.clicked.connect(self.__reset_direct_sliders)
 
         vbox = QtWidgets.QVBoxLayout()
-        vbox.addLayout(x_layout)
-        vbox.addLayout(y_layout)
-        vbox.addLayout(dps_layout)
-        vbox.addWidget(
-            self.stop_and_reset_direct, alignment=Qt.AlignmentFlag.AlignCenter
-        )
+        vbox.setContentsMargins(0, 0, 0, 0)
+        vbox.addWidget(self.x_velocity_row)
+        vbox.addWidget(self.y_velocity_row)
+        vbox.addWidget(self.angular_velocity_row)
 
         group_box = QtWidgets.QGroupBox("Velocity Control")
         group_box.setLayout(vbox)
@@ -209,78 +203,60 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
         return group_box
 
     def __setup_per_motor_widgets(self) -> QtWidgets.QGroupBox:
-        """:returns: a QGroupBox containing sliders and controls for controlling individual
-        speed of the robot's motors.
+        """:returns: a QGroupBox containing sliders and number inputs for controlling
+        individual speed of the robot's motors.
         """
         (
-            fl_layout,
+            self.front_left_motor_row,
             self.front_left_motor_slider,
-            self.front_left_motor_label,
-        ) = common_widgets.create_float_slider(
-            "Front Left Motor (m/s)",
+            self.front_left_motor_input,
+        ) = common_widgets.create_slider_with_input(
+            "Front Left (m/s)",
             2,
             -self.constants.robot_max_speed_m_per_s,
             self.constants.robot_max_speed_m_per_s,
-            1,
+            0.1,
         )
         (
-            fr_layout,
+            self.front_right_motor_row,
             self.front_right_motor_slider,
-            self.front_right_motor_label,
-        ) = common_widgets.create_float_slider(
-            "Front Right Motor (m/s)",
+            self.front_right_motor_input,
+        ) = common_widgets.create_slider_with_input(
+            "Front Right (m/s)",
             2,
             -self.constants.robot_max_speed_m_per_s,
             self.constants.robot_max_speed_m_per_s,
-            1,
+            0.1,
         )
         (
-            bl_layout,
+            self.back_left_motor_row,
             self.back_left_motor_slider,
-            self.back_left_motor_label,
-        ) = common_widgets.create_float_slider(
-            "Back Left Motor (m/s)",
+            self.back_left_motor_input,
+        ) = common_widgets.create_slider_with_input(
+            "Back Left (m/s)",
             2,
             -self.constants.robot_max_speed_m_per_s,
             self.constants.robot_max_speed_m_per_s,
-            1,
+            0.1,
         )
         (
-            br_layout,
+            self.back_right_motor_row,
             self.back_right_motor_slider,
-            self.back_right_motor_label,
-        ) = common_widgets.create_float_slider(
-            "Back Right Motor (m/s)",
+            self.back_right_motor_input,
+        ) = common_widgets.create_slider_with_input(
+            "Back Right (m/s)",
             2,
             -self.constants.robot_max_speed_m_per_s,
             self.constants.robot_max_speed_m_per_s,
-            1,
+            0.1,
         )
-
-        self.front_left_motor_slider.floatValueChanged.connect(
-            lambda new_value: self.front_left_motor_label.setText("%.2f" % new_value)
-        )
-        self.front_right_motor_slider.floatValueChanged.connect(
-            lambda new_value: self.front_right_motor_label.setText("%.2f" % new_value)
-        )
-        self.back_left_motor_slider.floatValueChanged.connect(
-            lambda new_value: self.back_left_motor_label.setText("%.2f" % new_value)
-        )
-        self.back_right_motor_slider.floatValueChanged.connect(
-            lambda new_value: self.back_right_motor_label.setText("%.2f" % new_value)
-        )
-
-        self.stop_and_reset_per_motor = QtWidgets.QPushButton("Stop and Reset")
-        self.stop_and_reset_per_motor.clicked.connect(self.__reset_motor_sliders)
 
         vbox = QtWidgets.QVBoxLayout()
-        vbox.addLayout(fl_layout)
-        vbox.addLayout(fr_layout)
-        vbox.addLayout(bl_layout)
-        vbox.addLayout(br_layout)
-        vbox.addWidget(
-            self.stop_and_reset_per_motor, alignment=Qt.AlignmentFlag.AlignCenter
-        )
+        vbox.setContentsMargins(0, 0, 0, 0)
+        vbox.addWidget(self.front_left_motor_row)
+        vbox.addWidget(self.front_right_motor_row)
+        vbox.addWidget(self.back_left_motor_row)
+        vbox.addWidget(self.back_right_motor_row)
 
         group_box = QtWidgets.QGroupBox("Per Motor Control")
         group_box.setLayout(vbox)
@@ -294,7 +270,8 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
         :returns: The group box of the radio button switch.
         """
         group_box = QtWidgets.QGroupBox()
-        vbox = QtWidgets.QVBoxLayout()
+        hbox = QtWidgets.QHBoxLayout()
+        hbox.setContentsMargins(0, 0, 0, 0)
         self.connect_options_group = QtWidgets.QButtonGroup()
         radio_button_names = ["Velocity Control", "Per Motor Control"]
         self.connect_options_box, self.connect_options = common_widgets.create_radio(
@@ -308,44 +285,44 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
         self.use_per_motor.clicked.connect(
             lambda: self.toggle_control_mode(ControlMode.MOTOR)
         )
-        vbox.addWidget(self.connect_options_box)
-        group_box.setLayout(vbox)
+
+        self.stop_and_reset_drive = QtWidgets.QPushButton("Stop and Reset")
+        self.stop_and_reset_drive.clicked.connect(self.__reset_all_sliders)
+
+        hbox.addWidget(self.connect_options_box, 1)
+        hbox.addWidget(self.stop_and_reset_drive)
+        group_box.setLayout(hbox)
 
         return group_box
 
     def __setup_dribbler_widgets(self) -> QtWidgets.QGroupBox:
         """Create a widget to control the dribbler speed
 
-        :returns: a QGroupBox containing a slider and controls for controlling the
-                  robot's dribbler speed
+        :returns: a QGroupBox containing a slider and number input for controlling
+                  the robot's dribbler speed
         """
         (
-            dribbler_layout,
+            self.dribbler_speed_rpm_row,
             self.dribbler_speed_rpm_slider,
-            self.dribbler_speed_rpm_label,
-        ) = common_widgets.create_float_slider(
+            self.dribbler_speed_rpm_input,
+        ) = common_widgets.create_slider_with_input(
             "RPM",
-            1,
+            0,
             self.constants.indefinite_dribbler_speed_rpm,
             -self.constants.indefinite_dribbler_speed_rpm,
-            1,
-        )
-
-        self.dribbler_speed_rpm_slider.floatValueChanged.connect(
-            lambda new_value: self.dribbler_speed_rpm_label.setText("%.2f" % new_value)
+            DiagnosticsConstants.DRIBBLER_RPM_STEPPER,
         )
 
         self.stop_and_reset_dribbler = QtWidgets.QPushButton("Stop and Reset")
         self.stop_and_reset_dribbler.clicked.connect(self.__reset_dribbler_slider)
 
-        vbox = QtWidgets.QVBoxLayout()
-        vbox.addLayout(dribbler_layout)
-        vbox.addWidget(
-            self.stop_and_reset_dribbler, alignment=Qt.AlignmentFlag.AlignCenter
-        )
+        hbox = QtWidgets.QHBoxLayout()
+        hbox.setContentsMargins(0, 0, 0, 0)
+        hbox.addWidget(self.dribbler_speed_rpm_row, 1)
+        hbox.addWidget(self.stop_and_reset_dribbler)
 
         group_box = QtWidgets.QGroupBox("Dribbler")
-        group_box.setLayout(vbox)
+        group_box.setLayout(hbox)
 
         return group_box
 
@@ -374,23 +351,23 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
 
     def __reset_direct_sliders(self) -> None:
         """Reset the direct velocity sliders back to 0"""
-        self.x_velocity_slider.setValue(0)
-        self.y_velocity_slider.setValue(0)
-        self.angular_velocity_slider.setValue(0)
+        self.x_velocity_input.setValue(0)
+        self.y_velocity_input.setValue(0)
+        self.angular_velocity_input.setValue(0)
 
     def __reset_motor_sliders(self) -> None:
-        """Reset direct sliders back to 0"""
-        self.front_left_motor_slider.setValue(0)
-        self.front_right_motor_slider.setValue(0)
-        self.back_left_motor_slider.setValue(0)
-        self.back_right_motor_slider.setValue(0)
+        """Reset per-motor sliders back to 0"""
+        self.front_left_motor_input.setValue(0)
+        self.front_right_motor_input.setValue(0)
+        self.back_left_motor_input.setValue(0)
+        self.back_right_motor_input.setValue(0)
 
     def __reset_dribbler_slider(self) -> None:
         """Reset the dribbler speed slider back to 0"""
-        self.dribbler_speed_rpm_slider.setValue(0)
+        self.dribbler_speed_rpm_input.setValue(0)
 
     def __reset_all_sliders(self) -> None:
         """Reset all sliders back to 0"""
         self.__reset_direct_sliders()
+        self.__reset_motor_sliders()
         self.__reset_dribbler_slider()
-        self.__reset_direct_sliders()

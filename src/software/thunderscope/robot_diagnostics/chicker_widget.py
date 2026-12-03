@@ -23,9 +23,10 @@ class ChickerCommandMode(Enum):
 
 class ChickerWidget(QtWidgets.QWidget):
     """This widget provides an interface to send PowerControl messages for
-    kicking and chipping actions to the robot. It has sliders for adjusting
-    the kick power and chip distance, as well as buttons for sending single
-    kick/chip commands or turning on autokick/autochip.
+    kicking and chipping actions to the robot. Each control has a slider and
+    a number input on the same row, so values can either be dragged or typed
+    in directly. There are also buttons for sending single kick/chip commands
+    or turning on autokick/autochip.
 
     NOTE: The powerboards run in regulation mode, which means that they are
     always charged and do not need to be explicitly charged.
@@ -48,80 +49,82 @@ class ChickerWidget(QtWidgets.QWidget):
         self.kick_chip_locked = False
 
         chicker_widget_vbox_layout = QtWidgets.QVBoxLayout()
+        chicker_widget_vbox_layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(chicker_widget_vbox_layout)
 
         (
-            self.kick_power_slider_layout,
+            self.kick_power_row,
             self.kick_power_slider,
-            self.kick_power_label,
-        ) = common_widgets.create_slider(
+            self.kick_power_input,
+        ) = common_widgets.create_slider_with_input(
             "Power (m/s)",
+            0,
             DiagnosticsConstants.MIN_KICK_POWER,
             DiagnosticsConstants.MAX_KICK_POWER,
             DiagnosticsConstants.KICK_POWER_STEPPER,
         )
 
         (
-            self.chip_distance_slider_layout,
+            self.chip_distance_row,
             self.chip_distance_slider,
-            self.chip_distance_label,
-        ) = common_widgets.create_float_slider(
+            self.chip_distance_input,
+        ) = common_widgets.create_slider_with_input(
             "Chip Distance (m)",
             1,
             DiagnosticsConstants.MIN_CHIP_POWER,
             DiagnosticsConstants.MAX_CHIP_POWER,
-            int(DiagnosticsConstants.CHIP_DISTANCE_STEPPER),
+            DiagnosticsConstants.CHIP_DISTANCE_STEPPER,
         )
 
         (
-            self.kicker_pulse_width_slider_layout,
+            self.kicker_pulse_width_row,
             self.kicker_pulse_width_slider,
-            self.kicker_pulse_width_label,
-        ) = common_widgets.create_slider(
+            self.kicker_pulse_width_input,
+        ) = common_widgets.create_slider_with_input(
             "Kicker Pulse Width",
+            0,
             DiagnosticsConstants.MIN_PULSE_WIDTH,
             DiagnosticsConstants.MAX_PULSE_WIDTH,
             DiagnosticsConstants.PULSE_WIDTH_STEPPER,
         )
 
         (
-            self.chipper_pulse_width_slider_layout,
+            self.chipper_pulse_width_row,
             self.chipper_pulse_width_slider,
-            self.chipper_pulse_width_label,
-        ) = common_widgets.create_slider(
+            self.chipper_pulse_width_input,
+        ) = common_widgets.create_slider_with_input(
             "Chipper Pulse Width",
+            0,
             DiagnosticsConstants.MIN_PULSE_WIDTH,
             DiagnosticsConstants.MAX_PULSE_WIDTH,
             DiagnosticsConstants.PULSE_WIDTH_STEPPER,
         )
 
-        self.kick_power_slider.valueChanged.connect(
-            lambda new_value: self.kick_power_label.setText(str(new_value))
+        # Group the rows so that only one set is visible at a time
+        self.power_rows_widget = QtWidgets.QWidget()
+        power_rows_layout = QtWidgets.QVBoxLayout()
+        power_rows_layout.setContentsMargins(0, 0, 0, 0)
+        power_rows_layout.addWidget(self.kick_power_row)
+        power_rows_layout.addWidget(self.chip_distance_row)
+        self.power_rows_widget.setLayout(power_rows_layout)
+
+        self.pulse_width_rows_widget = QtWidgets.QWidget()
+        pulse_width_rows_layout = QtWidgets.QVBoxLayout()
+        pulse_width_rows_layout.setContentsMargins(0, 0, 0, 0)
+        pulse_width_rows_layout.addWidget(self.kicker_pulse_width_row)
+        pulse_width_rows_layout.addWidget(self.chipper_pulse_width_row)
+        self.pulse_width_rows_widget.setLayout(pulse_width_rows_layout)
+
+        self.sliders_box = QtWidgets.QGroupBox(
+            "Kick Power, Chip Distance, and Pulse Widths"
         )
+        sliders_box_layout = QtWidgets.QVBoxLayout()
+        sliders_box_layout.setContentsMargins(0, 0, 0, 0)
+        sliders_box_layout.addWidget(self.power_rows_widget)
+        sliders_box_layout.addWidget(self.pulse_width_rows_widget)
+        self.sliders_box.setLayout(sliders_box_layout)
 
-        self.chip_distance_slider.floatValueChanged.connect(
-            lambda new_value: self.chip_distance_label.setText(str(new_value))
-        )
-
-        self.kicker_pulse_width_slider.valueChanged.connect(
-            lambda new_value: self.kicker_pulse_width_label.setText(str(new_value))
-        )
-
-        self.chipper_pulse_width_slider.valueChanged.connect(
-            lambda new_value: self.chipper_pulse_width_label.setText(str(new_value))
-        )
-
-        kick_chip_sliders_hbox_layout = QtWidgets.QHBoxLayout()
-        kick_chip_sliders_hbox_layout.addLayout(self.kick_power_slider_layout)
-        kick_chip_sliders_hbox_layout.addLayout(self.chip_distance_slider_layout)
-        kick_chip_sliders_hbox_layout.addLayout(self.kicker_pulse_width_slider_layout)
-        kick_chip_sliders_hbox_layout.addLayout(self.chipper_pulse_width_slider_layout)
-
-        kick_chip_sliders_box = QtWidgets.QGroupBox()
-        kick_chip_sliders_box.setLayout(kick_chip_sliders_hbox_layout)
-        kick_chip_sliders_box.setTitle("Kick Power, Chip Distance, and Pulse Widths")
-
-        chicker_widget_vbox_layout.addWidget(kick_chip_sliders_box)
+        chicker_widget_vbox_layout.addWidget(self.sliders_box)
 
         # Initializing kick & chip buttons
         (
@@ -191,32 +194,14 @@ class ChickerWidget(QtWidgets.QWidget):
         chicker_widget_vbox_layout.addWidget(self.kick_chip_buttons_box)
 
     def hide_pulse_width_show_power(self):
-        """Replace the pulse_width kicker/chipper sliders with the m/s and m ones"""
-        for i in range(self.kicker_pulse_width_slider_layout.count()):
-            self.kicker_pulse_width_slider_layout.itemAt(i).widget().hide()
-
-        for i in range(self.chipper_pulse_width_slider_layout.count()):
-            self.chipper_pulse_width_slider_layout.itemAt(i).widget().hide()
-
-        for i in range(self.kick_power_slider_layout.count()):
-            self.kick_power_slider_layout.itemAt(i).widget().show()
-
-        for i in range(self.chip_distance_slider_layout.count()):
-            self.chip_distance_slider_layout.itemAt(i).widget().show()
+        """Replace the pulse_width kicker/chipper rows with the m/s and m ones"""
+        self.pulse_width_rows_widget.setVisible(False)
+        self.power_rows_widget.setVisible(True)
 
     def hide_power_show_pulse_width(self):
-        """Replace the m/s and m kicker/chipper sliders with the pulse_width ones"""
-        for i in range(self.kick_power_slider_layout.count()):
-            self.kick_power_slider_layout.itemAt(i).widget().hide()
-
-        for i in range(self.chip_distance_slider_layout.count()):
-            self.chip_distance_slider_layout.itemAt(i).widget().hide()
-
-        for i in range(self.kicker_pulse_width_slider_layout.count()):
-            self.kicker_pulse_width_slider_layout.itemAt(i).widget().show()
-
-        for i in range(self.chipper_pulse_width_slider_layout.count()):
-            self.chipper_pulse_width_slider_layout.itemAt(i).widget().show()
+        """Replace the m/s and m kicker/chipper rows with the pulse_width ones"""
+        self.power_rows_widget.setVisible(False)
+        self.pulse_width_rows_widget.setVisible(True)
 
     def send_command_and_timeout(self, command: ChickerCommandMode) -> None:
         """If the kick/chip buttons are enabled and unlocked, send a kick/chip command
@@ -246,11 +231,11 @@ class ChickerWidget(QtWidgets.QWidget):
 
         :param command: the type of chicker command to send
         """
-        # Get slider values
-        kick_power = self.kick_power_slider.value()
-        chip_dist = self.chip_distance_slider.value()
-        kick_pulse_width = self.kicker_pulse_width_slider.value()
-        chip_pulse_width = self.chipper_pulse_width_slider.value()
+        # Get the current values from the number inputs
+        kick_power = self.kick_power_input.value()
+        chip_dist = self.chip_distance_input.value()
+        kick_pulse_width = self.kicker_pulse_width_input.value()
+        chip_pulse_width = self.chipper_pulse_width_input.value()
 
         # Send kick, chip, autokick, or autochip primitive
         power_control = protos.PowerControl()
@@ -292,6 +277,28 @@ class ChickerWidget(QtWidgets.QWidget):
 
             self.proto_unix_io.send_proto(protos.PowerControl, power_control, True)
 
+    def __set_controls_enabled(self, enabled: bool) -> None:
+        """Enable or disable the sliders, number inputs, and mode buttons
+
+        :param enabled: True to enable the controls, False to disable them
+        """
+        for widget in (
+            self.kick_power_slider,
+            self.kick_power_input,
+            self.chip_distance_slider,
+            self.chip_distance_input,
+            self.kicker_pulse_width_slider,
+            self.kicker_pulse_width_input,
+            self.chipper_pulse_width_slider,
+            self.chipper_pulse_width_input,
+            self.no_auto_button,
+            self.auto_kick_button,
+            self.auto_chip_button,
+            self.meters_per_second_button,
+            self.pulse_width_button,
+        ):
+            widget.setEnabled(enabled)
+
     def enable(self) -> None:
         """Enable all sliders and buttons in the ChickerWidget"""
         if self.enabled:
@@ -299,15 +306,7 @@ class ChickerWidget(QtWidgets.QWidget):
 
         self.enabled = True
 
-        common_widgets.enable_slider(self.kick_power_slider)
-        common_widgets.enable_slider(self.chip_distance_slider)
-        common_widgets.enable_slider(self.kicker_pulse_width_slider)
-        common_widgets.enable_slider(self.chipper_pulse_width_slider)
-        common_widgets.enable_button(self.no_auto_button)
-        common_widgets.enable_button(self.auto_kick_button)
-        common_widgets.enable_button(self.auto_chip_button)
-        common_widgets.enable_button(self.meters_per_second_button)
-        common_widgets.enable_button(self.pulse_width_button)
+        self.__set_controls_enabled(True)
         self.__update_kick_chip_buttons_accessibility()
 
     def disable(self) -> None:
@@ -317,26 +316,18 @@ class ChickerWidget(QtWidgets.QWidget):
 
         self.enabled = False
 
-        common_widgets.disable_slider(self.kick_power_slider)
-        common_widgets.disable_slider(self.chip_distance_slider)
-        common_widgets.disable_slider(self.kicker_pulse_width_slider)
-        common_widgets.disable_slider(self.chipper_pulse_width_slider)
-        common_widgets.disable_button(self.no_auto_button)
-        common_widgets.disable_button(self.auto_kick_button)
-        common_widgets.disable_button(self.auto_chip_button)
+        self.__set_controls_enabled(False)
         common_widgets.disable_button(self.kick_button)
         common_widgets.disable_button(self.chip_button)
-        common_widgets.disable_button(self.meters_per_second_button)
-        common_widgets.disable_button(self.pulse_width_button)
 
-    def override_slider_values(self, kick_power: int, chip_distance: float) -> None:
-        """Set the widget's sliders to match the given values.
+    def override_values(self, kick_power: int, chip_distance: float) -> None:
+        """Set the widget's sliders and number inputs to match the given values.
 
-        :param kick_power: the value to set the kick power slider to
-        :param chip_distance: the value to set the chip distance slider to
+        :param kick_power: the value to set the kick power to
+        :param chip_distance: the value to set the chip distance to
         """
-        self.kick_power_slider.setValue(kick_power)
-        self.chip_distance_slider.setValue(chip_distance)
+        self.kick_power_input.setValue(kick_power)
+        self.chip_distance_input.setValue(chip_distance)
 
     def refresh(self) -> None:
         """Send out autokick/autochip commands if enabled"""
