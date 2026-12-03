@@ -1,8 +1,9 @@
 from enum import IntEnum
 
-import proto.import_all_protos as protos
 import software.python_bindings as tbots_cpp
 from pyqtgraph.Qt import QtWidgets
+
+import proto.import_all_protos as protos
 from software.thunderscope.common import common_widgets
 from software.thunderscope.constants import DiagnosticsConstants
 from software.thunderscope.proto_unix_io import ProtoUnixIO
@@ -191,7 +192,7 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
         )
 
         vbox = QtWidgets.QVBoxLayout()
-        vbox.setContentsMargins(0, 0, 0, 0)
+        vbox.setContentsMargins(0, 4, 0, 0)
         vbox.addWidget(self.x_velocity_row)
         vbox.addWidget(self.y_velocity_row)
         vbox.addWidget(self.angular_velocity_row)
@@ -252,7 +253,7 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
         )
 
         vbox = QtWidgets.QVBoxLayout()
-        vbox.setContentsMargins(0, 0, 0, 0)
+        vbox.setContentsMargins(0, 4, 0, 0)
         vbox.addWidget(self.front_left_motor_row)
         vbox.addWidget(self.front_right_motor_row)
         vbox.addWidget(self.back_left_motor_row)
@@ -317,7 +318,7 @@ class DriveAndDribblerWidget(QtWidgets.QWidget):
         self.stop_and_reset_dribbler.clicked.connect(self.__reset_dribbler_slider)
 
         hbox = QtWidgets.QHBoxLayout()
-        hbox.setContentsMargins(0, 0, 0, 0)
+        hbox.setContentsMargins(0, 4, 0, 0)
         hbox.addWidget(self.dribbler_speed_rpm_row, 1)
         hbox.addWidget(self.stop_and_reset_dribbler)
 

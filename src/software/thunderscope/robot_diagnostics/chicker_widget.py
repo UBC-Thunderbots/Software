@@ -1,8 +1,9 @@
 from enum import Enum
 
-import proto.import_all_protos as protos
 from pyqtgraph.Qt import QtCore, QtWidgets
 from software.py_constants import CHICKER_TIMEOUT
+
+import proto.import_all_protos as protos
 from software.thunderscope.common import common_widgets
 from software.thunderscope.constants import DiagnosticsConstants
 from software.thunderscope.proto_unix_io import ProtoUnixIO
@@ -103,14 +104,14 @@ class ChickerWidget(QtWidgets.QWidget):
         # Group the rows so that only one set is visible at a time
         self.power_rows_widget = QtWidgets.QWidget()
         power_rows_layout = QtWidgets.QVBoxLayout()
-        power_rows_layout.setContentsMargins(0, 0, 0, 0)
+        power_rows_layout.setContentsMargins(0, 4, 0, 0)
         power_rows_layout.addWidget(self.kick_power_row)
         power_rows_layout.addWidget(self.chip_distance_row)
         self.power_rows_widget.setLayout(power_rows_layout)
 
         self.pulse_width_rows_widget = QtWidgets.QWidget()
         pulse_width_rows_layout = QtWidgets.QVBoxLayout()
-        pulse_width_rows_layout.setContentsMargins(0, 0, 0, 0)
+        pulse_width_rows_layout.setContentsMargins(0, 4, 0, 0)
         pulse_width_rows_layout.addWidget(self.kicker_pulse_width_row)
         pulse_width_rows_layout.addWidget(self.chipper_pulse_width_row)
         self.pulse_width_rows_widget.setLayout(pulse_width_rows_layout)
@@ -119,7 +120,7 @@ class ChickerWidget(QtWidgets.QWidget):
             "Kick Power, Chip Distance, and Pulse Widths"
         )
         sliders_box_layout = QtWidgets.QVBoxLayout()
-        sliders_box_layout.setContentsMargins(0, 0, 0, 0)
+        sliders_box_layout.setContentsMargins(0, 4, 0, 0)
         sliders_box_layout.addWidget(self.power_rows_widget)
         sliders_box_layout.addWidget(self.pulse_width_rows_widget)
         self.sliders_box.setLayout(sliders_box_layout)
