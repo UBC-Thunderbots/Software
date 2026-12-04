@@ -278,7 +278,7 @@ friendly_defense_area_front_center = tbots_cpp.Point(
             friendly_defense_area_front_center + tbots_cpp.Vector(0.5, 0),
             friendly_defense_area_front_center + tbots_cpp.Vector(1.1, 0),
             friendly_defense_area_front_center + tbots_cpp.Vector(0.9, 0),
-            tbots_cpp.Vector(-2, 0),
+            tbots_cpp.Vector(-3, 0),
             True,
         ),
         # Test block, auto chip off, enemy far
