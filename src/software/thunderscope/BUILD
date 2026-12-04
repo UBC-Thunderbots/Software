@@ -213,7 +213,7 @@ py_library(
 )
 
 py_library(
-    name = "set_up_robot.py",
+    name = "set_up_robot",
     srcs = ["set_up_robot.py"],
     deps = [
         requirement("dotenv"),
@@ -221,4 +221,3 @@ py_library(
         requirement("tomlkit")
     ],
 )
-
