@@ -211,3 +211,13 @@ py_library(
         requirement("pyserial"),
     ],
 )
+
+py_library(
+    name = "set_up_robot",
+    srcs = ["set_up_robot.py"],
+    deps = [
+        requirement("dotenv"),
+        requirement("paramiko"),
+        requirement("tomlkit")
+    ],
+)
