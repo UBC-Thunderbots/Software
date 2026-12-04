@@ -216,6 +216,7 @@ py_library(
     name = "set_up_robot.py",
     srcs = ["set_up_robot.py"],
     deps = [
+        requirement("dotenv"),
         requirement("paramiko"),
         requirement("tomlkit")
     ],
