@@ -16,7 +16,7 @@ def set_up_robot(robot_id: int, robot_network_interface: str) -> None:
     load_dotenv()
 
     password: str | None = getenv('PASSWORD')
-    if password == None:
+    if password is None:
         raise RuntimeError("PASSWORD is not set; add it in a .env file.")
 
     ip_to_name: dict[int, str] = {
@@ -35,6 +35,7 @@ def set_up_robot(robot_id: int, robot_network_interface: str) -> None:
     config_key_network_interface: str = "network_interface"
     config_key_robot_id: str = "robot_id"
     read_mode: str = "r"
+    sudo: str = f"echo {password} | sudo -S"
     username: str = "robot"
     write_mode: str = "w"
 
@@ -57,7 +58,7 @@ def set_up_robot(robot_id: int, robot_network_interface: str) -> None:
             with sftp.open(temp_file_path, write_mode) as file:
                 file.write(dumps(document))
 
-        copy_file: str = f"echo {password} | sudo -S cp {temp_file_path} {config_file_path}"
+        copy_file: str = f"{sudo} cp {temp_file_path} {config_file_path}"
         remove_temp_file: str = f"echo {password} | sudo -S rm {temp_file_path}"
         restart_thunderloop: str = "restart"
 
