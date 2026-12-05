@@ -21,8 +21,8 @@ py_binary(
     deps = [
         ":config",
         ":constants",
-        ":estop_helpers",
         ":qt_dependency_bootstrap",
+        ":robot_session",
         ":thunderscope",
         ":util",
         "//software/stats/loggers:stats_logger",
@@ -30,6 +30,37 @@ py_binary(
         "//software/thunderscope/binary_context_managers:game_controller",
         "//software/thunderscope/binary_context_managers:runtime_manager",
         "//software/thunderscope/binary_context_managers:simulator",
+    ],
+)
+
+py_binary(
+    name = "diagnostics_launcher",
+    srcs = ["diagnostics_launcher.py"],
+    data = ["thunderscope-logo.png"],
+    deps = [
+        ":config",
+        ":estop_helpers",
+        ":qt_dependency_bootstrap",
+        ":robot_session",
+        requirement("netifaces"),
+        requirement("pyqt6"),
+    ],
+)
+
+py_library(
+    name = "robot_session",
+    srcs = ["robot_session.py"],
+    deps = [
+        ":config",
+        ":constants",
+        ":estop_helpers",
+        ":robot_communication",
+        ":thunderscope",
+        ":wifi_communication_manager",
+        "//software/thunderscope/binary_context_managers:full_system",
+        "//software/thunderscope/binary_context_managers:game_controller",
+        "//software/thunderscope/binary_context_managers:runtime_manager",
+        requirement("protobuf"),
     ],
 )
 
@@ -209,5 +240,15 @@ py_library(
     deps = [
         "//software/thunderscope:constants",
         requirement("pyserial"),
+    ],
+)
+
+py_library(
+    name = "set_up_robot",
+    srcs = ["set_up_robot.py"],
+    deps = [
+        requirement("dotenv"),
+        requirement("paramiko"),
+        requirement("tomlkit")
     ],
 )
