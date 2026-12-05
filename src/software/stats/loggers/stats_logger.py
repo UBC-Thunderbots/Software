@@ -99,6 +99,8 @@ class StatsLogger:
     def refresh(self) -> None:
         """Refreshes the events for the game so far"""
         self.tracker.refresh()
+        if self.record_enemy_stats:
+            self.enemy_tracker.refresh()
 
         if not self.events_file_handle:
             return
