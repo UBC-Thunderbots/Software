@@ -223,6 +223,7 @@ def configure_base_fullsystem(
             name="FPS Widget",
             widget=setup_fps_widget(
                 frame_swap_counter=frame_swap_counter,
+                enable_field_movement=enable_field_movement,
                 refresh_counter=refresh_counter,
             ),
             anchor="Performance",
