@@ -11,11 +11,11 @@ class Polynomial1d
 {
    public:
     // A helper struct used to represent constraints
-    typedef struct
+    struct Constraint
     {
         double input;
         double output;
-    } Constraint;
+    };
 
     /**
      * Construct a zero polynomial
