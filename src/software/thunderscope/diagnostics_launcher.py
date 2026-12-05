@@ -79,6 +79,7 @@ class DiagnosticsLauncher(QtWidgets.QDialog):
         self.channel = QtWidgets.QComboBox()
         for channel in sorted(ROBOT_MULTICAST_CHANNELS):
             self.channel.addItem(str(channel), channel)
+        self.channel.setMinimumContentsLength(6)
         self.channel.setCurrentIndex(self.channel.findData(DEFAULT_ROBOT_CHANNEL))
         self.channel.setToolTip("Match the robot's configured channel.")
 
@@ -94,6 +95,9 @@ class DiagnosticsLauncher(QtWidgets.QDialog):
         advanced_form.addRow(QtWidgets.QLabel("Match the robot's configured channel."))
         advanced_panel.hide()
         advanced.toggled.connect(advanced_panel.setVisible)
+        advanced_form.setFieldGrowthPolicy(
+            QtWidgets.QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
+        )
         advanced.toggled.connect(
             lambda expanded: advanced.setArrowType(
                 QtCore.Qt.ArrowType.DownArrow
@@ -129,6 +133,9 @@ class DiagnosticsLauncher(QtWidgets.QDialog):
         form.addRow("&E-stop", self.estop)
         form.addRow(self.point_and_click)
         form.addRow(team_label, self.team_colour)
+        form.setFieldGrowthPolicy(
+            QtWidgets.QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
+        )
 
         layout = QtWidgets.QVBoxLayout(self)
         layout.addLayout(form)
