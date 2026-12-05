@@ -90,7 +90,6 @@ class RefereeTracker(Tracker):
                 old_value=self.curr_stage,
                 event_type=EventType.GAME_START,
             )
-            return
 
         # if the game has just ended, log a game end event once
         if game_stage == protos.Referee.Stage.POST_GAME:
