@@ -112,17 +112,19 @@ class FullSystem:
 
         supported_flags = self.discover_supported_flags(self.path_to_binary)
 
-        cmd_parts = [self.path_to_binary]
+        self.full_system_cmd = [self.path_to_binary]
         # runtime_dir is always required (core functionality)
-        cmd_parts.append("--runtime_dir={}".format(self.full_system_runtime_dir))
+        self.full_system_cmd.append(
+            "--runtime_dir={}".format(self.full_system_runtime_dir)
+        )
 
         # Optional flags - only add if supported
         if self.friendly_colour_yellow and "friendly_colour_yellow" in supported_flags:
-            cmd_parts.append("--friendly_colour_yellow")
+            self.full_system_cmd.append("--friendly_colour_yellow")
         if not self.running_in_realtime and "ci" in supported_flags:
-            cmd_parts.append("--ci")
+            self.full_system_cmd.append("--ci")
         if "log_level" in supported_flags:
-            cmd_parts.append("--log_level={}".format(self.log_level.value))
+            self.full_system_cmd.append("--log_level={}".format(self.log_level.value))
 
         # Log supported flags info based on importance level
         if supported_flags:
@@ -133,8 +135,6 @@ class FullSystem:
                     self.path_to_binary
                 )
             )
-
-        self.full_system = " ".join(cmd_parts)
 
         if self.should_run_under_sudo:
             if not is_cmd_running(self.generic_command):
@@ -148,7 +148,7 @@ Run Fullsystem under sudo ==============
 
 2. Run the following binaries from src to run under sudo:
 
-sudo bazel-bin/{self.full_system}
+sudo bazel-bin/{" ".join(self.full_system_cmd)}
 
 3. Rerun this binary once the fullsystem is running
 """
@@ -174,7 +174,7 @@ Debugging Fullsystem ==============
 
 2. Run the following binaries from src to debug full system:
 
-gdb --args bazel-bin/{self.full_system}
+gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
 
 3. Rerun this binary once the gdb instance is setup
 """
@@ -187,7 +187,7 @@ gdb --args bazel-bin/{self.full_system}
 
         else:
             kill_cmd_if_running(self.generic_command)
-            self.full_system_proc = Popen(self.full_system.split(" "))
+            self.full_system_proc = Popen(self.full_system_cmd)
             if self.should_restart_on_crash:
                 self.thread.start()
 
@@ -197,7 +197,7 @@ gdb --args bazel-bin/{self.full_system}
         """Restarts full system."""
         while self.should_restart_on_crash:
             if not is_cmd_running(self.generic_command):
-                self.full_system_proc = Popen(self.full_system.split(" "))
+                self.full_system_proc = Popen(self.full_system_cmd)
                 logging.info("FullSystem has restarted.")
 
             time.sleep(1)
