@@ -2,13 +2,12 @@
 
 #include <gtest/gtest.h>
 
-#include <chrono>
-#include <iostream>
+#include <cmath>
 #include <random>
+#include <set>
+#include <tuple>
 
 #include "shared/constants.h"
-#include "software/ai/evaluation/calc_best_shot.h"
-#include "software/ai/evaluation/possession.h"
 #include "software/geom/algorithms/intersects.h"
 #include "software/test_util/test_util.h"
 
@@ -1016,33 +1015,6 @@ TEST(FindAllPasserReceiverPairsTest, matches_previous_algorithm)
     }
 }
 
-TEST(FindAllPasserReceiverPairsTest, DISABLED_benchmark)
-{
-    const auto layouts = passSearchLayouts();
-    size_t consumed    = 0;
-    auto measure       = [&](auto search)
-    {
-        auto start = std::chrono::steady_clock::now();
-        for (int batch = 0; batch < 20; ++batch)
-            for (const auto& robots : layouts)
-                for (const auto& [receiver, passers] : search(robots, robots, robots))
-                {
-                    consumed += receiver.id();
-                    for (const auto& passer : passers)
-                        consumed += passer.id() + 1;
-                }
-        return std::chrono::duration<double, std::milli>(
-                   std::chrono::steady_clock::now() - start)
-            .count();
-    };
-    measure(referencePassSearch);
-    measure(findAllReceiverPasserPairs);
-    for (int repeat = 0; repeat < 5; ++repeat)
-        std::cout << "old_ms=" << measure(referencePassSearch)
-                  << " new_ms=" << measure(findAllReceiverPasserPairs) << std::endl;
-    std::cout << "consumed=" << consumed << std::endl;
-}
-
 TEST(EnemyThreatTest, shot_eligibility_boundaries_preserve_possession)
 {
     auto world = TestUtil::createBlankTestingWorld();
@@ -1066,82 +1038,6 @@ TEST(EnemyThreatTest, shot_eligibility_boundaries_preserve_possession)
         else
             EXPECT_GT(threats[0].goal_angle, Angle::zero());
     }
-}
-
-TEST(EnemyThreatTest, DISABLED_evaluation_benchmark)
-{
-    const auto field   = Field::createSSLDivisionBField();
-    const auto layouts = passSearchLayouts();
-    size_t consumed    = 0;
-    for (unsigned int team_size : {6u, 12u})
-        for (double ball_speed : {0.0, 2.0})
-        {
-            std::vector<World> worlds;
-            for (size_t i = 0; i < 16; ++i)
-            {
-                Team friendly(Duration::fromSeconds(1)), enemy(Duration::fromSeconds(1));
-                std::vector<Robot> enemies(layouts[i].begin(),
-                                           layouts[i].begin() + team_size);
-                friendly.updateRobots(layouts[i + 16]);
-                enemy.updateRobots(enemies);
-                worlds.emplace_back(
-                    field, Ball(Point(0.2, -0.3), Vector(ball_speed, 0), Timestamp()),
-                    friendly, enemy);
-            }
-            auto evaluate = [&](const World& world)
-            {
-                auto threats = getAllEnemyThreats(field, world.friendlyTeam(),
-                                                  world.enemyTeam(), world.ball(), false);
-                for (const auto& threat : threats)
-                {
-                    consumed += threat.robot.id() +
-                                static_cast<size_t>(threat.num_passes_to_get_possession);
-                    if (threat.best_shot_target)
-                        consumed += 1;
-                }
-            };
-            auto measure = [&](auto operation)
-            {
-                auto start = std::chrono::steady_clock::now();
-                for (int batch = 0; batch < 10; ++batch)
-                    for (const auto& world : worlds)
-                        operation(world);
-                return std::chrono::duration<double, std::micro>(
-                           std::chrono::steady_clock::now() - start)
-                           .count() /
-                       160;
-            };
-            measure(evaluate);
-            for (int repeat = 0; repeat < 5; ++repeat)
-                std::cout
-                    << "evaluation_us size=" << team_size << " speed=" << ball_speed
-                    << " total=" << measure(evaluate) << " possession="
-                    << measure(
-                           [&](const World& world)
-                           {
-                               auto robot = getRobotWithEffectiveBallPossession(
-                                   world.enemyTeam(), world.ball(), field);
-                               if (robot)
-                                   consumed += robot->id();
-                           })
-                    << " shots="
-                    << measure(
-                           [&](const World& world)
-                           {
-                               for (const auto& robot : world.enemyTeam().getAllRobots())
-                               {
-                                   if (!canShootOnFriendlyGoal(field, robot.position()))
-                                       continue;
-                                   auto shot = calcBestShotOnGoal(
-                                       field, world.friendlyTeam(), world.enemyTeam(),
-                                       robot.position(), TeamType::FRIENDLY, {robot});
-                                   if (shot)
-                                       consumed += 1;
-                               }
-                           })
-                    << std::endl;
-        }
-    std::cout << "evaluation_consumed=" << consumed << std::endl;
 }
 
 TEST(EnemyThreatTest, pass_counts_and_nearest_passers_match_independent_graph_search)
@@ -1488,3 +1384,81 @@ TEST(HoldPrimaryThreatTest, a_previous_primary_two_passes_away_does_not_contest_
     holdPrimaryThreat(threats, 0, state, 5);
     EXPECT_EQ(threats.front().robot.id(), 1);
 }
+
+// Sweeps the number of friendly and enemy robots, with and without the enemy goalie, and
+// checks properties of getAllEnemyThreats that must hold no matter how many robots are
+// on the field. This guards against the evaluation depending on team sizes.
+class EnemyThreatTeamSizeTest
+    : public ::testing::TestWithParam<std::tuple<int, int, bool>>
+{
+};
+
+TEST_P(EnemyThreatTeamSizeTest, invariants_hold_for_any_team_sizes)
+{
+    const auto [num_friendly, num_enemy, include_goalie] = GetParam();
+
+    std::shared_ptr<World> world = ::TestUtil::createBlankTestingWorld();
+    const Point goal = world->field().friendlyGoalCenter();
+
+    // Enemies are spread across the friendly half, friendlies sit nearer the goal. The
+    // enemy with id 0 is the enemy goalie.
+    std::vector<Robot> enemies;
+    for (int i = 0; i < num_enemy; i++)
+    {
+        enemies.emplace_back(i, goal + Vector(1.0 + 0.5 * (i % 3), -2.0 + 0.8 * i),
+                             Vector(0, 0), Angle::half(), AngularVelocity::zero(),
+                             Timestamp::fromSeconds(0));
+    }
+    std::vector<Robot> friendlies;
+    for (int i = 0; i < num_friendly; i++)
+    {
+        friendlies.emplace_back(i, goal + Vector(0.5, -1.5 + 0.6 * i), Vector(0, 0),
+                                Angle::zero(), AngularVelocity::zero(),
+                                Timestamp::fromSeconds(0));
+    }
+
+    Team enemy_team(Duration::fromSeconds(1));
+    enemy_team.updateRobots(enemies);
+    if (num_enemy > 0)
+    {
+        enemy_team.assignGoalie(0);
+    }
+    Team friendly_team(Duration::fromSeconds(1));
+    friendly_team.updateRobots(friendlies);
+    world->updateEnemyTeamState(enemy_team);
+    world->updateFriendlyTeamState(friendly_team);
+    ::TestUtil::setBallPosition(world, goal + Vector(1.5, 0), Timestamp::fromSeconds(0));
+
+    auto threats = getAllEnemyThreats(world->field(), world->friendlyTeam(),
+                                      world->enemyTeam(), world->ball(), include_goalie);
+
+    const int expected = num_enemy - ((num_enemy > 0 && !include_goalie) ? 1 : 0);
+    ASSERT_EQ(static_cast<int>(threats.size()), expected);
+
+    std::set<RobotId> ids;
+    for (const auto& threat : threats)
+    {
+        EXPECT_TRUE(ids.insert(threat.robot.id()).second) << "duplicate robot id";
+        EXPECT_FALSE(!include_goalie && threat.robot.id() == 0);
+        EXPECT_TRUE(std::isfinite(threat.goal_angle.toRadians()));
+        EXPECT_GE(threat.goal_angle.toRadians(), 0);
+        EXPECT_GE(threat.num_passes_to_get_possession, 0);
+        if (threat.has_ball)
+        {
+            EXPECT_EQ(threat.num_passes_to_get_possession, 0);
+        }
+        if (threat.passer)
+        {
+            EXPECT_GT(threat.num_passes_to_get_possession, 0);
+        }
+    }
+
+    // The same inputs must give the same threats in the same order
+    auto again = getAllEnemyThreats(world->field(), world->friendlyTeam(),
+                                    world->enemyTeam(), world->ball(), include_goalie);
+    EXPECT_EQ(threats, again);
+}
+
+INSTANTIATE_TEST_CASE_P(TeamSizes, EnemyThreatTeamSizeTest,
+                        ::testing::Combine(::testing::Range(0, 7), ::testing::Range(0, 7),
+                                           ::testing::Bool()));
