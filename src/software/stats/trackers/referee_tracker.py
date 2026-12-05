@@ -117,17 +117,17 @@ class RefereeTracker(Tracker):
             )
 
             if team_info.HasField("score"):
-                self.num_goals = self._log_event_if_change(
+                self.num_goals = self._log_increases(
                     team_info.score, self.num_goals, EventType.GOAL_SCORED
                 )
 
             if team_info.HasField("yellow_cards"):
-                self.num_yellow_cards = self._log_event_if_change(
+                self.num_yellow_cards = self._log_increases(
                     team_info.yellow_cards, self.num_yellow_cards, EventType.YELLOW_CARD
                 )
 
             if team_info.HasField("red_cards"):
-                self.num_red_cards = self._log_event_if_change(
+                self.num_red_cards = self._log_increases(
                     team_info.red_cards, self.num_red_cards, EventType.RED_CARD
                 )
 
@@ -142,6 +142,22 @@ class RefereeTracker(Tracker):
         :return: the new value unchanged
         """
         if new_value != old_value:
+            self.write_event(event_type=event_type)
+
+        return new_value
+
+    def _log_increases(
+        self, new_value: int, old_value: int, event_type: EventType
+    ) -> int:
+        """Logs one event of the given type for each unit the value increased by.
+        Decreases (e.g. totals reset to 0 for a new match) are not logged.
+
+        :param new_value: the new total
+        :param old_value: the previous total
+        :param event_type: the type of event to log for each increase
+        :return: the new total
+        """
+        for _ in range(new_value - old_value):
             self.write_event(event_type=event_type)
 
         return new_value
