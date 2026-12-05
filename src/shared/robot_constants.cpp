@@ -13,7 +13,7 @@ RobotConstants createRobotConstants()
     return {
         .robot_radius_m        = static_cast<float>(ROBOT_MAX_RADIUS_METERS),
         .front_wheel_angle_deg = 35.0f,
-        .back_wheel_angle_deg  = 35.0f,
+        .back_wheel_angle_deg  = 40.0f,
 
         .fr_distance_meters = 0.078994f,
         .fl_distance_meters = 0.078994f,
