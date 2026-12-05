@@ -59,6 +59,10 @@ class RefereeTracker(Tracker):
         # during stages we don't care about
         self.toggle_logging = toggle_logging
 
+        # On startup, the game controller sends the previous match's final state
+        # until it resets the match. Nothing is logged until the first reset.
+        self.match_started = False
+
         self.num_yellow_cards = 0
         self.num_red_cards = 0
         self.num_goals = 0
@@ -74,6 +78,11 @@ class RefereeTracker(Tracker):
             return
 
         game_stage = referee_msg.stage
+
+        if not self.match_started:
+            if game_stage != protos.Referee.Stage.NORMAL_FIRST_HALF_PRE:
+                return
+            self.match_started = True
 
         if game_stage in self.STAGES_TO_IGNORE:
             if self.toggle_logging:
