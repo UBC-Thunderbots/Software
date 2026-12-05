@@ -50,7 +50,7 @@ struct SimulatorData;
 class camun::simulator::Simulator
 {
    public:
-    typedef std::map<unsigned int, std::unique_ptr<SimRobot>> RobotMap;
+    using RobotMap = std::map<unsigned int, std::unique_ptr<SimRobot>>;
 
     /**
      * Creates a simulator with the given set up

@@ -154,9 +154,9 @@ TEST(GetBallPlacementTest, get_ball_placement_set)
 }
 
 // tuple of start state, update state, end state, our_restart, restart reason
-typedef std::tuple<RefereeCommand, RefereeCommand, RefereeCommand, bool,
-                   GameState::RestartReason>
-    StateTransitionTestParams;
+using StateTransitionTestParams =
+    std::tuple<RefereeCommand, RefereeCommand, RefereeCommand, bool,
+               GameState::RestartReason>;
 
 class GameStateTransitionTest : public ::testing::TestWithParam<StateTransitionTestParams>
 {
