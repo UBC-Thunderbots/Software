@@ -136,7 +136,8 @@ NumPassesToRobotMap getNumPassesToAllRobots(const Robot& initial_passer,
         // Remove any receivers from the unvisited robots, since they have
         // now been visited
         unvisited_robots.erase(remove_if(unvisited_robots.begin(), unvisited_robots.end(),
-                                         [&](const Robot& x) {
+                                         [&](const Robot& x)
+                                         {
                                              return find(all_receivers.begin(),
                                                          all_receivers.end(),
                                                          x) != all_receivers.end();
@@ -246,9 +247,9 @@ void stabilizePrimaryThreat(std::vector<EnemyThreat>& threats,
         return;
     }
 
-    auto previous = std::find_if(threats.begin(), threats.end(),
-                                 [&](const EnemyThreat& threat)
-                                 { return threat.robot.id() == *previous_primary; });
+    auto previous =
+        std::find_if(threats.begin(), threats.end(), [&](const EnemyThreat& threat)
+                     { return threat.robot.id() == *previous_primary; });
     if (previous == threats.end())
     {
         return;
@@ -278,9 +279,9 @@ void holdPrimaryThreat(std::vector<EnemyThreat>& threats,
         return;
     }
 
-    auto previous = std::find_if(threats.begin(), threats.end(),
-                                 [&](const EnemyThreat& threat)
-                                 { return threat.robot.id() == *previous_primary; });
+    auto previous =
+        std::find_if(threats.begin(), threats.end(), [&](const EnemyThreat& threat)
+                     { return threat.robot.id() == *previous_primary; });
     const bool previous_contests_ball =
         previous != threats.end() &&
         (previous->has_ball || previous->num_passes_to_get_possession <= 1);
@@ -296,10 +297,12 @@ void holdPrimaryThreat(std::vector<EnemyThreat>& threats,
     std::rotate(threats.begin(), previous, previous + 1);
 }
 
-std::vector<EnemyThreat> getAllEnemyThreats(
-    const Field& field, const Team& friendly_team, Team enemy_team, const Ball& ball,
-    bool include_goalie, std::optional<RobotId> previous_baller,
-    const Duration& baller_switch_margin, std::optional<RobotId>* baller_out)
+std::vector<EnemyThreat> getAllEnemyThreats(const Field& field, const Team& friendly_team,
+                                            Team enemy_team, const Ball& ball,
+                                            bool include_goalie,
+                                            std::optional<RobotId> previous_baller,
+                                            const Duration& baller_switch_margin,
+                                            std::optional<RobotId>* baller_out)
 {
     if (!include_goalie && enemy_team.getGoalieId())
     {
@@ -309,9 +312,8 @@ std::vector<EnemyThreat> getAllEnemyThreats(
     std::vector<EnemyThreat> threats;
     threats.reserve(enemy_team.numRobots());
 
-    auto robot_with_effective_possession =
-        getRobotWithEffectiveBallPossession(enemy_team, ball, field, previous_baller,
-                                            baller_switch_margin);
+    auto robot_with_effective_possession = getRobotWithEffectiveBallPossession(
+        enemy_team, ball, field, previous_baller, baller_switch_margin);
     if (baller_out)
     {
         *baller_out = robot_with_effective_possession

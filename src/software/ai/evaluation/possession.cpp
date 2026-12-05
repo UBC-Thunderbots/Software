@@ -15,7 +15,7 @@ std::optional<Robot> getRobotWithEffectiveBallPossession(
         return std::nullopt;
     }
 
-    const auto& robots = team.getAllRobots();
+    const auto& robots  = team.getAllRobots();
     auto best_intercept = findBestInterceptForBall(ball, field, robots.at(0));
     auto baller_robot   = robots.at(0);
     std::optional<Duration> previous_baller_time;
@@ -45,8 +45,7 @@ std::optional<Robot> getRobotWithEffectiveBallPossession(
     if (best_intercept && previous_baller_time &&
         *previous_baller_time <= best_intercept->second + switch_margin)
     {
-        auto previous = std::find_if(robots.begin(), robots.end(),
-                                     [&](const Robot& robot)
+        auto previous = std::find_if(robots.begin(), robots.end(), [&](const Robot& robot)
                                      { return robot.id() == *previous_baller; });
         return *previous;
     }

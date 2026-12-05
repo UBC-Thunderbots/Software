@@ -179,10 +179,10 @@ TEST(PossessionEvaluationTest, previous_baller_is_kept_unless_clearly_beaten)
 {
     const auto field = Field::createSSLDivisionBField();
     Team team(Duration::fromSeconds(1));
-    const Robot farther(4, Point(-1, 0), Vector(), Angle::zero(),
-                        AngularVelocity::zero(), Timestamp());
-    const Robot closer(2, Point(0.9, 0), Vector(), Angle::zero(),
-                       AngularVelocity::zero(), Timestamp());
+    const Robot farther(4, Point(-1, 0), Vector(), Angle::zero(), AngularVelocity::zero(),
+                        Timestamp());
+    const Robot closer(2, Point(0.9, 0), Vector(), Angle::zero(), AngularVelocity::zero(),
+                       Timestamp());
     team.updateRobots({farther, closer});
     const Ball ball{Point(), Vector(), Timestamp()};
 
@@ -220,8 +220,8 @@ TEST(PossessionEvaluationTest, previous_baller_cannot_keep_an_unreachable_ball)
     team.updateRobots({a, b});
     // The ball is outside the field, so nobody can intercept it: fall back to nearest
     const Ball ball{Point(0, 20), Vector(), Timestamp()};
-    const auto result = getRobotWithEffectiveBallPossession(
-        team, ball, field, 1, Duration::fromSeconds(5));
+    const auto result = getRobotWithEffectiveBallPossession(team, ball, field, 1,
+                                                            Duration::fromSeconds(5));
     ASSERT_TRUE(result);
     EXPECT_EQ(*result, team.getNearestRobot(ball.position()));
 }

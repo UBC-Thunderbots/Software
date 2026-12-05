@@ -127,34 +127,31 @@ TEST(DefensePlayFSMTest, primary_threat_hold_delays_a_change_of_primary_threat)
         DefensePlayFSM defense(config);
         auto world = TestUtil::createBlankTestingWorld();
         // Enemy robot 0 is nearest the ball
-        TestUtil::setEnemyRobotPositions(world, {Point(-1, 0), Point(2, 0)},
-                                         Timestamp());
-        DefensePlayFSM::Update first({TbotsProto::MaxAllowedSpeedMode::PHYSICAL_LIMIT},
-                                     PlayUpdate(
-                                         world, 6, [](PriorityTacticVector) {},
-                                         InterPlayCommunication{},
-                                         [](InterPlayCommunication) {}));
+        TestUtil::setEnemyRobotPositions(world, {Point(-1, 0), Point(2, 0)}, Timestamp());
+        DefensePlayFSM::Update first(
+            {TbotsProto::MaxAllowedSpeedMode::PHYSICAL_LIMIT},
+            PlayUpdate(
+                world, 6, [](PriorityTacticVector) {}, InterPlayCommunication{},
+                [](InterPlayCommunication) {}));
         EXPECT_EQ(defense.getStableEnemyThreats(first).front().robot.id(), 0);
 
         // Enemy robot 1 is now nearest the ball. The first primary threat change is not
         // held because the previous primary had been primary long enough
-        TestUtil::setEnemyRobotPositions(world, {Point(-2, 0), Point(1, 0)},
-                                         Timestamp());
-        DefensePlayFSM::Update second({TbotsProto::MaxAllowedSpeedMode::PHYSICAL_LIMIT},
-                                      PlayUpdate(
-                                          world, 6, [](PriorityTacticVector) {},
-                                          InterPlayCommunication{},
-                                          [](InterPlayCommunication) {}));
+        TestUtil::setEnemyRobotPositions(world, {Point(-2, 0), Point(1, 0)}, Timestamp());
+        DefensePlayFSM::Update second(
+            {TbotsProto::MaxAllowedSpeedMode::PHYSICAL_LIMIT},
+            PlayUpdate(
+                world, 6, [](PriorityTacticVector) {}, InterPlayCommunication{},
+                [](InterPlayCommunication) {}));
         EXPECT_EQ(defense.getStableEnemyThreats(second).front().robot.id(), 1);
 
         // Robot 0 is nearest again, but a change right after the last one is held
-        DefensePlayFSM::Update third({TbotsProto::MaxAllowedSpeedMode::PHYSICAL_LIMIT},
-                                     PlayUpdate(
-                                         world, 6, [](PriorityTacticVector) {},
-                                         InterPlayCommunication{},
-                                         [](InterPlayCommunication) {}));
-        TestUtil::setEnemyRobotPositions(world, {Point(-1, 0), Point(2, 0)},
-                                         Timestamp());
+        DefensePlayFSM::Update third(
+            {TbotsProto::MaxAllowedSpeedMode::PHYSICAL_LIMIT},
+            PlayUpdate(
+                world, 6, [](PriorityTacticVector) {}, InterPlayCommunication{},
+                [](InterPlayCommunication) {}));
+        TestUtil::setEnemyRobotPositions(world, {Point(-1, 0), Point(2, 0)}, Timestamp());
         int updates_until_change = 0;
         while (updates_until_change < 50 &&
                defense.getStableEnemyThreats(third).front().robot.id() == 1)

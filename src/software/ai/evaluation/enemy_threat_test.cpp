@@ -1152,8 +1152,8 @@ TEST(SortEnemyThreatsTest, threats_equal_in_every_criterion_have_a_deterministic
 
 TEST(StabilizePrimaryThreatTest, previous_primary_stays_when_tied_within_margin)
 {
-    auto leader   = makeThreat(0, false, 30, 1);
-    auto previous = makeThreat(1, false, 28, 1);
+    auto leader                      = makeThreat(0, false, 30, 1);
+    auto previous                    = makeThreat(1, false, 28, 1);
     std::vector<EnemyThreat> threats = {leader, previous};
 
     stabilizePrimaryThreat(threats, 1, Angle::fromDegrees(5));
@@ -1162,9 +1162,9 @@ TEST(StabilizePrimaryThreatTest, previous_primary_stays_when_tied_within_margin)
 
 TEST(StabilizePrimaryThreatTest, previous_primary_promoted_from_the_back_keeps_the_rest)
 {
-    auto leader   = makeThreat(0, false, 30, 1);
-    auto middle   = makeThreat(1, false, 29, 1);
-    auto previous = makeThreat(2, false, 28, 1);
+    auto leader                      = makeThreat(0, false, 30, 1);
+    auto middle                      = makeThreat(1, false, 29, 1);
+    auto previous                    = makeThreat(2, false, 28, 1);
     std::vector<EnemyThreat> threats = {leader, middle, previous};
 
     stabilizePrimaryThreat(threats, 2, Angle::fromDegrees(5));
@@ -1173,8 +1173,8 @@ TEST(StabilizePrimaryThreatTest, previous_primary_promoted_from_the_back_keeps_t
 
 TEST(StabilizePrimaryThreatTest, previous_primary_loses_spot_beyond_margin)
 {
-    auto leader   = makeThreat(0, false, 30, 1);
-    auto previous = makeThreat(1, false, 20, 1);
+    auto leader                      = makeThreat(0, false, 30, 1);
+    auto previous                    = makeThreat(1, false, 20, 1);
     std::vector<EnemyThreat> threats = {leader, previous};
 
     stabilizePrimaryThreat(threats, 1, Angle::fromDegrees(5));
@@ -1183,8 +1183,8 @@ TEST(StabilizePrimaryThreatTest, previous_primary_loses_spot_beyond_margin)
 
 TEST(StabilizePrimaryThreatTest, never_overrides_a_different_pass_distance)
 {
-    auto leader   = makeThreat(0, false, 30, 0);
-    auto previous = makeThreat(1, false, 30, 1);
+    auto leader                      = makeThreat(0, false, 30, 0);
+    auto previous                    = makeThreat(1, false, 30, 1);
     std::vector<EnemyThreat> threats = {leader, previous};
 
     stabilizePrimaryThreat(threats, 1, Angle::fromDegrees(5));
@@ -1193,8 +1193,8 @@ TEST(StabilizePrimaryThreatTest, never_overrides_a_different_pass_distance)
 
 TEST(StabilizePrimaryThreatTest, never_overrides_ball_possession)
 {
-    auto leader   = makeThreat(0, true, 30, 0);
-    auto previous = makeThreat(1, false, 30, 0);
+    auto leader                      = makeThreat(0, true, 30, 0);
+    auto previous                    = makeThreat(1, false, 30, 0);
     std::vector<EnemyThreat> threats = {leader, previous};
 
     stabilizePrimaryThreat(threats, 1, Angle::fromDegrees(5));
@@ -1203,8 +1203,8 @@ TEST(StabilizePrimaryThreatTest, never_overrides_ball_possession)
 
 TEST(StabilizePrimaryThreatTest, no_previous_or_missing_previous_changes_nothing)
 {
-    auto leader = makeThreat(0, false, 30, 1);
-    auto other  = makeThreat(1, false, 30, 1);
+    auto leader                      = makeThreat(0, false, 30, 1);
+    auto other                       = makeThreat(1, false, 30, 1);
     std::vector<EnemyThreat> threats = {leader, other};
 
     stabilizePrimaryThreat(threats, std::nullopt, Angle::fromDegrees(5));
@@ -1295,7 +1295,7 @@ TEST(HoldPrimaryThreatTest, a_previous_primary_one_pass_away_still_contests_the_
     auto previous = makeThreat(0, false, 20, 1);
     auto leader   = makeThreat(1, false, 30, 0);
     PrimaryThreatHold state;
-    state.updates_held = 0;
+    state.updates_held               = 0;
     std::vector<EnemyThreat> threats = {leader, previous};
     holdPrimaryThreat(threats, 0, state, 4);
     EXPECT_EQ(threats, (std::vector<EnemyThreat>{previous, leader}));
@@ -1398,7 +1398,7 @@ TEST_P(EnemyThreatTeamSizeTest, invariants_hold_for_any_team_sizes)
     const auto [num_friendly, num_enemy, include_goalie] = GetParam();
 
     std::shared_ptr<World> world = ::TestUtil::createBlankTestingWorld();
-    const Point goal = world->field().friendlyGoalCenter();
+    const Point goal             = world->field().friendlyGoalCenter();
 
     // Enemies are spread across the friendly half, friendlies sit nearer the goal. The
     // enemy with id 0 is the enemy goalie.

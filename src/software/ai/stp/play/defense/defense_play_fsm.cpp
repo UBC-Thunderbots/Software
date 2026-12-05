@@ -42,11 +42,10 @@ std::vector<EnemyThreat> DefensePlayFSM::getStableEnemyThreats(const Update& eve
             assignment_config.effective_possession_switch_margin_seconds()),
         &previous_baller_id);
 
-    stabilizePrimaryThreat(
-        enemy_threats, previous_primary_threat_id,
-        Angle::fromDegrees(ai_config_ptr->defense_play_config()
-                               .defender_assignment_config()
-                               .primary_threat_hysteresis_degrees()));
+    stabilizePrimaryThreat(enemy_threats, previous_primary_threat_id,
+                           Angle::fromDegrees(ai_config_ptr->defense_play_config()
+                                                  .defender_assignment_config()
+                                                  .primary_threat_hysteresis_degrees()));
     holdPrimaryThreat(enemy_threats, previous_primary_threat_id, primary_hold,
                       assignment_config.primary_threat_hold_updates());
     previous_primary_threat_id =
@@ -103,10 +102,10 @@ void DefensePlayFSM::updateCreaseAndPassDefenders(
     // of tactics available to set
     std::vector<DefenderAssignment> crease_defender_assignments;
     std::vector<DefenderAssignment> pass_defender_assignments;
-    const auto best_pass = std::find_if(assignments.begin(), assignments.end(),
-                                        [](const auto& assignment)
-                                        { return assignment.type == PASS_DEFENDER; });
-    unsigned int used    = 0;
+    const auto best_pass =
+        std::find_if(assignments.begin(), assignments.end(), [](const auto& assignment)
+                     { return assignment.type == PASS_DEFENDER; });
+    unsigned int used = 0;
     for (const auto& assignment : assignments)
     {
         if (used >= event.common.num_tactics)

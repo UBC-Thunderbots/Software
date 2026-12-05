@@ -93,9 +93,9 @@ TEST_F(GetAllDefenderAssignmentsTest,
 
     // The primary threat's goal lane starts at the ball, every other threat's goal lane
     // starts at its own position
-    EXPECT_NE(std::find(crease_targets.begin(), crease_targets.end(),
-                        world->ball().position()),
-              crease_targets.end());
+    EXPECT_NE(
+        std::find(crease_targets.begin(), crease_targets.end(), world->ball().position()),
+        crease_targets.end());
     EXPECT_EQ(
         std::find(crease_targets.begin(), crease_targets.end(), first_threat.position()),
         crease_targets.end());
@@ -254,8 +254,8 @@ TEST_F(GetAllDefenderAssignmentsTest, ineligible_shooters_keep_pass_coverage)
     Point excluded = world->field().friendlyGoalCenter();
     TestUtil::setEnemyRobotPositions(world, {Point(0, 2), excluded}, Timestamp());
     TestUtil::setBallPosition(world, Point(0.09, 2), Timestamp());
-    auto threats     = getAllEnemyThreats(world->field(), world->friendlyTeam(),
-                                          world->enemyTeam(), world->ball(), false);
+    auto threats = getAllEnemyThreats(world->field(), world->friendlyTeam(),
+                                      world->enemyTeam(), world->ball(), false);
     auto assignments =
         getAllDefenderAssignments(threats, world->field(), world->ball(), config);
     bool pass_found = false;
@@ -267,9 +267,9 @@ TEST_F(GetAllDefenderAssignmentsTest, ineligible_shooters_keep_pass_coverage)
             pass_found = true;
     }
     EXPECT_TRUE(pass_found);
-    auto excluded_threat = std::find_if(threats.begin(), threats.end(),
-                                        [&](const auto& threat)
-                                        { return threat.robot.position() == excluded; });
+    auto excluded_threat =
+        std::find_if(threats.begin(), threats.end(), [&](const auto& threat)
+                     { return threat.robot.position() == excluded; });
     ASSERT_NE(excluded_threat, threats.end());
     EXPECT_EQ(excluded_threat->num_passes_to_get_possession, 1);
     EXPECT_TRUE(excluded_threat->passer);
@@ -302,8 +302,8 @@ TEST_F(GetAllDefenderAssignmentsTest, crease_coverage_obeys_shot_eligibility_bou
         Point shooter = world->field().friendlyGoalCenter() + Vector(offset, 0);
         TestUtil::setEnemyRobotPositions(world, {shooter}, Timestamp());
         TestUtil::setBallPosition(world, shooter, Timestamp());
-        auto threats     = getAllEnemyThreats(world->field(), world->friendlyTeam(),
-                                              world->enemyTeam(), world->ball(), false);
+        auto threats = getAllEnemyThreats(world->field(), world->friendlyTeam(),
+                                          world->enemyTeam(), world->ball(), false);
         auto assignments =
             getAllDefenderAssignments(threats, world->field(), world->ball(), config);
         EXPECT_EQ(assignments.size(), offset > ROBOT_MAX_RADIUS_METERS ? 1 : 0);
@@ -387,7 +387,7 @@ TEST_F(AssignmentHysteresisTest, multiplier_of_one_changes_nothing)
         {CREASE_DEFENDER, Point(-1, 1), 9.0},
         {CREASE_DEFENDER, Point(-1, -1), 8.0},
     };
-    const auto original = assignments;
+    const auto original                      = assignments;
     std::vector<DefenderAssignment> previous = {{CREASE_DEFENDER, Point(-1, -1), 8.0}};
 
     applyAssignmentHysteresis(assignments, previous, 1.0, 0.5);
@@ -414,7 +414,7 @@ TEST_F(AssignmentHysteresisTest, different_type_or_distant_target_is_not_a_match
         {CREASE_DEFENDER, Point(-1, 1), 9.0},
         {PASS_DEFENDER, Point(-1, -1), 8.0},
     };
-    const auto original = assignments;
+    const auto original                      = assignments;
     std::vector<DefenderAssignment> previous = {
         // Same place as the pass assignment, but a crease defender
         {CREASE_DEFENDER, Point(-1, -1), 8.0},
@@ -451,7 +451,7 @@ TEST_F(AssignmentHysteresisTest, equal_ratings_keep_their_relative_order)
         {PASS_DEFENDER, Point(-1, 3), 5.0},
     };
     std::vector<DefenderAssignment> previous = {{CREASE_DEFENDER, Point(5, 5), 1.0}};
-    const auto original = assignments;
+    const auto original                      = assignments;
 
     applyAssignmentHysteresis(assignments, previous, 1.5, 0.5);
 

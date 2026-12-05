@@ -22,4 +22,4 @@
 std::optional<Robot> getRobotWithEffectiveBallPossession(
     const Team& team, const Ball& ball, const Field& field,
     std::optional<RobotId> previous_baller = std::nullopt,
-    const Duration& switch_margin = Duration::fromSeconds(0));
+    const Duration& switch_margin          = Duration::fromSeconds(0));

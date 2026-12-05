@@ -162,7 +162,7 @@ std::vector<EnemyThreat> getAllEnemyThreats(
     const Field& field, const Team& friendly_team, Team enemy_team, const Ball& ball,
     bool include_goalie, std::optional<RobotId> previous_baller = std::nullopt,
     const Duration& baller_switch_margin = Duration::fromSeconds(0),
-    std::optional<RobotId>* baller_out = nullptr);
+    std::optional<RobotId>* baller_out   = nullptr);
 
 /** Whether the position is more than a robot radius ahead of the friendly goal. */
 bool canShootOnFriendlyGoal(const Field& field, const Point& position);
