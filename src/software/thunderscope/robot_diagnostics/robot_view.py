@@ -1,8 +1,9 @@
 from typing import Type
 
-import proto.import_all_protos as protos
 from pyqtgraph.Qt import QtCore, QtWidgets
 from software.py_constants import MAX_ROBOT_IDS_PER_SIDE
+
+import proto.import_all_protos as protos
 from software.thunderscope.constants import IndividualRobotMode
 from software.thunderscope.robot_diagnostics.robot_info import RobotInfo
 from software.thunderscope.robot_diagnostics.robot_status import RobotStatusView
@@ -37,6 +38,8 @@ class RobotViewComponent(QtWidgets.QWidget):
 
         self.robot_id = robot_id
         self.layout = QtWidgets.QVBoxLayout()
+        self.layout.setSpacing(0)
+        self.layout.setContentsMargins(0, 0, 0, 0)
 
         self.robot_info = RobotInfo(
             robot_id,
@@ -94,6 +97,8 @@ class RobotView(QtWidgets.QScrollArea):
         self.robot_statistic_buffer = ThreadSafeBuffer(10, protos.RobotStatistic)
 
         self.layout = QtWidgets.QVBoxLayout()
+        self.layout.setSpacing(0)
+        self.layout.setContentsMargins(0, 0, 0, 0)
 
         self.components = []
 
