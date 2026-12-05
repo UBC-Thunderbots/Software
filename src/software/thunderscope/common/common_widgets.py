@@ -2,6 +2,7 @@ from typing import override
 
 from pyqtgraph.Qt import QtCore, QtWidgets
 from software.py_constants import MILLISECONDS_PER_SECOND
+
 from software.thunderscope.util import color_from_gradient
 
 
@@ -395,6 +396,7 @@ def create_slider_with_input(text, decimals, min_val, max_val, tick_spacing):
     number_input.setKeyboardTracking(False)
     number_input.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight)
     number_input.setFixedWidth(NUMBER_INPUT_WIDTH)
+    number_input.setButtonSymbols(QtWidgets.QAbstractSpinBox.ButtonSymbols.NoButtons)
 
     # Keep the slider and number input in sync. setValue is a no-op when the
     # value is unchanged, so these connections don't recurse forever.
@@ -411,8 +413,8 @@ def create_slider_with_input(text, decimals, min_val, max_val, tick_spacing):
     row_layout.setContentsMargins(0, 0, 0, 0)
     row_layout.setSpacing(8)
     row_layout.addWidget(label)
-    row_layout.addWidget(slider, 1)
     row_layout.addWidget(number_input)
+    row_layout.addWidget(slider, 1)
 
     row_widget = QtWidgets.QWidget()
     row_widget.setLayout(row_layout)
