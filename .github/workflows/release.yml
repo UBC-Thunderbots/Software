@@ -114,15 +114,17 @@ jobs:
   upload_assets:
     needs: prepare_release
     if: needs.prepare_release.outputs.should_release == 'true'
-    runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: false
       matrix:
-        os: [
-          ubuntu-24.04,
-          ubuntu-24.04-arm,
-          macos-latest
-        ]
+        platform: [ubuntu-x86, ubuntu-arm64, mac-arm64]
+        include:
+          - platform: ubuntu-x86
+            runner: ubuntu-24.04
+          - platform: ubuntu-arm64
+            runner: ubuntu-24.04-arm
+          - platform: mac-arm64
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: write
     steps:
@@ -143,21 +145,13 @@ jobs:
           bazel build --show_timestamps --copt=-O3 --verbose_failures \
           -- //software:unix_full_system_tar_gen
           
-          ARTIFACT_NAME="unix_full_system_${TAG}_${{ matrix.os }}.tar.gz"
+          ARTIFACT_NAME="unix_full_system_${TAG}_${{ matrix.platform }}.tar.gz"
           mv bazel-bin/software/unix_full_system_tar_gen.tar.gz "${{ runner.temp }}/$ARTIFACT_NAME" 
           gh release upload "$TAG" "${{ runner.temp }}/$ARTIFACT_NAME"
 
   publish_release:
     needs: [prepare_release, upload_assets]
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [
-          ubuntu-24.04,
-          ubuntu-24.04-arm,
-          macos-latest
-        ]
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
