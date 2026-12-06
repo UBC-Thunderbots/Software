@@ -12,17 +12,15 @@ from pyqtgraph.Qt import QtGui
 def _user_data_dir() -> str:
     """Return a writable per-user directory for Thunderscope state.
 
-    The packaged app cannot write to ``/opt/tbots``. ``TBOTS_DATA_DIR`` allows
-    callers (including the bundle launcher) to relocate all persistent state.
+    For macOS, the default path should be ~/Library/Application Support/Thunderscope/
+    For Linux, the default path should be ~/.local/share/thunderscope/
     """
-    override = os.environ.get("TBOTS_DATA_DIR")
-    if override:
-        return override
     if platform.system() == "Darwin":
         return str(Path.home() / "Library" / "Application Support" / "Thunderscope")
-    data_home = os.environ.get("XDG_DATA_HOME")
-    base = Path(data_home) if data_home else Path.home() / ".local" / "share"
-    return str(base / "thunderscope")
+    else:
+        data_home = os.environ.get("XDG_DATA_HOME")
+        base = Path(data_home) if data_home else Path.home() / ".local" / "share"
+        return str(base / "thunderscope")
 
 
 class ProtoUnixIOTypes(Enum):
