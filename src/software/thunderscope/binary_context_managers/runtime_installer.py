@@ -27,7 +27,9 @@ class RuntimeInstaller:
 
         # Currently the only targets that are supported for each os
         linux_target = (
-            "ubuntu-arm64" if platform.machine() in ("aarch64", "arm64") else "ubuntu-x86"
+            "ubuntu-arm64"
+            if platform.machine() in ("aarch64", "arm64")
+            else "ubuntu-x86"
         )
         os_to_target = {"Darwin": "mac-arm64", "Linux": linux_target}
 
