@@ -56,10 +56,10 @@ void StSpinMotorController::setup()
 
     waitUntilAlignedAndRunning();
 
-    for (const MotorIndex motor: driveMotors())
+    for (const MotorIndex motor : driveMotors())
     {
-        sendAndReceiveMessage(motor, 
-            SetResponseTypeMessage{StSpinResponseType::SPEED_AND_FAULTS});
+        sendAndReceiveMessage(
+            motor, SetResponseTypeMessage{StSpinResponseType::SPEED_AND_FAULTS});
     }
 }
 
@@ -479,7 +479,8 @@ void StSpinMotorController::processRx(const MotorIndex motor,
         }
         case StSpinResponseType::MOTOR_STATE:
         {
-            motor_status_[motor].state = static_cast<StSpinMotorState>(rx[opcode_index + 1]);
+            motor_status_[motor].state =
+                static_cast<StSpinMotorState>(rx[opcode_index + 1]);
 
             motor_status_[motor].aligned = rx[opcode_index + 2] != 0;
 
@@ -511,37 +512,37 @@ void StSpinMotorController::sendMotorStatusToPlotJuggler(const MotorIndex motor)
 
 void StSpinMotorController::waitUntilAlignedAndRunning()
 {
-    for (const MotorIndex motor: driveMotors())
+    for (const MotorIndex motor : driveMotors())
     {
-        sendAndReceiveMessage(motor, 
-        SetResponseTypeMessage{StSpinResponseType::MOTOR_STATE});              
+        sendAndReceiveMessage(motor,
+                              SetResponseTypeMessage{StSpinResponseType::MOTOR_STATE});
 
-        sendAndReceiveMessage(motor, 
-        SetTargetSpeedMessage{
-            .motor_enabled = true,
-            .motor_target_speed_rpm = 0});
+        sendAndReceiveMessage(motor, SetTargetSpeedMessage{.motor_enabled          = true,
+                                                           .motor_target_speed_rpm = 0});
     }
 
-    for (const MotorIndex motor: driveMotors())
+    for (const MotorIndex motor : driveMotors())
     {
-        const auto deadline = std::chrono::steady_clock::now() + WAIT_ALIGNED_RUNNING_TIMEOUT;
+        const auto deadline =
+            std::chrono::steady_clock::now() + WAIT_ALIGNED_RUNNING_TIMEOUT;
         bool ready = false;
 
         const MotorStatus& status = motor_status_.at(motor);
 
-        while (std::chrono::steady_clock::now() < deadline) 
+        while (std::chrono::steady_clock::now() < deadline)
         {
             sendAndReceiveMessage(motor, NoOpMessage{});
 
-            if (status.state == StSpinMotorState::FAULT_NOW || 
-                status.state == StSpinMotorState::FAULT_OVER) 
-                {
-                    LOG(WARNING) << "Motor " << motor << " fault on alignment check (state: " << static_cast<int>(status.state) << ")";
+            if (status.state == StSpinMotorState::FAULT_NOW ||
+                status.state == StSpinMotorState::FAULT_OVER)
+            {
+                LOG(WARNING) << "Motor " << motor << " fault on alignment check (state: "
+                             << static_cast<int>(status.state) << ")";
 
-                    break;
-                }
+                break;
+            }
 
-            if (status.aligned && status.state == StSpinMotorState::RUN) 
+            if (status.aligned && status.state == StSpinMotorState::RUN)
             {
                 LOG(INFO) << "motor " << motor << " is aligned and running";
                 ready = true;
@@ -551,13 +552,12 @@ void StSpinMotorController::waitUntilAlignedAndRunning()
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
 
-        if (!ready) 
+        if (!ready)
         {
-            LOG(WARNING)
-            << "Motor " << motor << " not aligned and in RUN state "
-            << "within " << WAIT_ALIGNED_RUNNING_TIMEOUT.count() << "ms "
-            << "(aligned: " << status.aligned << ", state: " 
-            << static_cast<int>(status.state) << ")";
+            LOG(WARNING) << "Motor " << motor << " not aligned and in RUN state "
+                         << "within " << WAIT_ALIGNED_RUNNING_TIMEOUT.count() << "ms "
+                         << "(aligned: " << status.aligned
+                         << ", state: " << static_cast<int>(status.state) << ")";
 
             motor_status_.at(motor).enabled = false;
         }

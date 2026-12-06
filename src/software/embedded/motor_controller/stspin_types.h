@@ -45,12 +45,12 @@ enum class StSpinFaultCode
 
 enum class StSpinMotorState
 {
-    // mirrors MCI_State_t enum in mc_interface.h in MD f/w    
+    // mirrors MCI_State_t enum in mc_interface.h in MD f/w
     ICLWAIT         = 12,
     IDLE            = 0,
     ALIGNMENT       = 2,
     CHARGE_BOOT_CAP = 16,
-    OFFSET_CALIB    = 17,  
+    OFFSET_CALIB    = 17,
     START           = 4,
     SWITCH_OVER     = 19,
     RUN             = 6,
