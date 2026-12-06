@@ -1,9 +1,26 @@
+import os
+import platform
 import textwrap
 from enum import Enum, IntEnum, StrEnum
+from pathlib import Path
 
 import proto.import_all_protos as protos
 from OpenGL import GL
 from pyqtgraph.Qt import QtGui
+
+
+def _user_data_dir() -> str:
+    """Return a writable per-user directory for Thunderscope state.
+
+    For macOS, the default path should be ~/Library/Application Support/Thunderscope/
+    For Linux, the default path should be ~/.local/share/thunderscope/
+    """
+    if platform.system() == "Darwin":
+        return str(Path.home() / "Library" / "Application Support" / "Thunderscope")
+    else:
+        data_home = os.environ.get("XDG_DATA_HOME")
+        base = Path(data_home) if data_home else Path.home() / ".local" / "share"
+        return str(base / "thunderscope")
 
 
 class ProtoUnixIOTypes(Enum):
@@ -118,7 +135,7 @@ ERROR_CODE_MESSAGES = {
     protos.ErrorCode.DRIBBLER_MOTOR_HOT: "Dribbler Motor Hot",
 }
 
-SAVED_LAYOUT_PATH = "/opt/tbots/saved_tscope_layout"
+SAVED_LAYOUT_PATH = f"{_user_data_dir()}/saved_tscope_layout"
 LAYOUT_FILE_EXTENSION = "tscopelayout"
 LAST_OPENED_LAYOUT_PATH = (
     f"{SAVED_LAYOUT_PATH}/last_opened_tscope_layout.{LAYOUT_FILE_EXTENSION}"
@@ -350,7 +367,7 @@ class DiagnosticsConstants:
 
 
 class ProtoConfigurationConstant:
-    DEFAULT_SAVE_DIRECTORY = "/opt/tbots/thunderbots_configuration_proto"
+    DEFAULT_SAVE_DIRECTORY = f"{_user_data_dir()}/thunderbots_configuration_proto"
     DEFAULT_SAVE_PATH = DEFAULT_SAVE_DIRECTORY + "/default_configuration.proto"
 
 
@@ -394,7 +411,7 @@ class RuntimeManagerConstants:
     RUNTIME_CONFIG_YELLOW_KEY = "yellow_runtime_name"
     DEFAULT_BINARY_PATH = "software/unix_full_system"
     DEFAULT_BINARY_NAME = "Current Fullsystem"
-    EXTERNAL_RUNTIMES_PATH = "/opt/tbots/external_runtimes"
+    EXTERNAL_RUNTIMES_PATH = f"{_user_data_dir()}/external_runtimes"
     RUNTIME_CONFIG_PATH = f"{EXTERNAL_RUNTIMES_PATH}/runtime_config.toml"
 
     RUNTIME_EVENTS_DIRECTORY_PATH = "/tmp/tbots/stats"
