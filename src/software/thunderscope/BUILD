@@ -4,6 +4,30 @@ load("@thunderscope_deps//:requirements.bzl", "requirement")
 
 package(default_visibility = ["//visibility:public"])
 
+py_library(
+    name = "set_up_robot",
+    srcs = ["set_up_robot.py"],
+    deps = [
+        requirement("paramiko"),
+        requirement("python-dotenv"),
+        requirement("tomlkit"),
+    ],
+)
+
+py_binary(
+    name = "diagnostics_launcher",
+    srcs = ["diagnostics_launcher.py"],
+    data = ["thunderscope-logo.png"],
+    deps = [
+        ":qt_dependency_bootstrap",
+        ":set_up_robot",
+        requirement("netifaces"),
+        requirement("PyQt6-Qt6"),
+        requirement("pyqt6"),
+        requirement("pyqtdarktheme-fork"),
+    ],
+)
+
 compile_pip_requirements(
     name = "requirements",
     src = "requirements.in",
