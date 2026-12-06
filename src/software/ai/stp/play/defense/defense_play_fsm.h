@@ -130,6 +130,10 @@ struct DefensePlayFSM : public DefensePlayFSMBase
     // previous update to count as the same assignment for hysteresis
     static constexpr double ASSIGNMENT_MATCH_RADIUS_METERS = 0.5;
 
+    // setAlignment spaces out at most this many crease defenders on one target
+    // (CENTRE, then LEFT and RIGHT). More than that would stand on top of each other.
+    static constexpr std::ptrdiff_t MAX_CREASE_DEFENDERS_PER_TARGET = 3;
+
     // The primary threat on the previous update, used for hysteresis
     std::optional<RobotId> previous_primary_threat_id;
 

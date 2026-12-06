@@ -132,10 +132,42 @@ void DefensePlayFSM::updateCreaseAndPassDefenders(
             ++used;
         }
     }
-    // Surplus robots can only repeat a genuine pass-blocking target.
+    // Surplus robots must not all stack on one target, since defenders sent to the
+    // same pass-blocking point end up on top of each other. Spread them across the
+    // distinct pass targets first. When there is only one, add crease defenders on
+    // the primary crease target instead, which spread out LEFT, CENTRE and RIGHT.
+    std::vector<DefenderAssignment> distinct_pass_targets;
+    for (const auto& assignment : assignments)
+    {
+        if (assignment.type == PASS_DEFENDER)
+        {
+            distinct_pass_targets.push_back(assignment);
+        }
+    }
+    const auto primary_crease =
+        std::find_if(assignments.begin(), assignments.end(), [](const auto& assignment)
+                     { return assignment.type == CREASE_DEFENDER; });
+    size_t next_pass_target = 0;
     while (used < event.common.num_tactics && best_pass != assignments.end())
     {
-        pass_defender_assignments.push_back(*best_pass);
+        const auto on_primary_crease = std::count_if(
+            crease_defender_assignments.begin(), crease_defender_assignments.end(),
+            [&](const auto& assignment)
+            {
+                return primary_crease != assignments.end() &&
+                       assignment.target == primary_crease->target;
+            });
+        if (distinct_pass_targets.size() < 2 && primary_crease != assignments.end() &&
+            on_primary_crease < MAX_CREASE_DEFENDERS_PER_TARGET)
+        {
+            crease_defender_assignments.push_back(*primary_crease);
+        }
+        else
+        {
+            pass_defender_assignments.push_back(
+                distinct_pass_targets[next_pass_target % distinct_pass_targets.size()]);
+            ++next_pass_target;
+        }
         ++used;
     }
 
