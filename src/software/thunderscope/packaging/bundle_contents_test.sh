@@ -7,7 +7,7 @@ entries="$TEST_TMPDIR/entries"
 tar -tzf "$archive" > "$entries"
 
 case "$(basename "$archive")" in
-    *macos*)
+    *mac*)
         launcher="Thunderscope.app/Contents/MacOS/Thunderscope"
         runfiles="Thunderscope.app/Contents/Resources/Thunderscope.runfiles"
         ;;
@@ -35,7 +35,7 @@ do
 done
 
 case "$(basename "$archive")" in
-    *macos*)
+    *mac*)
         extra_paths="Thunderscope.app/Contents/Resources/Thunderscope.icns"
         ;;
     *)

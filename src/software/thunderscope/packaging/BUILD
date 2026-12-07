@@ -34,7 +34,7 @@ thunderscope_bundle_files(
 pkg_tar(
     name = "thunderscope_macos_arm64",
     srcs = [":bundle_files"],
-    out = "thunderscope_macos_arm64.app.tar.gz",
+    out = "thunderscope-mac-arm64.app.tar.gz",
     extension = "tar.gz",
     target_compatible_with = SUPPORTED_PLATFORMS["macos_arm64"],
 )
@@ -42,7 +42,7 @@ pkg_tar(
 pkg_tar(
     name = "thunderscope_linux_amd64",
     srcs = [":bundle_files"],
-    out = "thunderscope_linux_amd64.tar.gz",
+    out = "thunderscope-ubuntu-x86.tar.gz",
     extension = "tar.gz",
     target_compatible_with = SUPPORTED_PLATFORMS["linux_amd64"],
 )
@@ -50,7 +50,7 @@ pkg_tar(
 pkg_tar(
     name = "thunderscope_linux_arm64",
     srcs = [":bundle_files"],
-    out = "thunderscope_linux_arm64.tar.gz",
+    out = "thunderscope-ubuntu-arm64.tar.gz",
     extension = "tar.gz",
     target_compatible_with = SUPPORTED_PLATFORMS["linux_arm64"],
 )
