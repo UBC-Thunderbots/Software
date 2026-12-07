@@ -7,6 +7,7 @@ from typing import Callable
 
 import pyqtgraph
 from pyqtgraph.Qt import QtCore, QtGui, QtWidgets
+
 from software.thunderscope.constants import (
     LAST_OPENED_LAYOUT_PATH,
     LAYOUT_FILE_EXTENSION,
@@ -72,6 +73,8 @@ class Thunderscope:
             self.tab_dock_map[tab.name] = tab.dock_area
             self.tabs.addTab(tab.dock_area, tab.name)
             self.register_refresh_function(tab.refresh)
+
+        self.tabs.setTabBarAutoHide(True)
 
         # Load the layout file if it exists
         path = layout_path if layout_path else LAST_OPENED_LAYOUT_PATH
