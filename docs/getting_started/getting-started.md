@@ -96,14 +96,11 @@ You can use Ubuntu 24.04 LTS inside Windows through Windows Subsystem for Linux,
 
 *See our [workflow](#workflow) for how to use git to make branches, submit Pull Requests, and track issues*
 
-### Installing Software Dependencies
+### Installing Bazel
 
-We have a setup script to help you easily install the necessary dependencies in order to build and run our code.
+Our codebase uses [Bazel](https://bazel.build/) as our build system, and it handles fetching all external dependencies, libraries, build toolchains, formatters, linters, etc.
 
-* Inside a terminal, navigate to the scripts folder. e.g. `cd path/to/the/repository/Software/scripts`
-* Run `sudo ./environment_setup.sh`
-  * You will be prompted for your admin password
-  * This script will install everything necessary in order to build and run our software 
+The only system dependency you need to build our codebase is [Bazelisk](https://github.com/bazelbuild/bazelisk/), which is a launcher for Bazel that handles installation of a specific Bazel version.
 
 ### Installing an IDE
 
