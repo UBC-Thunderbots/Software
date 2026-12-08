@@ -3,3 +3,28 @@ target-version = "py312"
 
 [tool.ruff.lint]
 extend-select = ["I", "F403", "F405"]
+
+[tool.pyright]
+include = ["src", "scripts"]
+exclude = [
+    "**/bazel-*",
+    "**/external/**",
+    "**/.python-lsp/**",
+    "src/software/power/auto_reset.py", # Platformio target
+]
+venvPath = ".python-lsp"
+venv = "venv"
+extraPaths = ["src", "src/bazel-bin"]
+pythonVersion = "3.12"
+
+# Keep type-checking diagnostics quiet: generated protobuf modules, pybind
+# extension modules, and Qt stubs produce many false positives. LSP features
+# (completion, hover, go-to-definition, import resolution) still work.
+typeCheckingMode = "off"
+
+# Override the base mode so unresolved imports are still reported as errors.
+# This catches stale/missing Bazel outputs or unfetched pip dependencies.
+reportMissingImports = "error"
+
+# Suppress "Variable not allowed in type expression" warnings from Typer.
+reportInvalidTypeForm = "none"
