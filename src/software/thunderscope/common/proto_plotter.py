@@ -51,7 +51,7 @@ class ProtoPlotter(QtWidgets.QWidget):
         min_y: float,
         max_y: float,
         window_secs: float,
-        configuration: dict[Type[Message], Callable[dict[str, float], Message]],
+        configuration: dict[Type[Message], Callable[[dict[str, float]], Message]],
         plot_rate_hz: float = 60,
         buffer_size: int = 1000,
     ):
