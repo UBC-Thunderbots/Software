@@ -226,7 +226,7 @@ class ProtoPlayer:
                 f"Failed to build bookmark index for {self.log_folder_path} : No bookmark data found."
             )
 
-    def preprocess_replay_file(self, handlers: List[Callable[[...], None]]) -> None:
+    def preprocess_replay_file(self, handlers: List[Callable[..., None]]) -> None:
         """Start preprocessing replay files and build index according to the provided handlers
 
         :param handlers: handler functions that will be applied to each line of the replay log.
