@@ -312,9 +312,10 @@ Callgrind requires generating the profile by tracking every single instruction e
 Tracy is a lightweight, real-time profiler designed for understanding the performance of a system. It offers insights into CPU usage and memory allocations by adding Tracy's markup API.
 
 To run Tracy:
-1. If you haven't installed Tracy: `./scripts/install_tracy.sh`. Tracy is __very_particular__ about its dependencies!
 
-2. Run the Tracy profiler: `./tbots.py run tracy`
+1. If you haven't installed Tracy, download the [v0.15 release](https://github.com/wolfpld/tracy/releases/tag/v0.15.0).
+
+2. Run the Tracy profiler.
 
 3. Build and run a binary using the `--tracy` flag. Requires Tracy markup symbols to be added to the code:
 
