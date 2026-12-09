@@ -41,6 +41,8 @@ On Linux, extract the archive anywhere, optionally register a desktop entry, and
 
 ```bash
 tar -xzf bazel-bin/software/thunderscope/packaging/thunderscope-ubuntu-x86.tar.gz
+# or if you are on arm64:
+# tar -xzf bazel-bin/software/thunderscope/packaging/thunderscope-ubuntu-arm64.tar.gz
 cd thunderscope
 ./install-linux.sh
 ./launcher
