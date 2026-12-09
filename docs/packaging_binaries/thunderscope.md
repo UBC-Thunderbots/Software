@@ -21,7 +21,7 @@ The archive is written to `bazel-bin/software/thunderscope/packaging/`:
 
 | Host platform | Archive | Expands to |
 | --- | --- | --- |
-| macOS arm64 | `thunderscope-mac-arm64.app.tar.gz` | `Thunderscope.app/` |
+| macOS arm64 | `thunderscope-mac-arm64.tar.gz` | `Thunderscope.app/` |
 | Linux x86_64 | `thunderscope-ubuntu-x86.tar.gz` | `thunderscope/` |
 | Linux arm64 | `thunderscope-ubuntu-arm64.tar.gz` | `thunderscope/` |
 
@@ -30,7 +30,7 @@ Only one of the three `pkg_tar` targets is compatible with a given host, so the 
 To install on macOS:
 
 ```bash
-tar -xzf bazel-bin/software/thunderscope/packaging/thunderscope_macos_arm64.app.tar.gz
+tar -xzf bazel-bin/software/thunderscope/packaging/thunderscope-mac-arm64.tar.gz
 mv Thunderscope.app /Applications/
 # The .app is not code-signed or notarized; need to remove quarantine attribute
 xattr -rd com.apple.quarantine Thunderscope.app
@@ -40,7 +40,7 @@ open /Applications/Thunderscope.app
 On Linux, extract the archive anywhere, optionally register a desktop entry, and run `thunderscope/launcher`:
 
 ```bash
-tar -xzf bazel-bin/software/thunderscope/packaging/thunderscope_linux_amd64.tar.gz
+tar -xzf bazel-bin/software/thunderscope/packaging/thunderscope-ubuntu-x86.tar.gz
 cd thunderscope
 ./install-linux.sh
 ./launcher
