@@ -139,15 +139,8 @@ VS Code is a more lightweight "IDE", with support for code navigation, code comp
 ### Editing with Vim or NeoVim
 
 When editing with Vim or NeoVim, it's helpful to use plugins, such as [COC](https://github.com/neoclide/coc.nvim) or [LSP](https://github.com/neovim/nvim-lspconfig) to find references, go-to-definition, autocompletion, and more.
-These tools require a `compile_commands.json` file in the `src` folder. Generate it from the Bazel workspace:
-
-```bash
-cd src
-bazel run //:refresh_compile_commands
-```
-
-If clangd reports missing generated headers (for example `*.pb.h`), build the code once with `bazel build //...` so Bazel materializes them.
-
+These tools require a `compile_commands.json` file in the `src` folder. Generate it by running `bazel build //... && bazel run //:refresh_compile_commands`.
+Note that if you do not build all targets before generating compile commands, clangd will report missing generated headers (for example `*.pb.h`).
 
 ## Building and Running the Code
 
