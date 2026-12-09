@@ -34,7 +34,7 @@ thunderscope_bundle_files(
 pkg_tar(
     name = "thunderscope_macos_arm64",
     srcs = [":bundle_files"],
-    out = "thunderscope-mac-arm64.app.tar.gz",
+    out = "thunderscope-mac-arm64.tar.gz",
     extension = "tar.gz",
     target_compatible_with = SUPPORTED_PLATFORMS["macos_arm64"],
 )
