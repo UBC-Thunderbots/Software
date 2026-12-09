@@ -1,5 +1,0 @@
-CompileFlags:
-  Remove:
-    - -fno-cxx-modules
-    - -fmodule-map-file-home-is-cwd
-    - -Werror=*
