@@ -1,12 +1,10 @@
 #include <boost/program_options.hpp>
-#include <fstream>
 #include <queue>
 
 #include "extlibs/er_force_sim/src/protobuf/world.pb.h"
 #include "proto/message_translation/tbots_protobuf.h"
 #include "proto/sensor_msg.pb.h"
 #include "proto/tbots_software_msgs.pb.h"
-#include "proto/vision.pb.h"
 #include "proto/world.pb.h"
 #include "software/constants.h"
 #include "software/logger/logger.h"
