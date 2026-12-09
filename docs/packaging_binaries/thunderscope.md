@@ -33,7 +33,7 @@ To install on macOS:
 tar -xzf bazel-bin/software/thunderscope/packaging/thunderscope_macos_arm64.app.tar.gz
 mv Thunderscope.app /Applications/
 # The .app is not code-signed or notarized; need to remove quarantine attribute
-xattr -d com.apple.quarantine Thunderscope.app
+xattr -rd com.apple.quarantine Thunderscope.app
 open /Applications/Thunderscope.app
 ```
 
