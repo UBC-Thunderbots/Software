@@ -9,8 +9,8 @@ TEST(CalcBestShotTest, calc_best_shot_on_enemy_goal_with_no_obstacles)
 {
     std::shared_ptr<World> world = ::TestUtil::createBlankTestingWorld();
     Team team                    = Team(Duration::fromSeconds(1));
-    Robot shooting_robot         = Robot(0, Point(0, 0), Vector(0, 0), Angle::zero(),
-                                         AngularVelocity::zero(), Timestamp::fromSeconds(0));
+    Robot shooting_robot = Robot(0, Point(0, 0), Vector(0, 0), Angle::zero(),
+                                 AngularVelocity::zero(), Timestamp::fromSeconds(0));
     team.updateRobots({shooting_robot});
     world->updateFriendlyTeamState(team);
 
@@ -30,8 +30,8 @@ TEST(CalcBestShotTest, calc_best_shot_on_friendly_goal_with_no_obstacles)
 {
     std::shared_ptr<World> world = ::TestUtil::createBlankTestingWorld();
     Team team                    = Team(Duration::fromSeconds(1));
-    Robot shooting_robot         = Robot(0, Point(0, 0), Vector(0, 0), Angle::zero(),
-                                         AngularVelocity::zero(), Timestamp::fromSeconds(0));
+    Robot shooting_robot = Robot(0, Point(0, 0), Vector(0, 0), Angle::zero(),
+                                 AngularVelocity::zero(), Timestamp::fromSeconds(0));
     team.updateRobots({shooting_robot});
     world->updateFriendlyTeamState(team);
 

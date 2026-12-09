@@ -28,15 +28,7 @@ on:
 
 jobs:
   prepare_release:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [
-          ubuntu-24.04,
-          ubuntu-24.04-arm,
-          macos-latest
-        ]
+    runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.bump_logic.outputs.tag }}
       should_release: ${{ steps.check.outputs.count > 0 }}
@@ -122,15 +114,17 @@ jobs:
   upload_assets:
     needs: prepare_release
     if: needs.prepare_release.outputs.should_release == 'true'
-    runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: false
       matrix:
-        os: [
-          ubuntu-24.04,
-          ubuntu-24.04-arm,
-          macos-latest
-        ]
+        platform: [ubuntu-x86, ubuntu-arm64, mac-arm64]
+        include:
+          - platform: ubuntu-x86
+            runner: ubuntu-24.04
+          - platform: ubuntu-arm64
+            runner: ubuntu-24.04-arm
+          - platform: mac-arm64
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: write
     steps:
@@ -157,15 +151,7 @@ jobs:
 
   publish_release:
     needs: [prepare_release, upload_assets]
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [
-          ubuntu-24.04,
-          ubuntu-24.04-arm,
-          macos-latest
-        ]
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:

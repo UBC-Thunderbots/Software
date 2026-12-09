@@ -17,10 +17,8 @@ NetworkService::NetworkService(const NetworkConfig& config)
         fullsystem_to_robot_ip_listener =
             std::make_unique<ThreadedProtoUdpListener<TbotsProto::IpNotification>>(
                 config.multicast_ip, config.full_system_to_robot_ip_notification_port,
-                config.interface,
-                [&](const TbotsProto::IpNotification& ip_notification)
-                { onFullSystemIpNotification(ip_notification); },
-                true);
+                config.interface, [&](const TbotsProto::IpNotification& ip_notification)
+                { onFullSystemIpNotification(ip_notification); }, true);
 
         robot_to_fullsystem_ip_sender =
             std::make_unique<ThreadedProtoUdpSender<TbotsProto::IpNotification>>(

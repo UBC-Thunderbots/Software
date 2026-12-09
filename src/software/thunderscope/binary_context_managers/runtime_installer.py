@@ -26,7 +26,13 @@ class RuntimeInstaller:
         version_names = []
 
         # Currently the only targets that are supported for each os
-        os_to_target = {"Darwin": "mac-arm64", "Linux": "ubuntu-x86"}
+        linux_target = (
+            "ubuntu-arm64"
+            if platform.machine() in ("aarch64", "arm64")
+            else "ubuntu-x86"
+        )
+        os_to_target = {"Darwin": "mac-arm64", "Linux": linux_target}
+
         target = os_to_target[platform.system()]
 
         for release in releases:
