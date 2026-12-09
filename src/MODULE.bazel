@@ -235,7 +235,7 @@ archive_override(
 http_archive(
     name = "bullet",
     build_file = "@//extlibs:bullet.bzl",
-    # The tarball's top-level `version` file (CMake's project version) shadows
+    # The tarball's top-level `VERSION` file (CMake's project version) shadows
     # libc++'s <version> header because Bazel puts external repo roots on the
     # include path. It isn't used by the Bazel build, so we delete it for clangd lsp to work.
     patch_cmds = ["rm -f version"],
