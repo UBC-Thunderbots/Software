@@ -146,8 +146,6 @@ cd src
 bazel run //:refresh_compile_commands
 ```
 
-The first run also creates the `src/external` symlink that the database needs. Re-run it whenever you change `BUILD` files or the C++ toolchain. The `src/.clangd` config that goes with it is checked in.
-
 If clangd reports missing generated headers (for example `*.pb.h`), build the code once with `bazel build //...` so Bazel materializes them.
 
 
