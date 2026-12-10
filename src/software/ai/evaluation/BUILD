@@ -212,6 +212,8 @@ cc_test(
     deps = [
         ":intercept",
         "//shared/test_util:tbots_gtest_main",
+        "//software/geom/algorithms",
+        "//software/optimization:gradient_descent",
         "//software/test_util",
     ],
 )
