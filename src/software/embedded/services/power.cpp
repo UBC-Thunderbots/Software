@@ -14,13 +14,14 @@ PowerService::PowerService(const double kick_coefficient, const int kick_constan
       power_pulse_command_(
           createNanoPbPowerPulseControl(TbotsProto::PowerControl(), 0.0, 0, 0)),
       dribbler_command_(createNanoPbDribblerControl(0)),
-      dmesg_file_(KERNEL_RING_BUFFER_LOG_PATH),
       cpu_temp_file_(CPU_TEMP_FILE_PATH)
 {
     if (!boost::filesystem::exists(DEVICE_SERIAL_PORT))
     {
         throw std::runtime_error("No serial port exists");
     }
+    
+    openUndervoltageAlarm();
 
     this->uart_ = std::make_unique<BoostUartCommunication>(BAUD_RATE, DEVICE_SERIAL_PORT);
     this->read_thread_ = std::thread([&] { continuousRead(); });
@@ -193,33 +194,56 @@ void PowerService::updateDribblerStatus(
     dribbler_status.set_enabled(true);
 }
 
+void PowerService::openUndervoltageAlarm()
+{
+    std::error_code ec;
+
+    for (const auto& entry : fs::directory_iterator(HWMON_ROOT_PATH, ec))
+    {
+        std::ifstream name_file(entry.path() / "name");
+        std::string name;
+        if (!std::getline(name_file, name) || name != HWMON_UNDERVOLTAGE_DRIVER_NAME)
+        {
+            continue;
+        }
+
+        // Unbuffered so every read hits sysfs instead of a cached copy
+        undervoltage_alarm_file_.rdbuf()->pubsetbuf(nullptr, 0);
+        undervoltage_alarm_file_.open(entry.path() / HWMON_UNDERVOLTAGE_ALARM_FILE);
+        if (undervoltage_alarm_file_.is_open())
+        {
+            return;
+        }
+        LOG(WARNING) << "Could not open undervoltage alarm file under "
+                     << entry.path().string();
+    }
+
+    LOG(WARNING) << "Raspberry Pi undervoltage hwmon alarm not found. "
+                 << "Power supply stability will not be monitored";
+}
+
 bool PowerService::isPowerSupplyStable()
 {
-    if (!dmesg_file_.is_open())
+    if (!undervoltage_alarm_file_.is_open())
     {
-        LOG(WARNING) << "Cannot read " << KERNEL_RING_BUFFER_LOG_PATH
-                     << ". Do you have permission?";
-
-        // Chances are that power is stable, we just can't read dmesg logs due to
-        // incorrect permissions.
+        // Can't monitor; assume stable (warning was logged once at startup)
         return true;
     }
 
-    std::string line;
-    while (std::getline(dmesg_file_, line))
+    // Clear EOF/fail bits from the previous read, then rewind so sysfs
+    // regenerates the value
+    undervoltage_alarm_file_.clear();
+    undervoltage_alarm_file_.seekg(0);
+
+    char alarm = '0';
+    if (!undervoltage_alarm_file_.get(alarm))
     {
-        constexpr std::string_view OC_ALARM = "soctherm: OC ALARM 0x00000001";
-        if (line.find(OC_ALARM) != std::string::npos)
-        {
-            return false;
-        }
+        undervoltage_alarm_file_.clear();
+        return true;
     }
 
-    // getline() reached EOF; clear the EOF state so we can
-    // read data appended to the file on the next call.
-    dmesg_file_.clear();
-
-    return true;
+    // '1' means the input voltage is below the undervoltage threshold
+    return alarm == '0';
 }
 
 double PowerService::getCpuTemperature()
