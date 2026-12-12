@@ -13,7 +13,6 @@ compile_pip_requirements(
 
 platform_transition_filegroup(
     name = "robot_binaries",
-    target_platform = "//platforms:robot",
     srcs = [
         "//software/embedded:hash_thunderloop_binary",
         "//software/embedded:setup_openocd_deps",
@@ -25,6 +24,7 @@ platform_transition_filegroup(
         "//software/embedded/robot_diagnostics_cli:robot_diagnostics_cli_tar",
         "//software/power:powerloop_tar",
     ],
+    target_platform = "//platforms:robot",
 )
 
 py_binary(
