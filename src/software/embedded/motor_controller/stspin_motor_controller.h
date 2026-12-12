@@ -71,7 +71,7 @@ class StSpinMotorController : public MotorController
     static constexpr int TORQUE_PID_PROPORTIONAL_GAIN = 336;
     static constexpr int TORQUE_PID_INTEGRAL_GAIN     = 170;
 
-    static constexpr std::chrono::milliseconds WAIT_ALIGNED_RUNNING_TIMEOUT{10000};
+    static constexpr std::chrono::milliseconds WAIT_ALIGNED_RUNNING_TIMEOUT{5000};
 
     robot_constants::RobotConstants robot_constants_;
 
@@ -154,10 +154,8 @@ class StSpinMotorController : public MotorController
     void sendMotorStatusToPlotJuggler(MotorIndex motor);
 
     /**
-     * Sends NoOpMessages to receive MOTOR_STATE and polls to see:
-     * 1) motor alignment is complete
-     * 2) motor is in RUN state
-     *
+     * Polls the state of all motors until encoder alignment is complete
+     * and all motors have reached the RUN state.
      */
     void waitUntilAlignedAndRunning();
 
