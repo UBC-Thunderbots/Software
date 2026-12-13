@@ -45,6 +45,7 @@ py_console_script_binary(
     name = "ansible_lint",
     pkg = "@lint_deps//ansible_lint",
     script = "ansible-lint",
+    deps = ["@ansible_posix//:ansible_posix_collection"],
 )
 
 py_console_script_binary(
