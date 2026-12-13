@@ -63,7 +63,8 @@
 
         - name: Download precompiled Python 3.12
           ansible.builtin.get_url:
-            url: https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.12.16+20261211-aarch64-unknown-linux-gnu-install_only.tar.gz
+            url:
+              https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.12.16+20261211-aarch64-unknown-linux-gnu-install_only.tar.gz
             dest: /tmp/tbots_download_cache/cpython-3.12.16-aarch64-unknown-linux-gnu-install_only.tar.gz
             checksum: sha256:8a128b065cf47c8bc1a1d2174b590e5a0243f0d9fb70387b006d78129f4934a1
 
