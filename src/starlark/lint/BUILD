@@ -17,6 +17,31 @@ py_console_script_binary(
 )
 
 py_console_script_binary(
+    name = "ansible-config",
+    pkg = "@lint_deps//ansible_core",
+    script = "ansible-config",
+)
+
+py_binary(
+    name = "ansible-doc",
+    srcs = ["ansible_doc.py"],
+    main = "ansible_doc.py",
+    deps = ["@lint_deps//ansible_core"],
+)
+
+py_console_script_binary(
+    name = "ansible-galaxy",
+    pkg = "@lint_deps//ansible_core",
+    script = "ansible-galaxy",
+)
+
+py_console_script_binary(
+    name = "ansible-playbook",
+    pkg = "@lint_deps//ansible_core",
+    script = "ansible-playbook",
+)
+
+py_console_script_binary(
     name = "ansible_lint",
     pkg = "@lint_deps//ansible_lint",
     script = "ansible-lint",
