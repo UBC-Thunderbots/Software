@@ -1,7 +1,6 @@
 #pragma once
 
 #include <atomic>
-#include <fstream>
 #include <thread>
 
 #include "proto/power_frame_msg.pb.h"
@@ -106,9 +105,9 @@ class PowerService
      * Locates the Raspberry Pi undervoltage hwmon alarm file and opens it.
      */
     void openUndervoltageAlarm();
-    
+
     /**
-     * Returns whether the power supply is currently stable.
+     * Returns whether the power supply is currently stable (no undervoltage).
      *
      * @return true if the power supply is stable, false otherwise
      */
@@ -131,8 +130,8 @@ class PowerService
     std::atomic<TbotsProto_DribblerControl> dribbler_command_;
     std::unique_ptr<BoostUartCommunication> uart_;
 
-    std::ifstream undervoltage_alarm_file_;
-    std::ifstream cpu_temp_file_;
+    int undervoltage_alarm_fd_ = -1;
+    int cpu_temp_fd_           = -1;
 
     std::chrono::time_point<std::chrono::steady_clock> last_time_kicker_fired_;
     std::chrono::time_point<std::chrono::steady_clock> last_time_chipper_fired_;
