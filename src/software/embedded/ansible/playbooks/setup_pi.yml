@@ -23,11 +23,121 @@
       ansible.builtin.import_tasks:
         file: ../tasks/enable_password_less_sudo_for_rsync.yml
 
-    - name: Setup Robot Software dependencies
-      tags:
-        - dependencies
-      ansible.builtin.import_tasks:
-        file: ../tasks/setup_robot_software_deps.yml
+    - name: Install software packages
+      tags: dependencies
+      become: true
+      become_method: ansible.builtin.sudo
+      ansible.builtin.apt:
+        name:
+          - device-tree-compiler
+          - curl
+          - python3
+          - libgpiod-dev
+        update_cache: true
+
+    - name: Install platformio udev rules
+      tags: dependencies
+      become: true
+      become_method: ansible.builtin.sudo
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/system/99-platformio-udev.rules
+        dest: /etc/udev/rules.d/99-platformio-udev.rules
+        mode: "0644"
+
+    - name: Install Python 3.12
+      tags: dependencies
+      become: true
+      become_method: ansible.builtin.sudo
+      block:
+        - name: Create download cache directory
+          ansible.builtin.file:
+            path: /tmp/tbots_download_cache
+            state: directory
+            mode: "0755"
+
+        - name: Create Python install directory
+          ansible.builtin.file:
+            path: /opt/tbotspython
+            state: directory
+            mode: "0755"
+
+        - name: Download precompiled Python 3.12
+          ansible.builtin.get_url:
+            url: https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.12.16+20261211-aarch64-unknown-linux-gnu-install_only.tar.gz
+            dest: /tmp/tbots_download_cache/cpython-3.12.16-aarch64-unknown-linux-gnu-install_only.tar.gz
+            checksum: sha256:8a128b065cf47c8bc1a1d2174b590e5a0243f0d9fb70387b006d78129f4934a1
+
+        - name: Extract Python 3.12 into /opt/tbotspython
+          ansible.builtin.unarchive:
+            src: /tmp/tbots_download_cache/cpython-3.12.16-aarch64-unknown-linux-gnu-install_only.tar.gz
+            dest: /opt/tbotspython
+            remote_src: true
+            extra_opts:
+              - --strip-components=1
+            creates: /opt/tbotspython/bin/python3.12
+
+    - name: Install python-can
+      tags: dependencies
+      become: true
+      become_method: ansible.builtin.sudo
+      ansible.builtin.command: /opt/tbotspython/bin/python3 -m pip install python-can
+
+    - name: Install PlatformIO
+      tags: dependencies
+      become: true
+      become_method: ansible.builtin.sudo
+      block:
+        - name: Download PlatformIO installer
+          ansible.builtin.get_url:
+            url: https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py
+            dest: /tmp/tbots_download_cache/get-platformio.py
+
+        - name: Run PlatformIO installer
+          ansible.builtin.command:
+            cmd: /opt/tbotspython/bin/python3.12 /tmp/tbots_download_cache/get-platformio.py
+            creates: /root/.platformio/penv/bin/platformio
+
+    - name: Link PlatformIO into tbotspython
+      tags: dependencies
+      become: true
+      become_method: ansible.builtin.sudo
+      ansible.builtin.file:
+        src: /root/.platformio/penv/bin/platformio
+        dest: /opt/tbotspython/bin/platformio
+        state: link
+        force: true
+
+    - name: Enable serial communication for UART
+      tags: configure_pi
+      become: true
+      become_method: ansible.builtin.sudo
+      ansible.builtin.command: raspi-config nonint do_serial_hw 0
+
+    - name: Disable serial console
+      tags: configure_pi
+      become: true
+      become_method: ansible.builtin.sudo
+      ansible.builtin.command: raspi-config nonint do_serial_cons 1
+
+    - name: Disable WiFi power management
+      tags: configure_pi
+      block:
+        - name: Delete WiFi power management rule
+          become: true
+          become_method: ansible.builtin.sudo
+          ansible.builtin.file:
+            path: /etc/NetworkManager/conf.d/default-wifi-powersave-on.conf
+            state: absent
+
+        - name: Create WiFi power management rule
+          become: true
+          become_method: ansible.builtin.sudo
+          ansible.builtin.copy:
+            content: |
+              [connection]
+              wifi.powersave = 2
+            dest: /etc/NetworkManager/conf.d/default-wifi-powersave-off.conf
+            mode: "600"
 
     - name: Setup OpenOCD dependencies
       tags:
