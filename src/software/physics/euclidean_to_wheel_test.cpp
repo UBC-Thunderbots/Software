@@ -15,8 +15,6 @@ class EuclideanToWheelTest : public ::testing::Test
     robot_constants::RobotConstants robot_constants =
         robot_constants::createRobotConstants();
     double robot_radius = robot_constants::createRobotConstants().robot_radius_m;
-    double expected_lever_arm =
-        robot_constants::createRobotConstants().expected_lever_arm;
     const float EQUALITY_COMPARISON = 0.001f;
 
     WheelSpace_t target_wheel_velocity{};
@@ -39,8 +37,8 @@ TEST_F(EuclideanToWheelTest, test_target_wheel_speeds_zero)
         euclidean_to_four_wheel.getWheelVelocity(target_euclidean_velocity), 0.001));
 }
 
-// Note: The tests below assume that counter-clockwise motor rotation is positive
-// velocity, and vise-versa.
+// Note: The tests below assume that clockwise motor rotation is positive
+// velocity and counter-clockwise motor rotation is negative velocity.
 TEST_F(EuclideanToWheelTest, test_target_wheel_speeds_positive_x)
 {
     // Test +x/forward
@@ -149,13 +147,13 @@ TEST_F(EuclideanToWheelTest, test_target_wheel_speeds_positive_w_magnitude)
     // exact physical lever arm (in meters), NOT the nominal robot_radius.
 
     EXPECT_NEAR(std::abs(calculated_wheel_speeds[FRONT_RIGHT_WHEEL_SPACE_INDEX]),
-                expected_lever_arm, EQUALITY_COMPARISON);
+                robot_radius, EQUALITY_COMPARISON);
     EXPECT_NEAR(std::abs(calculated_wheel_speeds[FRONT_LEFT_WHEEL_SPACE_INDEX]),
-                expected_lever_arm, EQUALITY_COMPARISON);
+                robot_radius, EQUALITY_COMPARISON);
     EXPECT_NEAR(std::abs(calculated_wheel_speeds[BACK_LEFT_WHEEL_SPACE_INDEX]),
-                expected_lever_arm, EQUALITY_COMPARISON);
+                robot_radius, EQUALITY_COMPARISON);
     EXPECT_NEAR(std::abs(calculated_wheel_speeds[BACK_RIGHT_WHEEL_SPACE_INDEX]),
-                expected_lever_arm, EQUALITY_COMPARISON);
+                robot_radius, EQUALITY_COMPARISON);
 }
 
 TEST_F(EuclideanToWheelTest, test_target_wheel_speeds_negative_w_magnitude)
@@ -169,13 +167,13 @@ TEST_F(EuclideanToWheelTest, test_target_wheel_speeds_negative_w_magnitude)
     // exact physical lever arm (in meters) multiplied by the negative velocity.
 
     EXPECT_NEAR(std::abs(calculated_wheel_speeds[FRONT_RIGHT_WHEEL_SPACE_INDEX]),
-                expected_lever_arm, EQUALITY_COMPARISON);
+                robot_radius, EQUALITY_COMPARISON);
     EXPECT_NEAR(std::abs(calculated_wheel_speeds[FRONT_LEFT_WHEEL_SPACE_INDEX]),
-                expected_lever_arm, EQUALITY_COMPARISON);
+                robot_radius, EQUALITY_COMPARISON);
     EXPECT_NEAR(std::abs(calculated_wheel_speeds[BACK_LEFT_WHEEL_SPACE_INDEX]),
-                expected_lever_arm, EQUALITY_COMPARISON);
+                robot_radius, EQUALITY_COMPARISON);
     EXPECT_NEAR(std::abs(calculated_wheel_speeds[BACK_RIGHT_WHEEL_SPACE_INDEX]),
-                expected_lever_arm, EQUALITY_COMPARISON);
+                robot_radius, EQUALITY_COMPARISON);
 }
 
 

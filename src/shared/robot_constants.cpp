@@ -13,15 +13,6 @@ RobotConstants createRobotConstants()
         .front_wheel_angle_deg = 32.0f,
         .back_wheel_angle_deg  = 44.0f,
 
-        .fr_x_pos_meters = 0.03485f,
-        .fr_y_pos_meters = -0.06632f,
-        .fl_x_pos_meters = 0.03485f,
-        .fl_y_pos_meters = 0.06632f,
-        .bl_x_pos_meters = -0.04985f,
-        .bl_y_pos_meters = 0.05592f,
-        .br_x_pos_meters = -0.04985f,
-        .br_y_pos_meters = -0.05592f,
-
         .front_of_robot_width_meters = 0.11f,
         .dribbler_width_meters       = 0.07825f,
 
@@ -48,8 +39,6 @@ RobotConstants createRobotConstants()
         .robot_max_ang_acceleration_rad_per_s_2   = 30.0f,
 
         .wheel_radius_meters = 0.03f,
-
-        .expected_lever_arm = 0.0749f,
 
         // Kalman filter variances for robot localizer
         .kalman_process_noise_variance_rad_per_s_4      = 1.0f,
