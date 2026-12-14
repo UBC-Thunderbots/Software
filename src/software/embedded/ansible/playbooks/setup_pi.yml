@@ -67,6 +67,7 @@
               https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.12.16+20261211-aarch64-unknown-linux-gnu-install_only.tar.gz
             dest: /tmp/tbots_download_cache/cpython-3.12.16-aarch64-unknown-linux-gnu-install_only.tar.gz
             checksum: sha256:8a128b065cf47c8bc1a1d2174b590e5a0243f0d9fb70387b006d78129f4934a1
+            mode: "0644"
 
         - name: Extract Python 3.12 into /opt/tbotspython
           ansible.builtin.unarchive:
@@ -82,6 +83,8 @@
       become: true
       become_method: ansible.builtin.sudo
       ansible.builtin.command: /opt/tbotspython/bin/python3 -m pip install python-can
+      register: pip_can_result
+      changed_when: "'Successfully installed' in pip_can_result.stdout"
 
     - name: Install PlatformIO
       tags: dependencies
@@ -92,6 +95,7 @@
           ansible.builtin.get_url:
             url: https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py
             dest: /tmp/tbots_download_cache/get-platformio.py
+            mode: "0644"
 
         - name: Run PlatformIO installer
           ansible.builtin.command:
@@ -108,17 +112,14 @@
         state: link
         force: true
 
-    - name: Enable serial communication for UART
-      tags: configure_pi
-      become: true
-      become_method: ansible.builtin.sudo
-      ansible.builtin.command: raspi-config nonint do_serial_hw 0
-
     - name: Disable serial console
       tags: configure_pi
       become: true
       become_method: ansible.builtin.sudo
-      ansible.builtin.command: raspi-config nonint do_serial_cons 1
+      ansible.builtin.replace:
+        path: /boot/firmware/cmdline.txt
+        regexp: "console=serial\\S*\\s*"
+        replace: ""
 
     - name: Disable WiFi power management
       tags: configure_pi
