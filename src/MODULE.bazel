@@ -142,6 +142,19 @@ http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "ht
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
 
 http_archive(
+    name = "ansible_posix",
+    build_file = "@//extlibs:ansible_posix.bzl",
+    # Relocate collection to ansible_collections/ansible/posix so that
+    # ansible's collection loader can find it
+    patch_cmds = [
+        "mkdir -p ansible_collections/ansible/posix",
+        "mv plugins meta MANIFEST.json FILES.json ansible_collections/ansible/posix/",
+    ],
+    sha256 = "3c6b4d4f326cb42490b75644179e809ed09f3040ddaf0763bd6ea9e0f2ef8c47",
+    urls = ["https://galaxy.ansible.com/download/ansible-posix-1.6.2.tar.gz"],
+)
+
+http_archive(
     name = "tigers_autoref",
     build_file = "@//extlibs:tigers_autoref.bzl",
     sha256 = "31bc916126e262093d539a15a60418e3b54712ba6525f4758adc7ff3109e8ed6",
