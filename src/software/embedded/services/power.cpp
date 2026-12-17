@@ -1,7 +1,11 @@
 #include "software/embedded/services/power.h"
 
+#include <fcntl.h>
+#include <unistd.h>
+
 #include <Tracy.hpp>
 #include <boost/filesystem.hpp>
+#include <fstream>
 
 #include "proto/power_frame_msg.pb.h"
 #include "software/logger/logger.h"
@@ -13,23 +17,39 @@ PowerService::PowerService(const double kick_coefficient, const int kick_constan
       chip_constant_(chip_constant),
       power_pulse_command_(
           createNanoPbPowerPulseControl(TbotsProto::PowerControl(), 0.0, 0, 0)),
-      dribbler_command_(createNanoPbDribblerControl(0)),
-      dmesg_file_(KERNEL_RING_BUFFER_LOG_PATH),
-      cpu_temp_file_(CPU_TEMP_FILE_PATH)
+      dribbler_command_(createNanoPbDribblerControl(0))
 {
     if (!boost::filesystem::exists(DEVICE_SERIAL_PORT))
     {
         throw std::runtime_error("No serial port exists");
     }
 
-    this->uart_ = std::make_unique<BoostUartCommunication>(BAUD_RATE, DEVICE_SERIAL_PORT);
-    this->read_thread_ = std::thread([&] { continuousRead(); });
+    uart_ = std::make_unique<BoostUartCommunication>(BAUD_RATE, DEVICE_SERIAL_PORT);
+    read_thread_ = std::thread([&] { continuousRead(); });
+
+    openUndervoltageAlarm();
+
+    cpu_temp_fd_ = open(CPU_TEMP_FILE_PATH.c_str(), O_RDONLY);
+    if (cpu_temp_fd_ < 0)
+    {
+        LOG(WARNING) << "Could not open CPU temperature file";
+    }
 }
 
 PowerService::~PowerService()
 {
     is_running_ = false;
     read_thread_.join();
+
+    if (cpu_temp_fd_ >= 0)
+    {
+        close(cpu_temp_fd_);
+    }
+
+    if (undervoltage_alarm_fd_ >= 0)
+    {
+        close(undervoltage_alarm_fd_);
+    }
 }
 
 void PowerService::continuousRead()
@@ -193,46 +213,73 @@ void PowerService::updateDribblerStatus(
     dribbler_status.set_enabled(true);
 }
 
+void PowerService::openUndervoltageAlarm()
+{
+    std::error_code ec;
+
+    for (const auto& entry : fs::directory_iterator(HWMON_ROOT_PATH, ec))
+    {
+        std::ifstream name_file(entry.path() / "name");
+        std::string name;
+        if (!std::getline(name_file, name) || name != HWMON_UNDERVOLTAGE_DRIVER_NAME)
+        {
+            continue;
+        }
+
+        undervoltage_alarm_fd_ =
+            open((entry.path() / HWMON_UNDERVOLTAGE_ALARM_FILE).c_str(), O_RDONLY);
+        if (undervoltage_alarm_fd_ >= 0)
+        {
+            return;
+        }
+        LOG(WARNING) << "Could not open undervoltage alarm file under "
+                     << entry.path().string();
+    }
+
+    LOG(WARNING) << "Raspberry Pi undervoltage hwmon alarm not found. "
+                 << "Power supply stability will not be monitored";
+}
+
 bool PowerService::isPowerSupplyStable()
 {
-    if (!dmesg_file_.is_open())
+    if (undervoltage_alarm_fd_ < 0)
     {
-        LOG(WARNING) << "Cannot read " << KERNEL_RING_BUFFER_LOG_PATH
-                     << ". Do you have permission?";
-
-        // Chances are that power is stable, we just can't read dmesg logs due to
-        // incorrect permissions.
+        // Assume stable (already warned that undervoltage alarm file
+        // could not be opened during startup)
         return true;
     }
 
-    std::string line;
-    while (std::getline(dmesg_file_, line))
+    // Read at a fixed offset without advancing the current file offset,
+    // so every call sees freshly generated sysfs data
+    char alarm = '0';
+    if (pread(undervoltage_alarm_fd_, &alarm, 1, 0) < 0)
     {
-        constexpr std::string_view OC_ALARM = "soctherm: OC ALARM 0x00000001";
-        if (line.find(OC_ALARM) != std::string::npos)
-        {
-            return false;
-        }
+        LOG(WARNING) << "Could not read undervoltage alarm file";
+        return true;
     }
 
-    // getline() reached EOF; clear the EOF state so we can
-    // read data appended to the file on the next call.
-    dmesg_file_.clear();
-
-    return true;
+    // '1' means undervoltage
+    return alarm == '0';
 }
 
 double PowerService::getCpuTemperature()
 {
-    if (!cpu_temp_file_.is_open())
+    if (cpu_temp_fd_ < 0)
     {
-        LOG(WARNING) << "Could not open CPU temperature file";
         return 0.0;
     }
 
-    std::string cpu_temp_str;
-    std::getline(cpu_temp_file_, cpu_temp_str);
+    // Read at a fixed offset without advancing the current file offset,
+    // so every call sees freshly generated sysfs data
+    char buffer[64];
+    const ssize_t bytes_read = pread(cpu_temp_fd_, buffer, sizeof(buffer) - 1, 0);
+    if (bytes_read <= 0)
+    {
+        LOG(WARNING) << "Could not read CPU temperature";
+        return 0.0;
+    }
+    buffer[bytes_read] = '\0';
 
     // The temperature returned is in milli-Celsius, convert to Celsius
-    return std::stod(cpu_temp_str) / 1000.0;
+    return std::stod(buffer) / 1000.0;
 }
