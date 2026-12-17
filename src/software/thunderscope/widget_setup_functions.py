@@ -67,6 +67,7 @@ def setup_gl_widget(
     replay_log: os.PathLike = None,
     frame_swap_counter: Optional[FrameTimeCounter] = None,
     send_sync_message: bool = False,
+    enable_field_movement: bool = False,
 ) -> protos.Field:
     """Setup the GLWidget with its constituent layers
 
@@ -80,6 +81,7 @@ def setup_gl_widget(
     :param frame_swap_counter: FrameTimeCounter to keep track of the time between
                                frame swaps in the GLWidget
     :param send_sync_message: Whether to synchronize Thunderscope with a listener
+    :param enable_field_movement: Show the point-and-click Field Movement Layer on startup
     :return: The GLWidget
     """
     # Create ProtoPlayer if replay is enabled. Hold playback until the layer
@@ -166,7 +168,7 @@ def setup_gl_widget(
     gl_widget.add_layer(validation_layer)
     gl_widget.add_layer(trail_layer, False)
     gl_widget.add_layer(debug_shapes_layer, True)
-    gl_widget.add_layer(field_movement_layer, False)
+    gl_widget.add_layer(field_movement_layer, enable_field_movement)
     gl_widget.add_layer(max_dribble_layer, True)
     gl_widget.add_layer(referee_layer)
 

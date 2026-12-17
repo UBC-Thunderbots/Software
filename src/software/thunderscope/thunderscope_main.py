@@ -21,8 +21,6 @@ from software.py_constants import (
     DEFAULT_SIMULATOR_TICK_RATE_MILLISECONDS_PER_TICK,
     DIV_B_NUM_ROBOTS,
     SECONDS_PER_MINUTE,
-    SSL_REFEREE_PORT,
-    getRobotMulticastChannel,
 )
 from software.stats.loggers.stats_logger import StatsLogger
 from software.thunderscope.binary_context_managers.full_system import FullSystem
@@ -34,13 +32,17 @@ from software.thunderscope.binary_context_managers.simulator import Simulator
 from software.thunderscope.binary_context_managers.tigers_autoref import TigersAutoref
 from software.thunderscope.constants import (
     CI_DURATION_S,
-    EstopMode,
     LogLevels,
     ProtoUnixIOTypes,
 )
-from software.thunderscope.estop_helpers import get_estop_config
 from software.thunderscope.proto_unix_io import ProtoUnixIO
-from software.thunderscope.robot_communication import RobotCommunication
+from software.thunderscope.robot_session import (
+    DEFAULT_BLUE_RUNTIME_DIR,
+    DEFAULT_ROBOT_CHANNEL,
+    DEFAULT_VISUALIZATION_BUFFER_SIZE,
+    DEFAULT_YELLOW_RUNTIME_DIR,
+    run_robot_session,
+)
 from software.thunderscope.thunderscope import Thunderscope
 from software.thunderscope.util import (
     async_sim_ticker,
@@ -48,7 +50,6 @@ from software.thunderscope.util import (
     realtime_sim_ticker,
     sync_simulation,
 )
-from software.thunderscope.wifi_communication_manager import WifiCommunicationManager
 
 protobuf_impl_type = api_implementation.Type()
 assert protobuf_impl_type == "upb", (
@@ -86,13 +87,13 @@ if __name__ == "__main__":
         "--blue_full_system_runtime_dir",
         type=str,
         help="blue full_system runtime directory",
-        default="/tmp/tbots/blue",
+        default=DEFAULT_BLUE_RUNTIME_DIR,
     )
     parser.add_argument(
         "--yellow_full_system_runtime_dir",
         type=str,
         help="yellow full_system runtime directory",
-        default="/tmp/tbots/yellow",
+        default=DEFAULT_YELLOW_RUNTIME_DIR,
     )
 
     # Debugging
@@ -172,7 +173,7 @@ if __name__ == "__main__":
         "--channel",
         action="store",
         type=int,
-        default=0,
+        default=DEFAULT_ROBOT_CHANNEL,
         help="Which channel to communicate over",
     )
 
@@ -180,7 +181,7 @@ if __name__ == "__main__":
         "--visualization_buffer_size",
         action="store",
         type=int,
-        default=5,
+        default=DEFAULT_VISUALIZATION_BUFFER_SIZE,
         help="How many packets to buffer while rendering",
     )
     parser.add_argument(
@@ -268,103 +269,26 @@ if __name__ == "__main__":
             "--launch_gc has to be ran with --run_blue or --run_yellow argument"
         )
 
-    ###########################################################################
-    #              AI + Robot Communication + Robot Diagnostics               #
-    ###########################################################################
-    #
-    # When we are running with real robots. Possible Running Options:
-    #
-    #       Run Blue
-    #       Run Yellow
-    #       Run Blue + Diagnostics
-    #       Run Yellow + Diagnostics
-    #       Run Diagnostics
-    #
-    # We want to run either 1 instance of AI or 1 instance of RobotCommunication or both which will
-    # send/recv packets over the provided multicast channel.
-
     elif args.run_blue or args.run_yellow or args.run_diagnostics:
-        tscope_config, robot_view_widget = config.configure_ai_or_diagnostics(
-            args.run_blue,
-            args.run_yellow,
-            args.run_diagnostics,
-            args.visualization_buffer_size,
-        )
-        tscope = Thunderscope(
-            config=tscope_config,
+        run_robot_session(
+            run_blue=args.run_blue,
+            run_yellow=args.run_yellow,
+            run_diagnostics=args.run_diagnostics,
+            interface=args.interface,
+            channel=args.channel,
+            keyboard_estop=args.keyboard_estop,
+            disable_communication=args.disable_communication,
             layout_path=args.layout,
+            visualization_buffer_size=args.visualization_buffer_size,
+            blue_runtime_dir=args.blue_full_system_runtime_dir,
+            yellow_runtime_dir=args.yellow_full_system_runtime_dir,
+            debug_blue=args.debug_blue_full_system,
+            debug_yellow=args.debug_yellow_full_system,
+            launch_gc=args.launch_gc,
+            verbose=args.verbose,
+            run_sudo=args.sudo,
+            log_level=args.log_level,
         )
-
-        # Fetch the AI runtime/backends
-        runtime_config = runtime_manager_instance.fetch_runtime_config()
-
-        if args.run_blue:
-            runtime_dir = args.blue_full_system_runtime_dir
-            friendly_colour_yellow = False
-            debug = args.debug_blue_full_system
-        elif args.run_yellow:
-            runtime_dir = args.yellow_full_system_runtime_dir
-            friendly_colour_yellow = True
-            debug = args.debug_yellow_full_system
-
-        # this will be the current fullsystem proto (blue or yellow)
-        # if fullsystem is loaded
-        # else, it will be the diagnostics proto
-        current_proto_unix_io = tscope.proto_unix_io_map[ProtoUnixIOTypes.CURRENT]
-
-        estop_mode, estop_path = get_estop_config(
-            args.keyboard_estop, args.disable_communication
-        )
-
-        with (
-            (
-                Gamecontroller(
-                    suppress_logs=(not args.verbose),
-                    use_conventional_port=False,
-                )
-                if args.launch_gc
-                else contextlib.nullcontext()
-            ) as gamecontroller,
-            WifiCommunicationManager(
-                current_proto_unix_io=current_proto_unix_io,
-                multicast_channel=getRobotMulticastChannel(args.channel),
-                should_setup_full_system=(args.run_blue or args.run_yellow),
-                interface=args.interface,
-                referee_port=gamecontroller.get_referee_port()
-                if gamecontroller
-                else SSL_REFEREE_PORT,
-            ) as wifi_communication_manager,
-            RobotCommunication(
-                current_proto_unix_io=current_proto_unix_io,
-                communication_manager=wifi_communication_manager,
-                estop_mode=estop_mode,
-                estop_path=estop_path,
-            ) as robot_communication,
-        ):
-            if estop_mode == EstopMode.KEYBOARD_ESTOP:
-                tscope.keyboard_estop_shortcut.activated.connect(
-                    robot_communication.toggle_keyboard_estop
-                )
-
-            config.connect_robot_view_to_robot_communication(
-                robot_view_widget, robot_communication
-            )
-
-            if args.run_blue or args.run_yellow:
-                with FullSystem(
-                    path_to_binary=runtime_config.get_blue_runtime_path(),
-                    full_system_runtime_dir=runtime_dir,
-                    debug_full_system=debug,
-                    friendly_colour_yellow=friendly_colour_yellow,
-                    should_restart_on_crash=True,
-                    run_sudo=args.sudo,
-                    log_level=args.log_level,
-                ) as full_system:
-                    full_system.setup_proto_unix_io(current_proto_unix_io)
-
-                    tscope.show()
-            else:
-                tscope.show()
 
     ###########################################################################
     #                              Replay                                     #

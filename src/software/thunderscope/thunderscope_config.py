@@ -130,6 +130,7 @@ def configure_base_fullsystem(
     extra_widgets: list[TScopeWidget] = [],
     frame_swap_counter: FrameTimeCounter = None,
     refresh_counter: FrameTimeCounter = None,
+    enable_field_movement: bool = False,
 ) -> list:
     """Returns a list of widget data for a FullSystem tab
     along with any extra widgets passed in
@@ -146,6 +147,7 @@ def configure_base_fullsystem(
     :param frame_swap_counter: a FrameTimeCounter for the GLWidget to track
                                the time between frame swaps
     :param refresh_counter: a FrameTimeCounter for the refresh function
+    :param enable_field_movement: Show the point-and-click Field Movement Layer on startup
     :return: list of widget data for FullSystem
     """
     return [
@@ -160,6 +162,7 @@ def configure_base_fullsystem(
                 friendly_colour_yellow=friendly_colour_yellow,
                 visualization_buffer_size=visualization_buffer_size,
                 frame_swap_counter=frame_swap_counter,
+                enable_field_movement=enable_field_movement,
             ),
         ),
         TScopeWidget(
@@ -220,6 +223,7 @@ def configure_base_fullsystem(
             name="FPS Widget",
             widget=setup_fps_widget(
                 frame_swap_counter=frame_swap_counter,
+                enable_field_movement=enable_field_movement,
                 refresh_counter=refresh_counter,
             ),
             anchor="Performance",
@@ -563,6 +567,7 @@ def configure_ai_or_diagnostics(
     load_yellow: bool,
     load_diagnostics: bool,
     visualization_buffer_size: int,
+    enable_field_movement: bool = False,
 ) -> (TScopeConfig, RobotView):
     """Constructs a view designed for when we are running with real robots.
 
@@ -579,6 +584,7 @@ def configure_ai_or_diagnostics(
     :param load_diagnostics: if diagnostics should be loaded
     :param visualization_buffer_size: The size of the visualization buffer.
             Increasing this will increase smoothness but will be less realtime.
+    :param enable_field_movement: Show the point-and-click Field Movement Layer on startup
     :return: the Thunderscope Config and RobotView widget for this view
     """
     proto_unix_io_map = {
@@ -615,6 +621,7 @@ def configure_ai_or_diagnostics(
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=False,
                     visualization_buffer_size=visualization_buffer_size,
+                    enable_field_movement=enable_field_movement,
                     extra_widgets=[
                         robot_view,
                         configure_estop(proto_unix_io_map[ProtoUnixIOTypes.CURRENT]),
@@ -636,6 +643,7 @@ def configure_ai_or_diagnostics(
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                     visualization_buffer_size=visualization_buffer_size,
+                    enable_field_movement=enable_field_movement,
                     extra_widgets=[
                         robot_view,
                         configure_estop(proto_unix_io_map[ProtoUnixIOTypes.CURRENT]),

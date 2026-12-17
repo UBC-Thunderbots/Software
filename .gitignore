@@ -1,3 +1,6 @@
+# Sensitive information
+.env
+
 # Compiled firmware files
 *.map
 *.bin

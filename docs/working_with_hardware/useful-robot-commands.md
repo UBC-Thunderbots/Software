@@ -11,6 +11,7 @@
   - [Setting up the embedded host](#setting-up-the-embedded-host)
     - [Raspberry Pi](#raspberry-pi)
   - [Robot Diagnostics](#robot-diagnostics)
+    - [Desktop launcher](#desktop-launcher)
     - [For Just Diagnostics](#for-just-diagnostics)
     - [For AI + Diagnostics](#for-ai--diagnostics)
   - [STSPIN Motor Controller Test](#stspin-motor-controller-test)
@@ -129,6 +130,36 @@ bazel run //software/embedded/ansible:run_ansible -- --playbook setup_pi.yml --h
 Robot Diagnostics allow users to input various commands to the robots. It can be used to move the robot in the x, y and theta direction as well as kick, chip, autokick or autochip. It can also be used to spin the dribbler. 
 
 <b>If multiple people are using robot diagnostics at the same time on the same network please make sure each person only connects to the robots they are testing via the checkboxes</b>
+
+### Desktop launcher
+
+After completing the Thunderbots development setup, run this once from
+the repository root:
+
+```bash
+python3 scripts/install_thunderscope_launcher.py
+```
+
+Open **Thunderscope Diagnostics** from the Linux applications menu or from
+`~/Applications` on macOS. The shortcut uses this checkout and Bazel.
+Run the installer again if you move the checkout. The first launch may
+take a while to build.
+
+Choose the laptop interface connected to the robot network and the E-stop
+mode. **Physical (USB)** is the default. Use **Advanced** to match the
+robot's configured channel when it differs from 0.
+
+**Start Diagnostics** opens manual controls. With field vision available,
+turn on **Enable point-and-click driving** and select the team colour to open
+FullSystem alongside Diagnostics. This enables the Field Movement Layer.
+
+In **Robot View**, choose **Manual** for on-screen, keyboard, or controller
+inputs. For point-and-click, choose **AI**, then use **Shift+Alt+Ctrl+click**
+in the field view to select the robot and **Shift+Alt+click** to set its
+destination. Drag before releasing to set its heading.
+
+**Configure robot network** will become available when the robot setup
+integration is ready.
 
 ### For Just Diagnostics
 

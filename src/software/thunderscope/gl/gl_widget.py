@@ -243,6 +243,8 @@ class GLWidget(QtWidgets.QWidget):
         )
         if layer.needs_mouse_movement_tracking:
             layer_checkbox.stateChanged.connect(self._update_mouse_tracking)
+            if visible:
+                self._update_mouse_tracking()
 
     def remove_layer(self, layer: GLLayer) -> None:
         """Remove a layer from this GLWidget

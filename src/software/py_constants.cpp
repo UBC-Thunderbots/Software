@@ -80,6 +80,7 @@ PYBIND11_MODULE(py_constants, m)
     m.attr("WORLD_STATE_RECEIVED_TRIGGER_PATH") = WORLD_STATE_RECEIVED_TRIGGER_PATH;
 
     // Multicast Channels
+    m.attr("ROBOT_MULTICAST_CHANNELS") = ROBOT_MULTICAST_CHANNELS;
     m.def("getRobotMulticastChannel",
           [](py::args& args)
           {
