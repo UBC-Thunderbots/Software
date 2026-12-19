@@ -112,11 +112,7 @@ class FullSystem:
 
         supported_flags = self.discover_supported_flags(self.path_to_binary)
 
-        self.full_system_cmd = [self.path_to_binary]
-        # runtime_dir is always required (core functionality)
-        self.full_system_cmd.append(
-            "--runtime_dir={}".format(self.full_system_runtime_dir)
-        )
+        self.full_system_cmd = self.generic_command
 
         # Optional flags - only add if supported
         if self.friendly_colour_yellow and "friendly_colour_yellow" in supported_flags:
