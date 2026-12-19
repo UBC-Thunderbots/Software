@@ -13,12 +13,26 @@ thunderscope launcher restores the runfiles environment before starting the
 application.
 """
 
+load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_filegroup", "pkg_files")
 load(
     "@rules_pkg//pkg:providers.bzl",
     "PackageFilegroupInfo",
     "PackageFilesInfo",
     "PackageSymlinkInfo",
 )
+
+def staged_files(name, srcs, prefix, mode = "0644", renames = None):
+    pkg_files(
+        name = name + "_files",
+        srcs = srcs,
+        attributes = pkg_attributes(mode = mode),
+        prefix = prefix,
+        renames = renames or {},
+    )
+    pkg_filegroup(
+        name = name,
+        srcs = [name + "_files"],
+    )
 
 def _runfile_path(workspace_name, file):
     """Return the runfiles-root-relative path of a file artifact."""
