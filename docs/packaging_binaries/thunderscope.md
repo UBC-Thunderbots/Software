@@ -13,8 +13,8 @@ and configuration.
 Build on the platform you are targeting (cross-compilation is not configured for this bundle). From `src/`:
 
 ```bash
-bazel build //software/thunderscope/packaging:thunderscope_bundle
-bazel test //software/thunderscope/packaging:bundle_contents_test
+bazel build //software/thunderscope/packaging:thunderscope_tar_gen
+bazel test //software/thunderscope/packaging:thunderscope_tar_gen_test
 ```
 
 The archive is written to `bazel-bin/software/thunderscope/packaging/`:
@@ -24,8 +24,6 @@ The archive is written to `bazel-bin/software/thunderscope/packaging/`:
 | macOS arm64 | `thunderscope-mac-arm64.tar.gz` | `Thunderscope.app/` |
 | Linux x86_64 | `thunderscope-ubuntu-x86.tar.gz` | `thunderscope/` |
 | Linux arm64 | `thunderscope-ubuntu-arm64.tar.gz` | `thunderscope/` |
-
-Only one of the three `pkg_tar` targets is compatible with a given host, so the aliased `thunderscope_bundle` target builds the right one automatically.
 
 To install on macOS:
 
@@ -56,15 +54,17 @@ move the bundle.
 
 ## Bundle layout
 
+For macOS, the layout of the `Thunderscope.app/` bundle is:
+
 ```
 Thunderscope.app/Contents/
-  Info.plist
-  MacOS/Thunderscope
+  Info.plist                      # Application metadata
+  MacOS/Thunderscope              # Entry point
   Resources/
-    Thunderscope.icns
+    Thunderscope.icns             # Thunderscope icon
     python3 -> Thunderscope.runfiles/.../bin/python3
     Thunderscope.runfiles/
-      _main/software/...          # Python sources, binaries, Game Controller
+      _main/software/...          # Python sources, FullSystem, Game Controller
       rules_python++python+...    # interpreter + stdlib
       rules_python++pip+...       # pip wheels, including PyQt6/Qt6
       rules_java++toolchains+...  # JDK 21
@@ -72,30 +72,24 @@ Thunderscope.app/Contents/
       _repo_mapping               # only the mapping used by Rlocation()
 ```
 
-The Linux layout is the same payload under `thunderscope/`:
+On Linux, the layout of the `thunderscope/` bundle is similar:
 
 ```
 thunderscope/
-  launcher
+  launcher                                               # Entry point
+  install-linux.sh                                       # Application installer
   python3 -> Thunderscope.runfiles/.../bin/python3
   Thunderscope.runfiles/...
-  install-linux.sh
-  usr/share/applications/thunderscope.desktop
-  usr/share/icons/hicolor/256x256/apps/thunderscope.png
+  usr/share/applications/thunderscope.desktop            # Application metadata
+  usr/share/icons/hicolor/256x256/apps/thunderscope.png  # Thunderscope icon
 ```
 
-The macOS `.icns` and Linux `thunderscope.png` are built from
-`src/software/thunderscope/thunderscope-logo.png`. The `.icns` is checked in
-because `iconutil` is macOS-only; regenerate it with `iconutil` if the logo
-changes.
-
-The launcher sets `RUNFILES_DIR` and `JAVA_RUNFILES` to the bundled tree,
-changes directory to `Thunderscope.runfiles/_main`, and starts the bundled
-Python interpreter. This preserves the paths the existing code expects:
-`software/unix_full_system`, `software/er_force_simulator_main`, the logo and
-icon assets, and Bazel runfiles lookups for the Game Controller and AutoRef. It
-also keeps the relative process command strings used to detect and kill
-previously launched full systems/simulators.
+The application entry point (launcher) sets `RUNFILES_DIR` and `JAVA_RUNFILES`
+to the bundled tree, changes directory to `Thunderscope.runfiles/_main`, and
+starts the bundled Python interpreter. This preserves the paths the existing
+code expects: `software/unix_full_system`, `software/er_force_simulator_main`,
+the logo and icon assets, and Bazel runfiles lookups for the Game Controller
+and AutoRef.
 
 ## User state
 

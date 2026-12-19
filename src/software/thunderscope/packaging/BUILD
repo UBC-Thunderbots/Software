@@ -119,13 +119,13 @@ _TARGETS = {
 ]
 
 alias(
-    name = "thunderscope_bundle",
+    name = "thunderscope_tar_gen",
     actual = select({":" + platform: ":" + name for name, (platform, _) in _TARGETS.items()}),
 )
 
 sh_test(
-    name = "thunderscope_bundle_test",
-    srcs = ["thunderscope_bundle_test.sh"],
-    args = ["$(location :thunderscope_bundle)"],
-    data = [":thunderscope_bundle"],
+    name = "thunderscope_tar_gen_test",
+    srcs = ["thunderscope_tar_gen_test.sh"],
+    args = ["$(location :thunderscope_tar_gen)"],
+    data = [":thunderscope_tar_gen"],
 )
