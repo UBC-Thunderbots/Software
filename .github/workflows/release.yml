@@ -144,7 +144,7 @@ jobs:
           
           bazel build --show_timestamps --copt=-O3 --verbose_failures \
           -- //software:unix_full_system_tar_gen                      \
-             //software/thunderscope/packaging:thunderscope_bundle
+             //software/thunderscope/packaging:thunderscope_tar_gen
 
           FULL_SYSTEM_ARTIFACT="unix_full_system_${TAG}_${{ matrix.platform }}.tar.gz"
           mv "bazel-bin/software/unix_full_system_tar_gen.tar.gz" "${{ runner.temp }}/$FULL_SYSTEM_ARTIFACT" 
