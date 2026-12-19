@@ -1,7 +1,7 @@
 load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_filegroup", "pkg_files", "pkg_mklink", "strip_prefix")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//starlark:packaging.bzl", "thunderscope_runfiles")
+load("//starlark:packaging.bzl", "stage_runfiles")
 load("//starlark:platforms.bzl", "SUPPORTED_PLATFORMS", "platform_config_settings")
 
 package(default_visibility = ["//visibility:public"])
@@ -19,7 +19,7 @@ _RUNFILES_PREFIX = select({
     "//conditions:default": _LINUX_BUNDLE + "/Thunderscope.runfiles",
 })
 
-thunderscope_runfiles(
+stage_runfiles(
     name = "staged_runfiles",
     bin = "//software/thunderscope:thunderscope_main",
     prefix = _RUNFILES_PREFIX,

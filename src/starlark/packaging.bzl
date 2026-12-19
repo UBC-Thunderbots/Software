@@ -1,19 +1,11 @@
 """Rules for staging Bazel runfiles as package mappings.
 
-The `py_binary` for Thunderscope already has every runtime artifact in its
-runfiles: the hermetic Python interpreter and venv, PyQt6/Qt6, the pybind
-extensions, the C++ binaries, the Game Controller binary, and the JDK/JARs
-needed by AutoRef. Bazel's on-disk runfiles tree is made almost entirely of
-symlinks into the output base, so it cannot be shipped as-is.
-
-`thunderscope_runfiles` copies each runfile to its runfiles-relative
-destination as a real file (via `PackageFilesInfo`), keeps only the relative
-symlinks that Bazel declares explicitly (e.g. the venv's `python3` link). The
-thunderscope launcher restores the runfiles environment before starting the
-application.
+`stage_runfiles` copies each runfile to its runfiles-relative destination as a
+real file (via `PackageFilesInfo`), keeps only the relative symlinks that Bazel
+declares explicitly (e.g. the venv's `python3` link).
 """
 
-load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_filegroup", "pkg_files")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes")
 load(
     "@rules_pkg//pkg:providers.bzl",
     "PackageFilegroupInfo",
@@ -44,7 +36,7 @@ def _relative_symlink_target(link_dir, target):
     parts = [".."] * (len(from_parts) - common) + to_parts[common:]
     return "/".join(parts)
 
-def _thunderscope_runfiles_impl(ctx):
+def _stage_runfiles_impl(ctx):
     runfiles = ctx.attr.bin[DefaultInfo].default_runfiles
     workspace_name = ctx.workspace_name
 
@@ -64,7 +56,7 @@ def _thunderscope_runfiles_impl(ctx):
         destination = "%s/%s" % (ctx.attr.prefix, link.path)
         link_dir = "/".join(link.path.split("/")[:-1])
         symlinks.append(PackageSymlinkInfo(
-            attributes = {"mode": "0777"},
+            attributes = pkg_attributes(mode = "0777"),
             destination = destination,
             target = _relative_symlink_target(link_dir, target),
         ))
@@ -89,8 +81,8 @@ def _thunderscope_runfiles_impl(ctx):
         ),
     ]
 
-thunderscope_runfiles = rule(
-    implementation = _thunderscope_runfiles_impl,
+stage_runfiles = rule(
+    implementation = _stage_runfiles_impl,
     doc = """Stage a target's runfiles under a package prefix.
 
     The resulting `PackageFilegroupInfo` can be combined with `pkg_files`,
