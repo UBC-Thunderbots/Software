@@ -1,7 +1,7 @@
-load("@rules_pkg//pkg:mappings.bzl", "pkg_filegroup", "pkg_files", "pkg_mklink")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_filegroup", "pkg_files", "pkg_mklink", "strip_prefix")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//starlark:packaging.bzl", "staged_files", "thunderscope_runfiles")
+load("//starlark:packaging.bzl", "thunderscope_runfiles")
 load("//starlark:platforms.bzl", "SUPPORTED_PLATFORMS", "platform_config_settings")
 
 package(default_visibility = ["//visibility:public"])
@@ -9,9 +9,7 @@ package(default_visibility = ["//visibility:public"])
 platform_config_settings()
 
 _MACOS_CONTENTS = "Thunderscope.app/Contents"
-
 _MACOS_RESOURCES = _MACOS_CONTENTS + "/Resources"
-
 _LINUX_BUNDLE = "thunderscope"
 
 _RUNFILES_PREFIX = select({
@@ -46,49 +44,38 @@ pkg_mklink(
     }),
 )
 
-# macOS specific files
-staged_files(
-    "macos_launcher",
-    ["launcher.sh"],
-    _MACOS_CONTENTS + "/MacOS",
-    "0755",
-    {":launcher.sh": "Thunderscope"},
+# Platform specific executable files
+pkg_files(
+    name = "macos_launcher",
+    srcs = ["launcher.sh"],
+    prefix = _MACOS_CONTENTS + "/MacOS",
+    attributes = pkg_attributes(mode = "0755"),
+    renames = {":launcher.sh": "Thunderscope"},
 )
-staged_files(
-    "macos_info_plist",
-    ["Info.plist"],
-    _MACOS_CONTENTS,
+pkg_files(
+    name =       "linux_launcher",
+    srcs =       ["launcher.sh"],
+    prefix =     _LINUX_BUNDLE,
+    attributes = pkg_attributes(mode = "0755"),
+    renames =    {":launcher.sh": "launcher"},
 )
-staged_files(
-    "macos_icon",
-    ["Thunderscope.icns"],
-    _MACOS_RESOURCES,
+pkg_files(
+    name = "linux_installer",
+    srcs = ["install-linux.sh"],
+    prefix = _LINUX_BUNDLE,
+    attributes = pkg_attributes(mode = "0755"),
 )
 
-# Linux specific files
-staged_files(
-    "linux_launcher",
-    ["launcher.sh"],
-    _LINUX_BUNDLE,
-    "0755",
-    {":launcher.sh": "launcher"},
+pkg_files(
+    name = "macos_partial_bundle",
+    srcs = glob([_MACOS_CONTENTS + "/**/*"], exclude=[_MACOS_CONTENTS + "/MacOS/Thunderscope"]),
+    strip_prefix = strip_prefix.from_pkg(),
 )
-staged_files(
-    "linux_desktop_file",
-    ["thunderscope.desktop"],
-    _LINUX_BUNDLE + "/usr/share/applications",
-)
-staged_files(
-    "linux_icon",
-    ["//software/thunderscope:thunderscope-logo.png"],
-    _LINUX_BUNDLE + "/usr/share/icons/hicolor/256x256/apps",
-    {"//software/thunderscope:thunderscope-logo.png": "thunderscope.png"},
-)
-staged_files(
-    "linux_installer",
-    ["install-linux.sh"],
-    _LINUX_BUNDLE,
-    "0755",
+
+pkg_files(
+    name = "linux_partial_bundle",
+    srcs = glob([_LINUX_BUNDLE + "/**/*"]),
+    strip_prefix = strip_prefix.from_pkg(),
 )
 
 pkg_filegroup(
@@ -99,13 +86,11 @@ pkg_filegroup(
         ":staged_runfiles",
     ] + select({
         ":macos_arm64": [
-            ":macos_icon",
-            ":macos_info_plist",
+            ":macos_partial_bundle",
             ":macos_launcher",
         ],
         "//conditions:default": [
-            ":linux_desktop_file",
-            ":linux_icon",
+            ":linux_partial_bundle",
             ":linux_installer",
             ":linux_launcher",
         ],
@@ -135,8 +120,8 @@ alias(
 )
 
 sh_test(
-    name = "bundle_contents_test",
-    srcs = ["bundle_contents_test.sh"],
+    name = "thunderscope_bundle_test",
+    srcs = ["thunderscope_bundle_test.sh"],
     args = ["$(location :thunderscope_bundle)"],
     data = [":thunderscope_bundle"],
 )

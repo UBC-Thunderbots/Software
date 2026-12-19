@@ -21,19 +21,6 @@ load(
     "PackageSymlinkInfo",
 )
 
-def staged_files(name, srcs, prefix, mode = "0644", renames = None):
-    pkg_files(
-        name = name + "_files",
-        srcs = srcs,
-        attributes = pkg_attributes(mode = mode),
-        prefix = prefix,
-        renames = renames or {},
-    )
-    pkg_filegroup(
-        name = name,
-        srcs = [name + "_files"],
-    )
-
 def _runfile_path(workspace_name, file):
     """Return the runfiles-root-relative path of a file artifact."""
     path = file.short_path
