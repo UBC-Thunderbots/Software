@@ -124,7 +124,7 @@ alias(
 )
 
 sh_test(
-    name = "thunderscope_tar_gen_test",
+    name = "tar_gen_test",
     srcs = ["thunderscope_tar_gen_test.sh"],
     args = ["$(location :thunderscope_tar_gen)"],
     data = [":thunderscope_tar_gen"],

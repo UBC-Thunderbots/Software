@@ -14,7 +14,7 @@ Build on the platform you are targeting (cross-compilation is not configured for
 
 ```bash
 bazel build //software/thunderscope/packaging:thunderscope_tar_gen
-bazel test //software/thunderscope/packaging:thunderscope_tar_gen_test
+bazel test //software/thunderscope/packaging:tar_gen_test
 ```
 
 The archive is written to `bazel-bin/software/thunderscope/packaging/`:
