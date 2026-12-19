@@ -128,7 +128,7 @@ class Thunderscope:
         """
         # Create a folder at SAVED_LAYOUT_PATH if it doesn't exist
         try:
-            pathlib.Path(SAVED_LAYOUT_PATH).mkdir(exist_ok=True)
+            pathlib.Path(SAVED_LAYOUT_PATH).mkdir(parents=True, exist_ok=True)
         except FileNotFoundError:
             logging.warning(
                 f"Could not create folder at '{SAVED_LAYOUT_PATH}' for layout files"
