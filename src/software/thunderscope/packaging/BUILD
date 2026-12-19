@@ -46,6 +46,7 @@ pkg_mklink(
     }),
 )
 
+# macOS specific files
 staged_files(
     "macos_launcher",
     ["launcher.sh"],
@@ -53,19 +54,18 @@ staged_files(
     "0755",
     {":launcher.sh": "Thunderscope"},
 )
-
 staged_files(
     "macos_info_plist",
     ["Info.plist"],
     _MACOS_CONTENTS,
 )
-
 staged_files(
     "macos_icon",
     ["Thunderscope.icns"],
     _MACOS_RESOURCES,
 )
 
+# Linux specific files
 staged_files(
     "linux_launcher",
     ["launcher.sh"],
@@ -73,20 +73,17 @@ staged_files(
     "0755",
     {":launcher.sh": "launcher"},
 )
-
 staged_files(
     "linux_desktop_file",
     ["thunderscope.desktop"],
     _LINUX_BUNDLE + "/usr/share/applications",
 )
-
 staged_files(
     "linux_icon",
     ["//software/thunderscope:thunderscope-logo.png"],
     _LINUX_BUNDLE + "/usr/share/icons/hicolor/256x256/apps",
     {"//software/thunderscope:thunderscope-logo.png": "thunderscope.png"},
 )
-
 staged_files(
     "linux_installer",
     ["install-linux.sh"],
@@ -125,16 +122,16 @@ _TARGETS = {
     pkg_tar(
         name = name,
         srcs = [":bundle_contents"],
-        out = out,
+        out = output,
         extension = "tar.gz",
-        target_compatible_with = SUPPORTED_PLATFORMS[plat],
+        target_compatible_with = SUPPORTED_PLATFORMS[platform],
     )
-    for name, (plat, out) in _TARGETS.items()
+    for name, (platform, output) in _TARGETS.items()
 ]
 
 alias(
     name = "thunderscope_bundle",
-    actual = select({":" + plat: ":" + name for name, (plat, _) in _TARGETS.items()}),
+    actual = select({":" + platform: ":" + name for name, (platform, _) in _TARGETS.items()}),
 )
 
 sh_test(
