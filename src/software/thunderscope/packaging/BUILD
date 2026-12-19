@@ -9,7 +9,9 @@ package(default_visibility = ["//visibility:public"])
 platform_config_settings()
 
 _MACOS_CONTENTS = "Thunderscope.app/Contents"
+
 _MACOS_RESOURCES = _MACOS_CONTENTS + "/Resources"
+
 _LINUX_BUNDLE = "thunderscope"
 
 _RUNFILES_PREFIX = select({
@@ -48,27 +50,32 @@ pkg_mklink(
 pkg_files(
     name = "macos_launcher",
     srcs = ["launcher.sh"],
-    prefix = _MACOS_CONTENTS + "/MacOS",
     attributes = pkg_attributes(mode = "0755"),
+    prefix = _MACOS_CONTENTS + "/MacOS",
     renames = {":launcher.sh": "Thunderscope"},
 )
+
 pkg_files(
-    name =       "linux_launcher",
-    srcs =       ["launcher.sh"],
-    prefix =     _LINUX_BUNDLE,
+    name = "linux_launcher",
+    srcs = ["launcher.sh"],
     attributes = pkg_attributes(mode = "0755"),
-    renames =    {":launcher.sh": "launcher"},
+    prefix = _LINUX_BUNDLE,
+    renames = {":launcher.sh": "launcher"},
 )
+
 pkg_files(
     name = "linux_installer",
     srcs = ["install-linux.sh"],
-    prefix = _LINUX_BUNDLE,
     attributes = pkg_attributes(mode = "0755"),
+    prefix = _LINUX_BUNDLE,
 )
 
 pkg_files(
     name = "macos_partial_bundle",
-    srcs = glob([_MACOS_CONTENTS + "/**/*"], exclude=[_MACOS_CONTENTS + "/MacOS/Thunderscope"]),
+    srcs = glob(
+        [_MACOS_CONTENTS + "/**/*"],
+        exclude = [_MACOS_CONTENTS + "/MacOS/Thunderscope"],
+    ),
     strip_prefix = strip_prefix.from_pkg(),
 )
 
@@ -86,13 +93,13 @@ pkg_filegroup(
         ":staged_runfiles",
     ] + select({
         ":macos_arm64": [
-            ":macos_partial_bundle",
             ":macos_launcher",
+            ":macos_partial_bundle",
         ],
         "//conditions:default": [
-            ":linux_partial_bundle",
             ":linux_installer",
             ":linux_launcher",
+            ":linux_partial_bundle",
         ],
     }),
 )
