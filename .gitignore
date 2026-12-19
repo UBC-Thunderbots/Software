@@ -95,6 +95,9 @@ src/external/external
 *.out
 *.app
 
+# Don't ignore thunderscope app bundle template
+!Thunderscope.app
+
 # vim
 *~
 

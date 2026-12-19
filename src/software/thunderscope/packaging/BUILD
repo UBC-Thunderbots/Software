@@ -72,10 +72,7 @@ pkg_files(
 
 pkg_files(
     name = "macos_partial_bundle",
-    srcs = glob(
-        [_MACOS_CONTENTS + "/**/*"],
-        exclude = [_MACOS_CONTENTS + "/MacOS/Thunderscope"],
-    ),
+    srcs = glob([_MACOS_CONTENTS + "/**/*"]),
     strip_prefix = strip_prefix.from_pkg(),
 )
 
