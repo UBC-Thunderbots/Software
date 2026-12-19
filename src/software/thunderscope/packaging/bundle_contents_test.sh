@@ -9,10 +9,12 @@ tar -tzf "$archive" > "$entries"
 case "$(basename "$archive")" in
     *mac*)
         launcher="Thunderscope.app/Contents/MacOS/Thunderscope"
+        python_link="Thunderscope.app/Contents/Resources/python3"
         runfiles="Thunderscope.app/Contents/Resources/Thunderscope.runfiles"
         ;;
     *)
         launcher="thunderscope/launcher"
+        python_link="thunderscope/python3"
         runfiles="thunderscope/Thunderscope.runfiles"
         ;;
 esac
@@ -51,6 +53,12 @@ for path in $extra_paths; do
         exit 1
     }
 done
+
+# The launcher's Python interpreter link must be relative and self-contained.
+if ! tar -tvzf "$archive" | grep -F "$python_link -> Thunderscope.runfiles/" >/dev/null; then
+    echo "Missing relative Python interpreter symlink: $python_link" >&2
+    exit 1
+fi
 
 # The app must not ship symlinks into the build machine's output base.
 if tar -tvzf "$archive" | grep ' -> /'; then

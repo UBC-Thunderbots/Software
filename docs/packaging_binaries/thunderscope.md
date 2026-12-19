@@ -57,18 +57,31 @@ move the bundle.
 ## Bundle layout
 
 ```
-Thunderscope.runfiles/
-  _main/software/...          # Python sources, binaries, Game Controller, AutoRef wrapper
-  rules_python++python+...    # interpreter + stdlib
-  rules_python++pip+...       # pip wheels, including PyQt6/Qt6
-  rules_java++toolchains+...  # JDK 21
-  +http_archive+tigers_autoref/...
-  _repo_mapping               # regenerated for runfiles.Rlocation()
-launcher                      # macOS: Thunderscope.app/Contents/MacOS/Thunderscope
-Thunderscope.icns             # macOS only, referenced by Info.plist
-install-linux.sh              # Linux only
-usr/share/applications/thunderscope.desktop
-usr/share/icons/hicolor/256x256/apps/thunderscope.png
+Thunderscope.app/Contents/
+  Info.plist
+  MacOS/Thunderscope
+  Resources/
+    Thunderscope.icns
+    python3 -> Thunderscope.runfiles/.../bin/python3
+    Thunderscope.runfiles/
+      _main/software/...          # Python sources, binaries, Game Controller
+      rules_python++python+...    # interpreter + stdlib
+      rules_python++pip+...       # pip wheels, including PyQt6/Qt6
+      rules_java++toolchains+...  # JDK 21
+      +http_archive+tigers_autoref/...
+      _repo_mapping               # only the mapping used by Rlocation()
+```
+
+The Linux layout is the same payload under `thunderscope/`:
+
+```
+thunderscope/
+  launcher
+  python3 -> Thunderscope.runfiles/.../bin/python3
+  Thunderscope.runfiles/...
+  install-linux.sh
+  usr/share/applications/thunderscope.desktop
+  usr/share/icons/hicolor/256x256/apps/thunderscope.png
 ```
 
 The macOS `.icns` and Linux `thunderscope.png` are built from
