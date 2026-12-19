@@ -76,12 +76,12 @@ On Linux, the layout of the `thunderscope/` bundle is similar:
 
 ```
 thunderscope/
-  launcher                                               # Entry point
-  install-linux.sh                                       # Application installer
+  launcher              # Entry point
+  install-linux.sh      # Application installer
+  thunderscope.desktop  # Application metadata
+  thunderscope.png      # Thunderscope icon
   python3 -> Thunderscope.runfiles/.../bin/python3
   Thunderscope.runfiles/...
-  usr/share/applications/thunderscope.desktop            # Application metadata
-  usr/share/icons/hicolor/256x256/apps/thunderscope.png  # Thunderscope icon
 ```
 
 The application entry point (launcher) sets `RUNFILES_DIR` and `JAVA_RUNFILES`

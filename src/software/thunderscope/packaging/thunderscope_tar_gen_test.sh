@@ -42,8 +42,8 @@ case "$(basename "$archive")" in
         ;;
     *)
         extra_paths="thunderscope/install-linux.sh
-thunderscope/usr/share/applications/thunderscope.desktop
-thunderscope/usr/share/icons/hicolor/256x256/apps/thunderscope.png"
+thunderscope/thunderscope.desktop
+thunderscope/thunderscope.png"
         ;;
 esac
 

@@ -8,8 +8,7 @@ _apps="$_data/applications"
 _icons="$_data/icons/hicolor/256x256/apps"
 
 mkdir -p "$_apps" "$_icons"
-cp "$_bundle/usr/share/icons/hicolor/256x256/apps/thunderscope.png" \
-    "$_icons/thunderscope.png"
+cp "$_bundle/thunderscope.png" "$_icons/thunderscope.png"
 
 # Escape sed replacement metacharacters in the bundle path.
 _escape_sed() {
@@ -18,7 +17,7 @@ _escape_sed() {
 _bundle_escaped=$(_escape_sed "$_bundle")
 
 sed -e "s|@BUNDLE_DIR@|$_bundle_escaped|g" \
-    "$_bundle/usr/share/applications/thunderscope.desktop" \
+    "$_bundle/thunderscope.desktop" \
     > "$_apps/thunderscope.desktop"
 chmod 0644 "$_apps/thunderscope.desktop" "$_icons/thunderscope.png"
 
