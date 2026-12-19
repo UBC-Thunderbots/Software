@@ -4,8 +4,6 @@ load("@thunderscope_deps//:requirements.bzl", "requirement")
 
 package(default_visibility = ["//visibility:public"])
 
-exports_files(["thunderscope-logo.png"])
-
 compile_pip_requirements(
     name = "requirements",
     src = "requirements.in",
