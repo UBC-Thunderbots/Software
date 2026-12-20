@@ -25,14 +25,6 @@ stage_runfiles(
     prefix = _RUNFILES_PREFIX,
 )
 
-# Bazel's generated _repo_mapping is a symlink into the output base; ship a real file.
-pkg_files(
-    name = "repo_mapping_file",
-    srcs = ["repo_mapping"],
-    prefix = _RUNFILES_PREFIX,
-    renames = {":repo_mapping": "_repo_mapping"},
-)
-
 pkg_mklink(
     name = "python_link",
     link_name = select({
@@ -86,7 +78,6 @@ pkg_filegroup(
     name = "bundle_contents",
     srcs = [
         ":python_link",
-        ":repo_mapping_file",
         ":staged_runfiles",
     ] + select({
         ":macos_arm64": [

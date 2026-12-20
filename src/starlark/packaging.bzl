@@ -45,6 +45,10 @@ def _stage_runfiles_impl(ctx):
         path = _runfile_path(workspace_name, file)
         files["%s/%s" % (ctx.attr.prefix, path)] = file
 
+    files_to_run = ctx.attr.bin[DefaultInfo].files_to_run
+    repo_mapping = files_to_run.repo_mapping_manifest
+    files["%s/_repo_mapping" % (ctx.attr.prefix,)] = repo_mapping
+
     symlinks = []
     for link in runfiles.symlinks.to_list():
         target = link.target_file
