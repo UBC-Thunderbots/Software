@@ -194,9 +194,9 @@ int main(int argc, char** argv)
             runtime_dir + WORLD_STATE_PATH,
             [&](TbotsProto::WorldState input)
             {
+                std::scoped_lock lock(simulator_mutex);
                 avah::AVAH_LOG("GOTSENTWORLDSTATE");
                 avah::AVAH_LOG_PROTO(input);
-                std::scoped_lock lock(simulator_mutex);
                 er_force_sim->setWorldState(input);
 
                 if (!has_sent_world_state_trigger)
