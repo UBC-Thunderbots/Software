@@ -91,6 +91,22 @@ std::vector<DefenderAssignment> getAllDefenderAssignments(
     const TbotsProto::DefensePlayConfig::DefenderAssignmentConfig& config);
 
 /**
+ * Multiplies the coverage rating of every assignment that matches one chosen on the
+ * previous update (same type, target within match_radius_meters), then re-sorts in
+ * decreasing coverage rating. Each previous assignment matches at most one new
+ * assignment (the nearest). This makes the choice of defender assignments sticky so that
+ * near-equal assignments do not flip between updates.
+ *
+ * @param assignments the assignments to adjust, in order of decreasing coverage rating
+ * @param previously_chosen the assignments that were chosen on the previous update
+ * @param multiplier the rating multiplier for a matched assignment (1.0 disables)
+ * @param match_radius_meters how close targets must be to count as the same assignment
+ */
+void applyAssignmentHysteresis(std::vector<DefenderAssignment>& assignments,
+                               const std::vector<DefenderAssignment>& previously_chosen,
+                               double multiplier, double match_radius_meters);
+
+/**
  * Filters out enemy threats with similar positioning/angle to the primary threat
  * (i.e. the first threat in the list). Of the similar threats, only the closest
  * threat to the primary threat is returned in the filtered list.
