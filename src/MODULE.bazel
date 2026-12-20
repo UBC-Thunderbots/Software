@@ -366,18 +366,6 @@ use_repo(arm_toolchain, "arm_none_eabi")
 register_toolchains("//toolchains:motor_board_toolchain")
 
 ##############################################
-# New local repos for our toolchains/compilers
-##############################################
-new_local_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:local.bzl", "new_local_repository")
-
-# libclang-dev is installed into the system through setup_software.sh
-new_local_repository(
-    name = "libclang",
-    build_file = "@//extlibs:libclang.bzl",
-    path = "/usr/lib/llvm-6.0/",
-)
-
-##############################################
 # Workarounds and Fixes Below (hacks)
 ##############################################
 
