@@ -40,6 +40,7 @@ cc_test(
         "//shared/test_util:tbots_gtest_main",
         "//software/test_util",
         "//software/world",
+        "//shared/random:seeds_cc",
     ],
 )
 

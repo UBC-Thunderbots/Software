@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include "proto/primitive/primitive_msg_factory.h"
+#include "shared/random/seeds.h"
 
 class SimulatedMotorServiceTest : public ::testing::Test
 {
@@ -37,7 +38,7 @@ class SimulatedMotorServiceTest : public ::testing::Test
 
     robot_constants::RobotConstants robot_constants =
         robot_constants::createRobotConstants();
-    SimulatedMotorService motor_service{robot_constants, {}, 0};
+    SimulatedMotorService motor_service{robot_constants, {}, seeds::SIM_MOTOR_TEST_SEED};
     TbotsProto::RobotStatus robot_status;
 };
 
@@ -170,8 +171,10 @@ TEST_F(SimulatedMotorServiceTest, same_seed_gives_same_noisy_readings)
 {
     const SimulatedMotorService::NoiseConfig noise_config{.wheel_velocity_stddev_m_per_s =
                                                               0.05};
-    SimulatedMotorService first_motor_service(robot_constants, noise_config, 7);
-    SimulatedMotorService second_motor_service(robot_constants, noise_config, 7);
+    SimulatedMotorService first_motor_service(robot_constants, noise_config,
+                                              seeds::SIM_MOTOR_TEST_SEED_NEW);
+    SimulatedMotorService second_motor_service(robot_constants, noise_config,
+                                               seeds::SIM_MOTOR_TEST_SEED_NEW);
 
     const auto primitive        = makePrimitive(Vector(1.0, 0), AngularVelocity::zero());
     const RobotState true_state = makeTrueState(Vector(1.0, 0), AngularVelocity::zero());
