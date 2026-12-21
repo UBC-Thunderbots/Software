@@ -33,6 +33,7 @@ from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 
 now = datetime.now()
 logger = logging.getLogger(__name__)
+logger.propagate = False
 file_handler = logging.FileHandler(
     f"/tmp/determinism_debug/{now.strftime('%H_%M_%S')}.log"
 )
