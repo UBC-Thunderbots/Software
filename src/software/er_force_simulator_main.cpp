@@ -1,4 +1,6 @@
 #include <boost/program_options.hpp>
+#include <mutex>
+#include <stdexcept>
 
 #include "proto/message_translation/tbots_protobuf.h"
 #include "proto/tbots_software_msgs.pb.h"
@@ -134,6 +136,14 @@ int main(int argc, char** argv)
 
     bool has_sent_world_state_trigger = false;
 
+    struct SyncState
+    {
+        std::condition_variable cv;
+        bool blue_world{true}, blue_primitive{true}, yellow_world{true},
+            yellow_primitive{true};
+    } sync_state;
+
+
     // Inputs
     // World State Input: Configures the ERForceSimulator
     const auto world_state_input = ThreadedProtoUnixListener<TbotsProto::WorldState>(
@@ -159,6 +169,13 @@ int main(int argc, char** argv)
         [&](TbotsProto::World input)
         {
             std::scoped_lock lock(simulator_mutex);
+            if (sync_state.blue_world)
+            {
+                throw std::runtime_error("shouldn't be possible...");
+            }
+            sync_state.blue_world = true;
+            sync_state.cv.notify_one();
+
             blue_vision = input;
         });
 
@@ -167,6 +184,13 @@ int main(int argc, char** argv)
         [&](TbotsProto::World input)
         {
             std::scoped_lock lock(simulator_mutex);
+            if (sync_state.yellow_world)
+            {
+                throw std::runtime_error("shouldn't be possible...");
+            }
+            sync_state.yellow_world = true;
+            sync_state.cv.notify_one();
+
             yellow_vision = input;
         });
 
@@ -177,6 +201,13 @@ int main(int argc, char** argv)
             [&](TbotsProto::PrimitiveSet input)
             {
                 std::scoped_lock lock(simulator_mutex);
+                if (sync_state.yellow_primitive)
+                {
+                    throw std::runtime_error("shouldn't be possible...");
+                }
+                sync_state.yellow_primitive = true;
+                sync_state.cv.notify_one();
+
                 er_force_sim->setYellowRobotPrimitiveSet(
                     input, std::make_unique<TbotsProto::World>(yellow_vision));
             });
@@ -187,6 +218,13 @@ int main(int argc, char** argv)
             [&](TbotsProto::PrimitiveSet input)
             {
                 std::scoped_lock lock(simulator_mutex);
+                if (sync_state.blue_primitive)
+                {
+                    throw std::runtime_error("shouldn't be possible...");
+                }
+                sync_state.blue_primitive = true;
+                sync_state.cv.notify_one();
+
                 er_force_sim->setBlueRobotPrimitiveSet(
                     input, std::make_unique<TbotsProto::World>(blue_vision));
             });
@@ -196,7 +234,21 @@ int main(int argc, char** argv)
         runtime_dir + SIMULATION_TICK_PATH,
         [&](TbotsProto::SimulatorTick input)
         {
-            std::scoped_lock lock(simulator_mutex);
+            std::unique_lock lock(simulator_mutex);
+
+            sync_state.cv.wait(lock,
+                               [&sync_state]
+                               {
+                                   return sync_state.blue_world &&
+                                          sync_state.blue_primitive &&
+                                          sync_state.yellow_world &&
+                                          sync_state.yellow_primitive;
+                               });
+
+            sync_state.blue_world       = false;
+            sync_state.blue_primitive   = false;
+            sync_state.yellow_world     = false;
+            sync_state.yellow_primitive = false;
 
             // Step the simulation and send back the wrapper packets and
             // the robot status msgs
