@@ -171,7 +171,7 @@ int main(int argc, char** argv)
             std::scoped_lock lock(simulator_mutex);
             if (sync_state.blue_world)
             {
-                throw std::runtime_error("shouldn't be possible...");
+                throw std::runtime_error("shouldn't be possible... multiple blue worlds");
             }
             sync_state.blue_world = true;
             sync_state.cv.notify_one();
@@ -186,7 +186,7 @@ int main(int argc, char** argv)
             std::scoped_lock lock(simulator_mutex);
             if (sync_state.yellow_world)
             {
-                throw std::runtime_error("shouldn't be possible...");
+                throw std::runtime_error("shouldn't be possible... multiple yellow worlds");
             }
             sync_state.yellow_world = true;
             sync_state.cv.notify_one();
@@ -203,7 +203,7 @@ int main(int argc, char** argv)
                 std::scoped_lock lock(simulator_mutex);
                 if (sync_state.yellow_primitive)
                 {
-                    throw std::runtime_error("shouldn't be possible...");
+                    throw std::runtime_error("shouldn't be possible... multiple yellow pirmitives");
                 }
                 sync_state.yellow_primitive = true;
                 sync_state.cv.notify_one();
@@ -220,7 +220,7 @@ int main(int argc, char** argv)
                 std::scoped_lock lock(simulator_mutex);
                 if (sync_state.blue_primitive)
                 {
-                    throw std::runtime_error("shouldn't be possible...");
+                    throw std::runtime_error("shouldn't be possible... multiple blue primitives");
                 }
                 sync_state.blue_primitive = true;
                 sync_state.cv.notify_one();
