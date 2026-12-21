@@ -340,6 +340,9 @@ class Gamecontroller:
 
         ci_output_list = self.send_ci_input(ci_input)
 
+        # REMOVE THIS
+        time.sleep(1)
+
         return ci_output_list
 
     def send_ci_input(self, ci_input: protos.CiInput) -> list[protos.CiOutput]:
