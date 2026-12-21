@@ -109,6 +109,7 @@ cc_library(
         "//software/geom:rectangle",
         "//software/util/make_enum",
         "//software/world",
+        "//shared/random:seeds_cc",
     ],
 )
 
@@ -135,6 +136,7 @@ cc_library(
         ":pass_with_rating",
         "//software/optimization:gradient_descent",
         "//software/world",
+        "//shared/random:seeds_cc"
     ],
 )
 
