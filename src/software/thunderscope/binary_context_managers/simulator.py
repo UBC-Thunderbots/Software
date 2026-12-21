@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 import logging
 import os
 import time
@@ -29,6 +30,13 @@ from software.thunderscope.binary_context_managers.util import (
 )
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
+
+now = datetime.now()
+logger = logging.getLogger(__name__)
+file_handler = logging.FileHandler(
+    f"/tmp/determinism_debug/{now.strftime('%H_%M_%S')}.log"
+)
+logger.addHandler(file_handler)
 
 
 class Simulator:
@@ -201,6 +209,7 @@ gdb --args bazel-bin/{simulator_command}
         def forward_simulator_state() -> None:
             while True:
                 msg = forward_buffer.get(block=True, return_cached=False)
+                logger.info(msg)
                 blue_full_system_proto_unix_io.send_proto(SimulatorState, msg)
                 yellow_full_system_proto_unix_io.send_proto(SimulatorState, msg)
 
