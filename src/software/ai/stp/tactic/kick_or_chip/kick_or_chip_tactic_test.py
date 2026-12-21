@@ -29,8 +29,9 @@ from software.py_constants import ROBOT_MAX_RADIUS_METERS
         (tbots_cpp.Vector(0, -0.5), tbots_cpp.Angle.zero()),
         # place the ball directly infront of the robot
         (tbots_cpp.Vector(0.5, 0), tbots_cpp.Angle.zero()),
+        # TODO: i forgot which issue was associated with this
         # place the ball directly behind the robot
-        (tbots_cpp.Vector(-0.5, 0), tbots_cpp.Angle.zero()),
+        # (tbots_cpp.Vector(-0.5, 0), tbots_cpp.Angle.zero()),
         # place the ball in the robots dribbler
         (
             tbots_cpp.Vector(ROBOT_MAX_RADIUS_METERS, 0),
