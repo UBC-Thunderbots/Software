@@ -6,6 +6,7 @@ import os
 import time
 from subprocess import Popen
 from threading import Thread
+import uuid
 
 import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
@@ -30,14 +31,6 @@ from software.thunderscope.binary_context_managers.util import (
 )
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
-
-now = datetime.now()
-logger = logging.getLogger(__name__)
-logger.propagate = False
-file_handler = logging.FileHandler(
-    f"/tmp/determinism_debug/{now.strftime('%H_%M_%S')}.log"
-)
-logger.addHandler(file_handler)
 
 
 class Simulator:
@@ -208,6 +201,14 @@ gdb --args bazel-bin/{simulator_command}
 
         # TODO(#4053): Drop this thread once Simulator has the full-system runtime dirs.
         def forward_simulator_state() -> None:
+            now = datetime.now()
+            logger = logging.getLogger(__name__)
+            logger.propagate = False
+            file_handler = logging.FileHandler(
+                f"/tmp/determinism_debug/{now.strftime('%H_%M_%S')}_{uuid.uuid4()}.log"
+            )
+            logger.addHandler(file_handler)
+
             while True:
                 msg = forward_buffer.get(block=True, return_cached=False)
                 logger.info(msg)
