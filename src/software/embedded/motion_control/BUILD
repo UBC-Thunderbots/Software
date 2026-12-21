@@ -85,3 +85,31 @@ cc_test(
         "//shared/test_util:tbots_gtest_main",
     ],
 )
+
+cc_library(
+    name = "lwpr_feedforward_controller",
+    srcs = [
+        "lwpr_feedforward_controller.cpp",
+    ],
+    hdrs = [
+        "lwpr_feedforward_controller.h",
+    ],
+    deps = [
+        "//shared:robot_constants",
+        "//software/physics:euclidean_to_wheel",
+        "@eigen",
+        "@lwpr",
+    ],
+)
+
+cc_test(
+    name = "lwpr_feedforward_controller_test",
+    srcs = [
+        "lwpr_feedforward_controller_test.cpp",
+    ],
+    deps = [
+        ":lwpr_feedforward_controller",
+        "//shared/test_util:tbots_gtest_main",
+        "//software/test_util",
+    ],
+)

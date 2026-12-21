@@ -10,6 +10,7 @@ MotorService::MotorService(const robot_constants::RobotConstants& robot_constant
     : robot_constants_(robot_constants),
       motor_controller_(std::make_unique<StSpinMotorController>(robot_constants)),
       euclidean_to_four_wheel_(robot_constants),
+      feedforward_controller_(robot_constants),
       dribbler_target_rpm_(0),
       drive_motor_mps_per_rpm_(2 * M_PI * robot_constants.wheel_radius_meters / 60),
       num_tracked_motor_resets_(0)
@@ -17,6 +18,7 @@ MotorService::MotorService(const robot_constants::RobotConstants& robot_constant
 }
 
 void MotorService::poll(const TbotsProto::DirectControlPrimitive& primitive,
+                        const RobotState& robot_state,
                         TbotsProto::RobotStatus& robot_status,
                         const Duration& time_elapsed_since_last_poll)
 {
@@ -29,6 +31,11 @@ void MotorService::poll(const TbotsProto::DirectControlPrimitive& primitive,
     const auto [current_wheel_velocities, dribbler_rpm] = driveMotors();
 
     checkForMotorRunaway(current_wheel_velocities);
+
+    const EuclideanSpace_t estimated_local_velocity = {
+        robot_state.localVelocity().x(), robot_state.localVelocity().y(),
+        robot_state.angularVelocity().toRadians()};
+    feedforward_controller_.updateModel(estimated_local_velocity);
 
     updateTargetVelocities(primitive, time_elapsed_since_last_poll.toSeconds());
 
@@ -47,6 +54,7 @@ void MotorService::setup()
     prev_wheel_velocities_   = WheelSpace_t::Zero();
     target_wheel_velocities_ = WheelSpace_t::Zero();
     dribbler_target_rpm_     = 0;
+    feedforward_controller_.reset();
     motor_controller_->setup();
 }
 
@@ -144,13 +152,18 @@ void MotorService::updateTargetVelocities(
     {
         const auto& direct_velocity = motor_control.direct_velocity_control();
 
-        const EuclideanSpace_t target_euclidean_velocity = {
+        const EuclideanSpace_t desired_euclidean_velocity = {
             direct_velocity.velocity().x_component_meters(),
             direct_velocity.velocity().y_component_meters(),
             direct_velocity.angular_velocity().radians_per_second()};
 
+        const EuclideanSpace_t compensation = feedforward_controller_.predictCompensation(
+            desired_euclidean_velocity, time_elapsed_since_last_poll_s);
+        const EuclideanSpace_t compensated_euclidean_velocity =
+            desired_euclidean_velocity + compensation;
+
         target_wheel_velocities_ =
-            euclidean_to_four_wheel_.getWheelVelocity(target_euclidean_velocity);
+            euclidean_to_four_wheel_.getWheelVelocity(compensated_euclidean_velocity);
     }
 
     // Ramp the target velocities to keep acceleration compared to current velocities

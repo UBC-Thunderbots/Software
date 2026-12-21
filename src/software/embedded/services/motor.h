@@ -7,9 +7,11 @@
 #include "proto/tbots_software_msgs.pb.h"
 #include "shared/robot_constants.h"
 #include "software/embedded/gpio/gpio.h"
+#include "software/embedded/motion_control/lwpr_feedforward_controller.h"
 #include "software/embedded/motor_controller/motor_controller.h"
 #include "software/physics/euclidean_to_wheel.h"
 #include "software/time/duration.h"
+#include "software/world/robot_state.h"
 
 /**
  * A service that drives the robot's four wheel motors (and dribbler depending
@@ -35,11 +37,12 @@ class MotorService
      * update the current motor status.
      *
      * @param primitive DirectControlPrimitive to execute
+     * @param robot_state The current robot state estimated by the robot localizer
      * @param robot_status RobotStatus message to modify with the current motor status
      * @param time_elapsed_since_last_poll The time since the last poll
      */
     void poll(const TbotsProto::DirectControlPrimitive& primitive,
-              TbotsProto::RobotStatus& robot_status,
+              const RobotState& robot_state, TbotsProto::RobotStatus& robot_status,
               const Duration& time_elapsed_since_last_poll);
 
     /**
@@ -116,6 +119,8 @@ class MotorService
     std::unique_ptr<MotorController> motor_controller_;
 
     EuclideanToWheel euclidean_to_four_wheel_;
+
+    LwprFeedforwardVelocityController feedforward_controller_;
 
     WheelSpace_t prev_wheel_velocities_;
     WheelSpace_t target_wheel_velocities_;

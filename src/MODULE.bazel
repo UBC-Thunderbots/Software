@@ -317,6 +317,21 @@ http_archive(
     url = "https://github.com/DarrenLevine/cppcrc/archive/6360eee1c8966d32b2552ce156b135ec6a3235f1.zip",
 )
 
+git_repository(
+    name = "lwpr",
+    build_file = "@//extlibs:lwpr.bzl",
+    commit = "4252d6966d0e11782cee28c0bd3ea643cf281806",
+    # LWPR's CMake/autotools build generates include/lwpr_config.h from a
+    # template. Provide a minimal static one here with no expat/XML support
+    # and single-threaded execution
+    patch_cmds = [
+        "printf '%s\\n' '#ifndef LWPR_CONFIG_H' '#define LWPR_CONFIG_H' " +
+        "'#define HAVE_LIBEXPAT 0' '#define NUM_THREADS 1' " +
+        "'#define LIBRARY_API' '#endif' > include/lwpr_config.h",
+    ],
+    remote = "https://github.com/ipab-slmc/lwpr.git",
+)
+
 # SSL Game Controller binaries, v3.23.0
 http_file(
     name = "ssl_game_controller_linux_amd64",
