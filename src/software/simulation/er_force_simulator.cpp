@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <ranges>
 #include <vector>
 
 #include "extlibs/er_force_sim/src/protobuf/robot.h"
@@ -37,13 +38,8 @@ namespace
 template <typename V>
 std::vector<uint32_t> getSortedKeys(const google::protobuf::Map<uint32_t, V>& map)
 {
-    std::vector<uint32_t> keys;
-    keys.reserve(map.size());
-    for (const auto& entry : map)
-    {
-        keys.emplace_back(entry.first);
-    }
-    std::sort(keys.begin(), keys.end());
+    auto keys = map | std::views::keys | std::ranges::to<std::vector>();
+    std::ranges::sort(keys);
     return keys;
 }
 }  // namespace
@@ -367,8 +363,7 @@ void ErForceSimulator::setBlueRobotPrimitiveSet(
 
 void ErForceSimulator::setRobotPrimitive(
     RobotId id, const TbotsProto::PrimitiveSet& primitive_set_msg,
-    std::map<RobotId, SimulatedRobot>& simulated_robots,
-    const RobotState& robot_state)
+    std::map<RobotId, SimulatedRobot>& simulated_robots, const RobotState& robot_state)
 {
     auto simulated_robot_iter = simulated_robots.find(id);
 
