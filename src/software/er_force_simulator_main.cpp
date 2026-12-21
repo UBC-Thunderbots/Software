@@ -205,6 +205,7 @@ int main(int argc, char** argv)
 
             for (const auto& packet : er_force_sim->getSSLWrapperPackets())
             {
+                // PERF: could only send one, and let thunderscope handle routing
                 blue_ssl_wrapper_output.sendProto(packet);
                 yellow_ssl_wrapper_output.sendProto(packet);
                 autoref_ssl_wrapper_output.sendProto(packet);
