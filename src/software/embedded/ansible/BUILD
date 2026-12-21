@@ -1,7 +1,7 @@
 load("@ansible_deps//:requirements.bzl", "requirement")
+load("@bazel_lib//lib:transitions.bzl", "platform_transition_filegroup")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("@rules_python//python:pip.bzl", "compile_pip_requirements")
-load("//platforms:transitions.bzl", "cross_compiled_filegroup")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -11,12 +11,11 @@ compile_pip_requirements(
     requirements_txt = ":requirements_lock.txt",
 )
 
-cross_compiled_filegroup(
+platform_transition_filegroup(
     name = "robot_binaries",
-    deps = [
-        "//software/embedded:hash_thunderloop_binary.sh",
+    srcs = [
+        "//software/embedded:hash_thunderloop_binary",
         "//software/embedded:setup_openocd_deps",
-        "//software/embedded:setup_robot_software_deps",
         "//software/embedded:thunderloop_main",
         "//software/embedded/linux_configs/pi:pi_files",
         "//software/embedded/linux_configs/systemd:systemd_files",
@@ -24,6 +23,7 @@ cross_compiled_filegroup(
         "//software/embedded/robot_diagnostics_cli:robot_diagnostics_cli_tar",
         "//software/power:powerloop_tar",
     ],
+    target_platform = "//platforms:robot",
 )
 
 py_binary(
