@@ -17,6 +17,7 @@ py_test(
         "//software:conftest",
         "//software/thunderscope:proto_unix_io",
         "//software/thunderscope/replay:proto_player",
+        "//shared/random:seeds_py",
         requirement("pytest"),
     ],
 )

@@ -43,6 +43,7 @@ cc_library(
 #        ":ball_filter",
 #        "//shared/test_util:tbots_gtest_main",
 #        "//software/world:field",
+#        "//shared/random:seeds_cc",
 #    ],
 #)
 

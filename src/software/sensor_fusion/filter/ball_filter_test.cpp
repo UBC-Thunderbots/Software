@@ -7,6 +7,7 @@
 #include <random>
 
 #include "shared/constants.h"
+#include "shared/random/seeds.h"
 #include "software/geom/algorithms/distance.h"
 #include "software/geom/ray.h"
 #include "software/geom/segment.h"
@@ -26,7 +27,7 @@ class BallFilterTest : public ::testing::Test
     void SetUp() override
     {
         // Use a constant seed to results are deterministic
-        random_generator.seed(1);
+        random_generator.seed(seeds::DEFAULT_TEST_SEED);
     }
 
     /**

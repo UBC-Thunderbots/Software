@@ -139,6 +139,7 @@ cc_test(
         "//shared/test_util:tbots_gtest_main",
         "//software/logger",
         "//software/test_util",
+        "//shared/random:seeds_cc"
     ],
 )
 

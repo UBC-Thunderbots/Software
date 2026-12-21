@@ -1,5 +1,5 @@
 """Seeds used for reproducibility in Python code."""
 
+from typing import Final
 
-# DATA_SPLIT: Final = 42
-# MODEL_INIT: Final = 1234
+REPLAY_CORRUPTION_SEED: Final[int] = 0

@@ -4,6 +4,7 @@
 
 #include <random>
 
+#include "shared/random/seeds.h"
 #include "software/logger/logger.h"
 #include "software/test_util/test_util.h"
 
@@ -13,7 +14,9 @@ class BangBangTrajectory2DTest : public testing::Test
     // Use a fixed seed for the random number generator so that the tests are
     // deterministic
     BangBangTrajectory2DTest()
-        : rng(1010), pos_uniform_dist(-10, 10), vel_uniform_dist(-2, 2)
+        : rng(seeds::BANGBANG_TEST_SEED),
+          pos_uniform_dist(-10, 10),
+          vel_uniform_dist(-2, 2)
     {
     }
 
