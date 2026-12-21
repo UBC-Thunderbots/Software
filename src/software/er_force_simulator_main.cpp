@@ -174,7 +174,7 @@ int main(int argc, char** argv)
                 throw std::runtime_error("shouldn't be possible... multiple blue worlds");
             }
             sync_state.blue_world = true;
-            sync_state.cv.notify_one();
+            sync_state.cv.notify_all();
 
             blue_vision = input;
         });
@@ -186,10 +186,11 @@ int main(int argc, char** argv)
             std::scoped_lock lock(simulator_mutex);
             if (sync_state.yellow_world)
             {
-                throw std::runtime_error("shouldn't be possible... multiple yellow worlds");
+                throw std::runtime_error(
+                    "shouldn't be possible... multiple yellow worlds");
             }
             sync_state.yellow_world = true;
-            sync_state.cv.notify_one();
+            sync_state.cv.notify_all();
 
             yellow_vision = input;
         });
@@ -200,13 +201,18 @@ int main(int argc, char** argv)
             runtime_dir + YELLOW_PRIMITIVE_SET,
             [&](TbotsProto::PrimitiveSet input)
             {
-                std::scoped_lock lock(simulator_mutex);
+                std::unique_lock lock(simulator_mutex);
+                sync_state.cv.wait(
+                    lock, [&sync_state]
+                    { return sync_state.yellow_world && sync_state.blue_world; });
+
                 if (sync_state.yellow_primitive)
                 {
-                    throw std::runtime_error("shouldn't be possible... multiple yellow pirmitives");
+                    throw std::runtime_error(
+                        "shouldn't be possible... multiple yellow pirmitives");
                 }
                 sync_state.yellow_primitive = true;
-                sync_state.cv.notify_one();
+                sync_state.cv.notify_all();
 
                 er_force_sim->setYellowRobotPrimitiveSet(
                     input, std::make_unique<TbotsProto::World>(yellow_vision));
@@ -217,13 +223,22 @@ int main(int argc, char** argv)
             runtime_dir + BLUE_PRIMITIVE_SET,
             [&](TbotsProto::PrimitiveSet input)
             {
-                std::scoped_lock lock(simulator_mutex);
+                std::unique_lock lock(simulator_mutex);
+                sync_state.cv.wait(lock,
+                                   [&sync_state]
+                                   {
+                                       return sync_state.blue_world &&
+                                              sync_state.yellow_world &&
+                                              sync_state.yellow_primitive;
+                                   });
+
                 if (sync_state.blue_primitive)
                 {
-                    throw std::runtime_error("shouldn't be possible... multiple blue primitives");
+                    throw std::runtime_error(
+                        "shouldn't be possible... multiple blue primitives");
                 }
                 sync_state.blue_primitive = true;
-                sync_state.cv.notify_one();
+                sync_state.cv.notify_all();
 
                 er_force_sim->setBlueRobotPrimitiveSet(
                     input, std::make_unique<TbotsProto::World>(blue_vision));
