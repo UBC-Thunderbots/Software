@@ -23,12 +23,13 @@
 
 #include <inttypes.h>
 
+#include "shared/random/seeds.h"
 #include "vector.h"
 
 class RNG
 {
    public:
-    explicit RNG(uint32_t seed = 0);
+    explicit RNG(uint32_t seed = seeds::ER_FORCE_SIM_SEED);
 
    public:
     void seed(uint32_t seed);
