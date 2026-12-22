@@ -19,6 +19,7 @@ const std::string SSL_WRAPPER_PATH                       = "/ssl_wrapper";
 const std::string BLUE_SSL_WRAPPER_PATH                  = "/blue_ssl_wrapper";
 const std::string YELLOW_SSL_WRAPPER_PATH                = "/yellow_ssl_wrapper";
 const std::string SSL_REFEREE_PATH                       = "/ssl_referee";
+const std::string SSL_REFEREE_ACK_PATH                   = "/ssl_referee_ack";
 const std::string SENSOR_PROTO_PATH                      = "/sensor_proto";
 const std::string WORLD_STATE_PATH                       = "/world_state";
 const std::string BLUE_ROBOT_STATUS_PATH                 = "/blue_robot_status";

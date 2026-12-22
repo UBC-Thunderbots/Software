@@ -21,6 +21,7 @@ from software.py_constants import (
     ROBOT_STATUS_PATH,
     SENSOR_PROTO_PATH,
     SIMULATOR_STATE_PATH,
+    SSL_REFEREE_ACK_PATH,
     SSL_REFEREE_PATH,
     SSL_WRAPPER_PATH,
     TACTIC_OVERRIDE_PATH,
@@ -264,6 +265,9 @@ gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
         )
         proto_unix_io.attach_unix_receiver(
             self.full_system_runtime_dir, PRIMITIVE_PATH, protos.PrimitiveSet
+        )
+        proto_unix_io.attach_unix_receiver(
+            self.full_system_runtime_dir, SSL_REFEREE_ACK_PATH, protos.RefereeAck
         )
 
         # Inputs to full_system

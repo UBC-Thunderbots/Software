@@ -61,6 +61,8 @@ class UnixSimulatorBackend : public Backend, public Subject<TbotsProto::Thunderb
         replay_bookmark_listener;
 
     // Outputs
+    std::unique_ptr<ThreadedProtoUnixSender<TbotsProto::RefereeAck>>
+        ssl_referee_ack_output;
     std::unique_ptr<ThreadedProtoUnixSender<TbotsProto::World>> world_output;
     std::unique_ptr<ThreadedProtoUnixSender<TbotsProto::PrimitiveSet>> primitive_output;
     std::unique_ptr<ThreadedProtoUnixSender<TbotsProto::ThunderbotsConfig>>

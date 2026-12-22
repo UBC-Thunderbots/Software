@@ -18,3 +18,11 @@ message PrimitiveSet
 
     uint64 sequence_number = 4;
 }
+
+// Sent by full systems when they receive a referee message so the sender can confirm
+// that the message was received
+message RefereeAck
+{
+    uint32 command_counter   = 1;
+    uint64 command_timestamp = 2;
+}

@@ -16,6 +16,20 @@ UnixSimulatorBackend::UnixSimulatorBackend(
     std::string runtime_dir, const std::shared_ptr<ProtoLogger>& proto_logger)
     : proto_logger(proto_logger)
 {
+    // Protobuf Outputs
+    world_output.reset(new ThreadedProtoUnixSender<TbotsProto::World>(
+        runtime_dir + WORLD_PATH, proto_logger));
+
+    primitive_output.reset(new ThreadedProtoUnixSender<TbotsProto::PrimitiveSet>(
+        runtime_dir + PRIMITIVE_PATH, proto_logger));
+
+    ssl_referee_ack_output.reset(new ThreadedProtoUnixSender<TbotsProto::RefereeAck>(
+        runtime_dir + SSL_REFEREE_ACK_PATH));
+
+    dynamic_parameter_update_respone_sender.reset(
+        new ThreadedProtoUnixSender<TbotsProto::ThunderbotsConfig>(
+            runtime_dir + DYNAMIC_PARAMETER_UPDATE_RESPONSE_PATH, proto_logger));
+
     // Protobuf Inputs
     robot_status_input.reset(new ThreadedProtoUnixListener<TbotsProto::RobotStatus>(
         runtime_dir + ROBOT_STATUS_PATH,
@@ -27,7 +41,16 @@ UnixSimulatorBackend::UnixSimulatorBackend(
 
     ssl_referee_input.reset(new ThreadedProtoUnixListener<SSLProto::Referee>(
         runtime_dir + SSL_REFEREE_PATH,
-        [&](SSLProto::Referee& msg) { receiveSSLReferee(msg); }, proto_logger));
+        [&](SSLProto::Referee& msg)
+        {
+            receiveSSLReferee(msg);
+
+            TbotsProto::RefereeAck ack;
+            ack.set_command_counter(msg.command_counter());
+            ack.set_command_timestamp(msg.command_timestamp());
+            ssl_referee_ack_output->sendProto(ack);
+        },
+        proto_logger));
 
     sensor_proto_input.reset(new ThreadedProtoUnixListener<SensorProto>(
         runtime_dir + SENSOR_PROTO_PATH,
@@ -67,17 +90,6 @@ UnixSimulatorBackend::UnixSimulatorBackend(
         new ThreadedProtoUnixListener<TbotsProto::ReplayBookmark>(
             runtime_dir + REPLAY_BOOKMARK_PATH, [](TbotsProto::ReplayBookmark& v) {},
             proto_logger));
-
-    // Protobuf Outputs
-    world_output.reset(new ThreadedProtoUnixSender<TbotsProto::World>(
-        runtime_dir + WORLD_PATH, proto_logger));
-
-    primitive_output.reset(new ThreadedProtoUnixSender<TbotsProto::PrimitiveSet>(
-        runtime_dir + PRIMITIVE_PATH, proto_logger));
-
-    dynamic_parameter_update_respone_sender.reset(
-        new ThreadedProtoUnixSender<TbotsProto::ThunderbotsConfig>(
-            runtime_dir + DYNAMIC_PARAMETER_UPDATE_RESPONSE_PATH, proto_logger));
 }
 
 void UnixSimulatorBackend::receiveThunderbotsConfig(TbotsProto::ThunderbotsConfig request)
