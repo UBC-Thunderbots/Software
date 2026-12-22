@@ -79,6 +79,16 @@ void RobotLocalizer::update(const VisionData& data)
     filter_.state_estimate   = rollback_point->state_estimate;
     filter_.state_covariance = rollback_point->state_covariance;
 
+    // The rollback point is usually slightly older than the vision sample, so predict
+    // across the gap. Otherwise the motion in between is lost on every vision update.
+    const double vision_time_seconds = current_time_seconds_ - data.age_seconds;
+    const double gap_seconds         = vision_time_seconds - rollback_point->time_seconds;
+    if (gap_seconds > 0)
+    {
+        updateFilterPredictionMatrices(gap_seconds);
+        filter_.predict(Eigen::Vector<double, CONTROL_SIZE>::Zero());
+    }
+
     // 2. Drop the rollback point and everything older than it. Its operation is
     //    already reflected in the state we just restored, so it doesn't need to be
     //    replayed again.
@@ -90,7 +100,7 @@ void RobotLocalizer::update(const VisionData& data)
     // 4. Replay the remaining (newer) history, from oldest to newest, recomputing each
     //    predict step's elapsed time from the vision sample's true timestamp so the
     //    inserted correction doesn't skew the replayed intervals.
-    double prev_time = current_time_seconds_ - data.age_seconds;
+    double prev_time = vision_time_seconds;
     for (auto it = history.rbegin(); it != history.rend(); ++it)
     {
         if (const auto* predict_step = std::get_if<PredictStep>(&it->step))
@@ -226,9 +236,8 @@ void RobotLocalizer::updateFilterPredictionMatrices(double delta_time_seconds)
     // the current orientation estimate -- a nonlinear operation, hence the process
     // model function/Jacobian pair instead of a constant matrix.
     //
-    // Velocity itself isn't propagated from its own estimate: it's replaced outright
-    // by the (rotated) control input every step (see control_model below), so f(x)
-    // leaves it at zero and its row of the Jacobian is zero too.
+    // Velocity is carried over unchanged (constant-velocity model) and corrected by
+    // the motor measurements. The control input is not applied (see control_model).
     filter_.process_model_function =
         [delta_time_seconds](Eigen::Vector<double, STATE_SIZE> state)
     {
@@ -250,6 +259,8 @@ void RobotLocalizer::updateFilterPredictionMatrices(double delta_time_seconds)
         next_state(static_cast<Eigen::Index>(StateIndex::ORIENTATION)) =
             theta + delta_time_seconds *
                         state(static_cast<Eigen::Index>(StateIndex::ANGULAR_VELOCITY));
+        next_state(static_cast<Eigen::Index>(StateIndex::X_VELOCITY)) = local_vx;
+        next_state(static_cast<Eigen::Index>(StateIndex::Y_VELOCITY)) = local_vy;
         next_state(static_cast<Eigen::Index>(StateIndex::ANGULAR_VELOCITY)) =
             state(static_cast<Eigen::Index>(StateIndex::ANGULAR_VELOCITY));
 
@@ -288,12 +299,6 @@ void RobotLocalizer::updateFilterPredictionMatrices(double delta_time_seconds)
 
         jacobian(orientation_index, angular_velocity_index) = delta_time_seconds;
 
-        // f leaves velocity at zero regardless of the input state (see
-        // process_model_function above), so its row of the Jacobian is zero, not the
-        // identity default.
-        jacobian(x_velocity_index, x_velocity_index) = 0;
-        jacobian(y_velocity_index, y_velocity_index) = 0;
-
         return jacobian;
     };
 
@@ -331,30 +336,9 @@ void RobotLocalizer::updateFilterPredictionMatrices(double delta_time_seconds)
         0, 0, angular_position_velocity_covariance, 0, 0, angular_velocity_variance;
     // clang-format on
 
-    // Control input is the commanded (target) linear velocity in world space: it
-    // replaces the local velocity state outright, rotated into the robot's local
-    // frame by the current orientation estimate (see process_model_function above,
-    // which then rotates that local velocity back into world space to propagate
-    // position). Position is no longer driven directly from control input here --
-    // that happens through the process model function instead.
-    const double theta =
-        filter_.state_estimate(static_cast<Eigen::Index>(StateIndex::ORIENTATION));
-    const double cos_theta = std::cos(theta);
-    const double sin_theta = std::sin(theta);
-
-    auto& control_model = filter_.control_model;
-    control_model.setZero();
-
-    control_model(static_cast<Eigen::Index>(StateIndex::X_VELOCITY),
-                  static_cast<Eigen::Index>(ControlIndex::X_VELOCITY_TARGET)) = cos_theta;
-    control_model(static_cast<Eigen::Index>(StateIndex::X_VELOCITY),
-                  static_cast<Eigen::Index>(ControlIndex::Y_VELOCITY_TARGET)) = sin_theta;
-
-    control_model(static_cast<Eigen::Index>(StateIndex::Y_VELOCITY),
-                  static_cast<Eigen::Index>(ControlIndex::X_VELOCITY_TARGET)) =
-        -sin_theta;
-    control_model(static_cast<Eigen::Index>(StateIndex::Y_VELOCITY),
-                  static_cast<Eigen::Index>(ControlIndex::Y_VELOCITY_TARGET)) = cos_theta;
+    // Control input (commanded velocity) is intentionally not applied: overwriting
+    // the velocity state with it drowned out the motor measurements.
+    filter_.control_model.setZero();
 }
 
 void RobotLocalizer::updateFilterMeasurementModel(FilterStepType source)
