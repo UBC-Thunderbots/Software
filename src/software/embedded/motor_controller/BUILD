@@ -31,6 +31,7 @@ cc_library(
         "//software/embedded/gpio",
         "//software/logger",
         "//software/physics:euclidean_to_wheel",
+        "//software/world:robot_state",
         "@cppcrc",
     ],
 )

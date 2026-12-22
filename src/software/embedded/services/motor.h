@@ -29,8 +29,10 @@ class MotorService
      * Constructs a new MotorService.
      *
      * @param robot_constants The robot constants
+     * @param robot_id The ID of the robot using this primitive executor
      */
-    explicit MotorService(const robot_constants::RobotConstants& robot_constants);
+    explicit MotorService(const robot_constants::RobotConstants& robot_constants,
+                          const RobotId robot_id);
 
     /**
      * Polls the motor service to execute the given DirectControlPrimitive and
@@ -115,6 +117,7 @@ class MotorService
     bool anyMotorRequiresReset() const;
 
     robot_constants::RobotConstants robot_constants_;
+    RobotId robot_id_;
 
     std::unique_ptr<MotorController> motor_controller_;
 

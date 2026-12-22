@@ -2,13 +2,17 @@
 
 #include <Tracy.hpp>
 
+#include "proto/message_translation/tbots_protobuf.h"
 #include "proto/tbots_software_msgs.pb.h"
 #include "software/embedded/motor_controller/stspin_motor_controller.h"
 #include "software/logger/logger.h"
 
-MotorService::MotorService(const robot_constants::RobotConstants& robot_constants)
+MotorService::MotorService(const robot_constants::RobotConstants& robot_constants,
+                           const RobotId robot_id)
     : robot_constants_(robot_constants),
-      motor_controller_(std::make_unique<StSpinMotorController>(robot_constants)),
+      robot_id_(robot_id),
+      motor_controller_(
+          std::make_unique<StSpinMotorController>(robot_constants, robot_id)),
       euclidean_to_four_wheel_(robot_constants),
       feedforward_controller_(robot_constants),
       dribbler_target_rpm_(0),
@@ -164,6 +168,16 @@ void MotorService::updateTargetVelocities(
 
         target_wheel_velocities_ =
             euclidean_to_four_wheel_.getWheelVelocity(compensated_euclidean_velocity);
+
+        const std::string robot_prefix = "robot_" + std::to_string(robot_id_);
+        LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+            {robot_prefix + "/v_x_desired", desired_euclidean_velocity[0]},
+            {robot_prefix + "/v_y_desired", desired_euclidean_velocity[1]},
+            {robot_prefix + "/v_w_desired", desired_euclidean_velocity[2]},
+            {robot_prefix + "/v_x_compensation", compensated_euclidean_velocity[0]},
+            {robot_prefix + "/v_x_compensation", compensated_euclidean_velocity[1]},
+            {robot_prefix + "/v_x_compensation", compensated_euclidean_velocity[2]},
+        });
     }
 
     // Ramp the target velocities to keep acceleration compared to current velocities
