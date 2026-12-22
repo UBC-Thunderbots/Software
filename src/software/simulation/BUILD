@@ -63,6 +63,7 @@ cc_test(
     deps = [
         ":simulated_imu",
         "//shared/test_util:tbots_gtest_main",
+        "//shared/random:seeds_cc",
     ],
 )
 
