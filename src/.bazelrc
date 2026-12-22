@@ -62,7 +62,7 @@ common --host_per_file_copt=external/.*grpc.*@--GRPC_WAS_NOT_SUPPOSED_TO_BE_BUIL
 build --java_runtime_version=remotejdk_21
 
 # Lock C++ version
-build --cxxopt="-std=c++23"
+build --cxxopt="-std=c++2a"
 
 # Warn variable length arrays only when compiling cpp
 build --per_file_copt=.*\.cpp@-Wvla
