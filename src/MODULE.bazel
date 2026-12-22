@@ -268,9 +268,9 @@ http_archive(
 http_archive(
     name = "tracy",
     build_file = "@//extlibs:tracy.bzl",
-    sha256 = "c24ce6179df7efb8a114fe409d197e26e4b937c6fc1258bea15840b15b1f79ff",
-    strip_prefix = "tracy-37aff70dfa50cf6307b3fee6074d627dc2929143",
-    url = "https://github.com/wolfpld/tracy/archive/37aff70dfa50cf6307b3fee6074d627dc2929143.tar.gz",
+    sha256 = "12e847c3a50e4dba3f7d05d3b0abce4c8d635fec979b6ba9395ce8e863d96dec",
+    strip_prefix = "tracy-f2a4f2529e7e71844c9e434b877770a21ecf7587",
+    url = "https://github.com/wolfpld/tracy/archive/f2a4f2529e7e71844c9e434b877770a21ecf7587.tar.gz",
 )
 
 http_archive(
@@ -364,18 +364,6 @@ arm_toolchain.arm_none_eabi()
 use_repo(arm_toolchain, "arm_none_eabi")
 
 register_toolchains("//toolchains:motor_board_toolchain")
-
-##############################################
-# New local repos for our toolchains/compilers
-##############################################
-new_local_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:local.bzl", "new_local_repository")
-
-# libclang-dev is installed into the system through setup_software.sh
-new_local_repository(
-    name = "libclang",
-    build_file = "@//extlibs:libclang.bzl",
-    path = "/usr/lib/llvm-6.0/",
-)
 
 ##############################################
 # Workarounds and Fixes Below (hacks)
