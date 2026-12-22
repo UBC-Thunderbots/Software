@@ -3,7 +3,7 @@
 #include <random>
 
 #include "proto/parameters.pb.h"
-#include "shared/random/seeds.h"
+#include "shared/constants.h"
 #include "software/ai/passing/cost_function.h"
 #include "software/ai/passing/pass_with_rating.h"
 #include "software/optimization/gradient_descent_optimizer.hpp"
@@ -74,7 +74,7 @@ class PassGenerator
     std::map<RobotId, Point> previous_best_receiving_positions_;
 
     // the random seed used to initialize the random number generator
-    static constexpr int RNG_SEED = seeds::PASS_RECEIVE_SEED;
+    static constexpr int RNG_SEED = DEFAULT_SEED;
 
     // A random number generator for use across the class
     std::mt19937 random_num_gen_;

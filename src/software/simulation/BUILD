@@ -37,7 +37,7 @@ cc_test(
     deps = [
         ":er_force_simulator",
         "//proto/message_translation:er_force_world",
-        "//shared/random:seeds_cc",
+        "//shared:constants",
         "//shared/test_util:tbots_gtest_main",
         "//software/test_util",
         "//software/world",
@@ -62,7 +62,7 @@ cc_test(
     srcs = ["simulated_imu_test.cpp"],
     deps = [
         ":simulated_imu",
-        "//shared/random:seeds_cc",
+        "//shared:constants",
         "//shared/test_util:tbots_gtest_main",
     ],
 )
@@ -86,7 +86,7 @@ cc_test(
     deps = [
         ":simulated_motor",
         "//proto/primitive:primitive_msg_factory",
-        "//shared/random:seeds_cc",
+        "//shared:constants",
         "//shared/test_util:tbots_gtest_main",
     ],
 )

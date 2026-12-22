@@ -14,7 +14,6 @@ py_test(
     deps = [
         "//extlibs/er_force_sim/src/protobuf:erforce_py_proto",
         "//proto:import_all_protos",
-        "//shared/random:seeds_py",
         "//software:conftest",
         "//software/thunderscope:proto_unix_io",
         "//software/thunderscope/replay:proto_player",

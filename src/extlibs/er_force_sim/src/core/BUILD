@@ -9,6 +9,6 @@ cc_library(
     ),
     hdrs = glob(["*.h"]),
     deps = [
-        "//shared/random:seeds_cc",
+        "//shared:constants",
     ],
 )
