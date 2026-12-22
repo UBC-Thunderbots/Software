@@ -87,6 +87,7 @@ cc_test(
         ":simulated_motor",
         "//proto/primitive:primitive_msg_factory",
         "//shared/test_util:tbots_gtest_main",
+        "//shared/random:seeds_cc",
     ],
 )
 
