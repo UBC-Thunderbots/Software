@@ -135,6 +135,21 @@ struct RobotConstants
 
     // The variance of the IMU sensor
     double imu_variance;
+
+    // Robot dynamics parameters used by the dynamic current feedforward
+    // (see DynamicFeedforward). These need to be identified on the real robot.
+
+    // Total mass of the robot [kg]
+    float robot_mass_kg;
+
+    // Moment of inertia of the robot about its vertical axis [kg*m^2]
+    float robot_moment_of_inertia_kg_m_2;
+
+    // Moment of inertia of one wheel plus its motor rotor about the wheel axle [kg*m^2]
+    float wheel_moment_of_inertia_kg_m_2;
+
+    // Drive motor torque constant, mapping Iq current to shaft torque [N*m/A]
+    float motor_torque_constant_nm_per_a;
 };
 
 /**

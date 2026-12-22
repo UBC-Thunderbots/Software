@@ -10,6 +10,8 @@ MotorService::MotorService(const robot_constants::RobotConstants& robot_constant
     : robot_constants_(robot_constants),
       motor_controller_(std::make_unique<StSpinMotorController>(robot_constants)),
       euclidean_to_four_wheel_(robot_constants),
+      dynamic_feedforward_(robot_constants, DYNAMIC_FEEDFORWARD_GAIN,
+                           MAX_DYNAMIC_FEEDFORWARD_CURRENT_A),
       dribbler_target_rpm_(0),
       drive_motor_mps_per_rpm_(2 * M_PI * robot_constants.wheel_radius_meters / 60),
       num_tracked_motor_resets_(0)
@@ -44,9 +46,10 @@ void MotorService::poll(const TbotsProto::DirectControlPrimitive& primitive,
 
 void MotorService::setup()
 {
-    prev_wheel_velocities_   = WheelSpace_t::Zero();
-    target_wheel_velocities_ = WheelSpace_t::Zero();
-    dribbler_target_rpm_     = 0;
+    prev_wheel_velocities_             = WheelSpace_t::Zero();
+    target_wheel_velocities_           = WheelSpace_t::Zero();
+    target_wheel_feedforward_currents_ = WheelSpace_t::Zero();
+    dribbler_target_rpm_               = 0;
     motor_controller_->setup();
 }
 
@@ -70,19 +73,26 @@ std::pair<WheelSpace_t, double> MotorService::driveMotors()
     const Eigen::Vector4<int> target_wheel_rpms =
         (target_wheel_velocities_ / drive_motor_mps_per_rpm_).cast<int>();
 
+    const Eigen::Vector4<int> feedforward_currents_ma =
+        (target_wheel_feedforward_currents_ * 1000.0).array().round().cast<int>();
+
     const Eigen::Vector4<int> current_wheel_rpms = {
         motor_controller_->readThenWriteVelocity(
-            MotorIndex::FRONT_RIGHT, target_wheel_rpms[FRONT_RIGHT_WHEEL_SPACE_INDEX]),
+            MotorIndex::FRONT_RIGHT, target_wheel_rpms[FRONT_RIGHT_WHEEL_SPACE_INDEX],
+            feedforward_currents_ma[FRONT_RIGHT_WHEEL_SPACE_INDEX]),
         motor_controller_->readThenWriteVelocity(
-            MotorIndex::FRONT_LEFT, target_wheel_rpms[FRONT_LEFT_WHEEL_SPACE_INDEX]),
+            MotorIndex::FRONT_LEFT, target_wheel_rpms[FRONT_LEFT_WHEEL_SPACE_INDEX],
+            feedforward_currents_ma[FRONT_LEFT_WHEEL_SPACE_INDEX]),
         motor_controller_->readThenWriteVelocity(
-            MotorIndex::BACK_LEFT, target_wheel_rpms[BACK_LEFT_WHEEL_SPACE_INDEX]),
+            MotorIndex::BACK_LEFT, target_wheel_rpms[BACK_LEFT_WHEEL_SPACE_INDEX],
+            feedforward_currents_ma[BACK_LEFT_WHEEL_SPACE_INDEX]),
         motor_controller_->readThenWriteVelocity(
-            MotorIndex::BACK_RIGHT, target_wheel_rpms[BACK_RIGHT_WHEEL_SPACE_INDEX]),
+            MotorIndex::BACK_RIGHT, target_wheel_rpms[BACK_RIGHT_WHEEL_SPACE_INDEX],
+            feedforward_currents_ma[BACK_RIGHT_WHEEL_SPACE_INDEX]),
     };
 
     const double dribbler_rpm = motor_controller_->readThenWriteVelocity(
-        MotorIndex::DRIBBLER, dribbler_target_rpm_);
+        MotorIndex::DRIBBLER, dribbler_target_rpm_, 0);
 
     const WheelSpace_t current_wheel_velocities =
         current_wheel_rpms.cast<double>() * drive_motor_mps_per_rpm_;
@@ -128,6 +138,10 @@ void MotorService::updateTargetVelocities(
 {
     const TbotsProto::MotorControl& motor_control = primitive.motor_control();
 
+    // Only velocity control from a planned trajectory carries an acceleration to
+    // feed forward
+    target_wheel_feedforward_currents_ = WheelSpace_t::Zero();
+
     // Get target wheel velocities from the primitive
     if (motor_control.has_direct_per_wheel_control())
     {
@@ -151,6 +165,19 @@ void MotorService::updateTargetVelocities(
 
         target_wheel_velocities_ =
             euclidean_to_four_wheel_.getWheelVelocity(target_euclidean_velocity);
+
+        if (direct_velocity.has_feedforward_acceleration() ||
+            direct_velocity.has_feedforward_angular_acceleration())
+        {
+            const EuclideanSpace_t target_euclidean_acceleration = {
+                direct_velocity.feedforward_acceleration().x_component_meters(),
+                direct_velocity.feedforward_acceleration().y_component_meters(),
+                direct_velocity.feedforward_angular_acceleration()
+                    .radians_per_second_squared()};
+
+            target_wheel_feedforward_currents_ =
+                dynamic_feedforward_.getWheelCurrents(target_euclidean_acceleration);
+        }
     }
 
     // Ramp the target velocities to keep acceleration compared to current velocities

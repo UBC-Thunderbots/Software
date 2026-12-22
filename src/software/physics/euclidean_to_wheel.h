@@ -59,6 +59,21 @@ class EuclideanToWheel
      */
     EuclideanSpace_t getEuclideanVelocity(const WheelSpace_t& wheel_velocity) const;
 
+    /**
+     * Splits a desired body wrench across the four wheels.
+     *
+     * The wheel forces f relate to the body wrench F by F = D^T * f, where D is the
+     * Euclidean to wheel velocity matrix. D^T is 3x4, so there are infinitely many
+     * solutions; this returns the minimum norm one, f = pinv(D^T) * F, which is the
+     * combination with the least internal force (wheels fighting each other).
+     *
+     * @param body_wrench The desired body wrench: force along X [N], force along Y [N]
+     * and torque about the robot centre [N*m], in the robot's local frame.
+     * @return The force each wheel must apply along its rolling direction [N], with the
+     * same sign convention as the wheel velocities.
+     */
+    WheelSpace_t getWheelForces(const EuclideanSpace_t& body_wrench) const;
+
 
     /**
      * Ramp the velocity over the given timestep and set the target velocity on the motor.

@@ -186,6 +186,7 @@ TbotsProto::DirectControlPrimitive PrimitiveExecutor::stepPrimitive(
                 current_primitive_.move().auto_chip_or_kick());
 
             output = prim->direct_control();
+            setFeedforwardAcceleration(delta_time, output);
             break;
         }
         case TbotsProto::Primitive::PRIMITIVE_NOT_SET:
@@ -224,6 +225,31 @@ void PrimitiveExecutor::setPrevCommandedVelocity(const Vector& local_velocity,
     prev_target_global_velocity_ =
         localToGlobalVelocity(local_velocity, robot_state_.orientation());
     prev_target_angular_velocity_ = angular_velocity;
+}
+
+void PrimitiveExecutor::setFeedforwardAcceleration(
+    const Duration& delta_time, TbotsProto::DirectControlPrimitive& output) const
+{
+    const double linear_lookahead_time_s =
+        (time_since_linear_trajectory_creation_ + delta_time).toSeconds();
+    const double angular_lookahead_time_s =
+        (time_since_angular_trajectory_creation_ + delta_time).toSeconds();
+
+    // The force on the robot expressed in its local frame is m * R^T * a_global, so
+    // the global acceleration only needs to be rotated into the local frame
+    const Vector local_acceleration =
+        globalToLocalVelocity(trajectory_path_->getAcceleration(linear_lookahead_time_s),
+                              robot_state_.orientation());
+    const AngularAcceleration angular_acceleration =
+        angular_trajectory_->getAcceleration(angular_lookahead_time_s);
+
+    TbotsProto::MotorControl::DirectVelocityControl& direct_velocity_control =
+        *output.mutable_motor_control()->mutable_direct_velocity_control();
+
+    *direct_velocity_control.mutable_feedforward_acceleration() =
+        *createVectorProto(local_acceleration);
+    direct_velocity_control.mutable_feedforward_angular_acceleration()
+        ->set_radians_per_second_squared(angular_acceleration.toRadians());
 }
 
 void PrimitiveExecutor::sendLinearMotionToPlotJuggler(

@@ -28,16 +28,18 @@ class StSpinMotorController : public MotorController
 
     const MotorFaultIndicator& checkFaults(MotorIndex motor) override;
 
-    int readThenWriteVelocity(MotorIndex motor, int target_velocity) override;
+    int readThenWriteVelocity(MotorIndex motor, int target_velocity,
+                              int feedforward_current_ma) override;
 
     void immediatelyDisable() override;
 
    private:
     using OutgoingMessage =
         std::variant<NoOpMessage, SetResponseTypeMessage, SetTargetSpeedMessage,
-                     SetTargetTorqueMessage, SetPidTorqueKpKiMessage,
-                     SetPidFluxKpKiMessage, SetPidSpeedKpKiMessage,
-                     SetSpeedFeedForwardKaKvMessage, SetSpeedFeedForwardKsMessage>;
+                     SetTargetSpeedAndCurrentFeedForwardMessage, SetTargetTorqueMessage,
+                     SetPidTorqueKpKiMessage, SetPidFluxKpKiMessage,
+                     SetPidSpeedKpKiMessage, SetSpeedFeedForwardKaKvMessage,
+                     SetSpeedFeedForwardKsMessage>;
 
     // Length of message (in number of bytes)
     static constexpr unsigned int MESSAGE_SIZE = 10;
@@ -70,6 +72,11 @@ class StSpinMotorController : public MotorController
     static constexpr int SPEED_PID_INTEGRAL_GAIN      = 535;
     static constexpr int TORQUE_PID_PROPORTIONAL_GAIN = 336;
     static constexpr int TORQUE_PID_INTEGRAL_GAIN     = 170;
+
+    // Maximum magnitude of the current feedforward sent to the motor driver [mA].
+    // This is the motors' sustained current rating (the 9.5 A Iq limit is peak only),
+    // and matches DYNAMIC_FF_IQ_MAX_A on the motor driver firmware.
+    static constexpr int MAX_FEEDFORWARD_CURRENT_MA = 3500;
 
     robot_constants::RobotConstants robot_constants_;
 

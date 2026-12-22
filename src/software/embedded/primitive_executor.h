@@ -94,6 +94,20 @@ class PrimitiveExecutor
     AngularVelocity stepTargetAngularVelocity(const Duration& delta_time);
 
     /**
+     * Sets the planned acceleration of the current Move trajectories on the direct
+     * control output, for the motor service to compute the dynamic current feedforward.
+     *
+     * The acceleration is taken from the planned trajectories (not differentiated from
+     * measured velocity) and evaluated one control cycle ahead, to account for the
+     * delay before the motors act on the command.
+     *
+     * @param delta_time The elapsed time since the last step, used as the lookahead
+     * @param output The direct control primitive to set the feedforward acceleration on
+     */
+    void setFeedforwardAcceleration(const Duration& delta_time,
+                                    TbotsProto::DirectControlPrimitive& output) const;
+
+    /**
      * Sends the position, local velocity, and target local velocity to PlotJuggler.
      *
      * @param target_local_velocity The local velocity being sent to the next direct

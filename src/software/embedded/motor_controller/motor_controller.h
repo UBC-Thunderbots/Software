@@ -38,9 +38,13 @@ class MotorController
      *
      * @param motor the motor to command
      * @param target_velocity the desired target velocity for the motor in mechanical RPM
+     * @param feedforward_current_ma a current [mA] to add to the output of the motor's
+     * speed loop, so the speed loop only has to correct the remaining error. Use 0 for
+     * no feedforward
      * @return the current measured velocity of the motor in mechanical RPM
      */
-    virtual int readThenWriteVelocity(MotorIndex motor, int target_velocity) = 0;
+    virtual int readThenWriteVelocity(MotorIndex motor, int target_velocity,
+                                      int feedforward_current_ma) = 0;
 
     /**
      * Immediately disables all motors.

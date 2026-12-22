@@ -29,6 +29,7 @@ class StSpinMotorControllerTest
         bool help                = false;
         std::string mode         = "speed";
         int setpoint_duration_ms = 2000;
+        int16_t feedforward_ma   = 0;
         std::vector<int16_t> setpoints;
         std::unordered_set<MotorIndex> enabled_motors;
         PidOption torque_pid;
@@ -91,7 +92,14 @@ class StSpinMotorControllerTest
             }
 
             StSpinMotorController::OutgoingMessage command_message;
-            if (args_.mode == "speed")
+            if (args_.mode == "speed" && args_.feedforward_ma != 0)
+            {
+                command_message = SetTargetSpeedAndCurrentFeedForwardMessage{
+                    .motor_target_speed_rpm = setpoint,
+                    .feedforward_current_ma = args_.feedforward_ma,
+                };
+            }
+            else if (args_.mode == "speed")
             {
                 command_message = SetTargetSpeedMessage{
                     .motor_enabled          = true,
@@ -220,6 +228,8 @@ int main(int argc, char** argv)
             "Comma-separated setpoints (required)")
         ("setpoint_duration", boost::program_options::value<int>(&args.setpoint_duration_ms),
             "Duration to hold each setpoint in milliseconds")
+        ("feedforward_ma", boost::program_options::value<int16_t>(&args.feedforward_ma),
+            "Current feedforward added to the speed loop output in speed mode [mA]")
         ("enabled_motors", boost::program_options::value<std::string>(),
             "Motors to enable: 'all' (default) or comma-separated list (e.g. 'fl,fr,bl,br')")
         ("torque_kp", boost::program_options::value<int16_t>(), "Torque PID Kp")

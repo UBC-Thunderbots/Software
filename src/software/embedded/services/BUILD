@@ -10,6 +10,7 @@ cc_library(
         "//proto:tbots_cc_proto",
         "//shared:robot_constants",
         "//software/embedded/gpio",
+        "//software/embedded/motion_control:dynamic_feedforward",
         "//software/embedded/motor_controller",
         "//software/embedded/motor_controller:motor_fault_indicator",
         "//software/logger",

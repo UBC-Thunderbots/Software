@@ -47,6 +47,21 @@ cc_library(
 )
 
 cc_library(
+    name = "dynamic_feedforward",
+    srcs = [
+        "dynamic_feedforward.cpp",
+    ],
+    hdrs = [
+        "dynamic_feedforward.h",
+    ],
+    deps = [
+        "//shared:robot_constants",
+        "//software/logger",
+        "//software/physics:euclidean_to_wheel",
+    ],
+)
+
+cc_library(
     name = "pid_controller",
     hdrs = [
         "pid_controller.h",
@@ -82,6 +97,17 @@ cc_test(
     ],
     deps = [
         ":orientation_controller",
+        "//shared/test_util:tbots_gtest_main",
+    ],
+)
+
+cc_test(
+    name = "dynamic_feedforward_test",
+    srcs = [
+        "dynamic_feedforward_test.cpp",
+    ],
+    deps = [
+        ":dynamic_feedforward",
         "//shared/test_util:tbots_gtest_main",
     ],
 )

@@ -174,19 +174,36 @@ void StSpinMotorController::updateFaults(const MotorIndex motor,
 }
 
 int StSpinMotorController::readThenWriteVelocity(const MotorIndex motor,
-                                                 const int target_velocity)
+                                                 const int target_velocity,
+                                                 const int feedforward_current_ma)
 {
     if (motor == MotorIndex::DRIBBLER)
     {
         return 0;
     }
 
-    const auto outgoing_message = SetTargetSpeedMessage{
-        .motor_enabled          = motor_status_.at(motor).enabled,
-        .motor_target_speed_rpm = static_cast<int16_t>(target_velocity),
-    };
+    const bool motor_enabled = motor_status_.at(motor).enabled;
+    const auto feedforward   = static_cast<int16_t>(std::clamp(
+        feedforward_current_ma, -MAX_FEEDFORWARD_CURRENT_MA, MAX_FEEDFORWARD_CURRENT_MA));
 
-    sendAndReceiveMessage(motor, outgoing_message);
+    // Without a feedforward, send the plain target speed message, which also
+    // clears any feedforward previously set on the motor driver
+    if (motor_enabled && feedforward != 0)
+    {
+        sendAndReceiveMessage(motor, SetTargetSpeedAndCurrentFeedForwardMessage{
+                                         .motor_target_speed_rpm =
+                                             static_cast<int16_t>(target_velocity),
+                                         .feedforward_current_ma = feedforward,
+                                     });
+    }
+    else
+    {
+        sendAndReceiveMessage(motor, SetTargetSpeedMessage{
+                                         .motor_enabled = motor_enabled,
+                                         .motor_target_speed_rpm =
+                                             static_cast<int16_t>(target_velocity),
+                                     });
+    }
 
     return motor_status_.at(motor).speed;
 }
@@ -196,7 +213,7 @@ void StSpinMotorController::immediatelyDisable()
     for (const MotorIndex motor : reflective_enum::values<MotorIndex>())
     {
         motor_status_[motor].enabled = false;
-        readThenWriteVelocity(motor, 0);
+        readThenWriteVelocity(motor, 0, 0);
     }
 }
 
@@ -328,6 +345,20 @@ void StSpinMotorController::populateTx(const MotorIndex motor,
                     static_cast<uint8_t>(0xFF & (message.motor_target_speed_rpm >> 8));
                 tx[opcode_index + 3] =
                     static_cast<uint8_t>(0xFF & message.motor_target_speed_rpm);
+            }
+            else if constexpr (std::is_same_v<T,
+                                              SetTargetSpeedAndCurrentFeedForwardMessage>)
+            {
+                tx[opcode_index] = static_cast<uint8_t>(
+                    StSpinOpcode::SET_TARGET_SPEED_AND_CURRENT_FEED_FORWARD);
+                tx[opcode_index + 1] =
+                    static_cast<uint8_t>(0xFF & (message.motor_target_speed_rpm >> 8));
+                tx[opcode_index + 2] =
+                    static_cast<uint8_t>(0xFF & message.motor_target_speed_rpm);
+                tx[opcode_index + 3] =
+                    static_cast<uint8_t>(0xFF & (message.feedforward_current_ma >> 8));
+                tx[opcode_index + 4] =
+                    static_cast<uint8_t>(0xFF & message.feedforward_current_ma);
             }
             else if constexpr (std::is_same_v<T, SetTargetTorqueMessage>)
             {

@@ -59,7 +59,17 @@ RobotConstants createRobotConstants()
 
         // Imu variance set here for dependency issues
         .imu_variance = (4.0 * 14.4222 / 1000.0 * M_PI / 180.0) *
-                        (4.0 * 14.4222 / 1000.0 * M_PI / 180.0)};
+                        (4.0 * 14.4222 / 1000.0 * M_PI / 180.0),
+
+        // Dynamics parameters for the dynamic current feedforward.
+        // TODO: these are first estimates and must be identified on the robot.
+        .robot_mass_kg = 2.5f,
+        // Approximated as a uniform disc of radius ROBOT_MAX_RADIUS_METERS
+        .robot_moment_of_inertia_kg_m_2 = 0.0101f,
+        .wheel_moment_of_inertia_kg_m_2 = 2.0e-5f,
+        // From the MDv6.5 firmware motor parameters (Ke = 3.1 Vrms ph-ph / krpm),
+        // converted to N*m per amp of Iq amplitude
+        .motor_torque_constant_nm_per_a = 0.0363f};
 }
 #elif CHECK_VERSION(2021)
 constexpr RobotConstants createRobotConstants()

@@ -332,3 +332,47 @@ TEST_F(EuclideanToWheelTest, test_velocity_both_ramps)
 
     EXPECT_LE(ramped_wheel_velocity.cwiseAbs().maxCoeff(), max_allowable_wheel_velocity);
 }
+
+TEST_F(EuclideanToWheelTest, test_wheel_forces_zero_wrench)
+{
+    EXPECT_TRUE(TestUtil::equalWithinTolerance(
+        WheelSpace_t::Zero(),
+        euclidean_to_four_wheel.getWheelForces(EuclideanSpace_t::Zero()), 1e-9));
+}
+
+TEST_F(EuclideanToWheelTest, test_wheel_forces_reproduce_body_wrench)
+{
+    // The wheel forces must do the same work as the body wrench for any body velocity
+    // (F . v == f . (D * v)), i.e. D^T * f == F
+    const std::vector<EuclideanSpace_t> wrenches = {
+        {1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}, {2.5, -1.3, 0.4}};
+
+    for (const EuclideanSpace_t& wrench : wrenches)
+    {
+        const WheelSpace_t wheel_forces = euclidean_to_four_wheel.getWheelForces(wrench);
+
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            EuclideanSpace_t unit_velocity = EuclideanSpace_t::Zero();
+            unit_velocity[axis]            = 1.0;
+
+            const WheelSpace_t wheel_velocity =
+                euclidean_to_four_wheel.getWheelVelocity(unit_velocity);
+
+            EXPECT_NEAR(wrench[axis], wheel_forces.dot(wheel_velocity), 1e-6);
+        }
+    }
+}
+
+TEST_F(EuclideanToWheelTest, test_wheel_forces_forward_push_left_right_symmetric)
+{
+    // A pure forward force should be shared symmetrically between the left and right
+    // wheels (they have opposite sign because they spin in opposite directions)
+    const WheelSpace_t wheel_forces =
+        euclidean_to_four_wheel.getWheelForces({1.0, 0.0, 0.0});
+
+    EXPECT_NEAR(wheel_forces[FRONT_RIGHT_WHEEL_SPACE_INDEX],
+                -wheel_forces[FRONT_LEFT_WHEEL_SPACE_INDEX], 1e-9);
+    EXPECT_NEAR(wheel_forces[BACK_RIGHT_WHEEL_SPACE_INDEX],
+                -wheel_forces[BACK_LEFT_WHEEL_SPACE_INDEX], 1e-9);
+}

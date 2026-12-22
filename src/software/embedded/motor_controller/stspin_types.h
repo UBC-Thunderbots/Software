@@ -13,6 +13,8 @@ enum class StSpinOpcode
     SET_PID_SPEED_KP_KI          = 0x06,
     SET_SPEED_FEED_FORWARD_KA_KV = 0x07,
     SET_SPEED_FEED_FORWARD_KS    = 0x08,
+    // Sets the target speed together with a current feedforward, and enables the motor
+    SET_TARGET_SPEED_AND_CURRENT_FEED_FORWARD = 0x09,
 };
 
 enum class StSpinResponseType
@@ -50,6 +52,13 @@ struct SetTargetSpeedMessage
 {
     bool motor_enabled;
     int16_t motor_target_speed_rpm;
+};
+
+struct SetTargetSpeedAndCurrentFeedForwardMessage
+{
+    int16_t motor_target_speed_rpm;
+    // Current added to the output of the speed loop [mA]
+    int16_t feedforward_current_ma;
 };
 
 struct SetTargetTorqueMessage

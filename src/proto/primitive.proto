@@ -171,6 +171,11 @@ message MotorControl
     {
         Vector velocity                  = 1;
         AngularVelocity angular_velocity = 2;
+
+        // Planned local acceleration of the robot, used to compute the dynamic
+        // current feedforward for each wheel. Leave unset for no feedforward.
+        Vector feedforward_acceleration                  = 3;
+        AngularAcceleration feedforward_angular_acceleration = 4;
     }
 
     oneof drive_control
