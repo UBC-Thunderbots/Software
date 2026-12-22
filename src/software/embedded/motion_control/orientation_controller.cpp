@@ -9,10 +9,8 @@ AngularVelocity OrientationController::step(
     // feedforward trajectory angular velocity with small pid control effort
     const Angle error_angular =
         (target_trajectory.getPosition(elapsed_time.toSeconds()) - orientation).clamp();
-    const double pid_decay =
-        std::exp(-elapsed_time.toSeconds() / PID_DECAY_TIME_CONSTANT_S);
     const AngularVelocity pid_effort_angular = AngularVelocity::fromRadians(
-        w_pid_.step(error_angular.toRadians(), delta_time.toSeconds()) * pid_decay);
+        w_pid_.step(error_angular.toRadians(), delta_time.toSeconds()));
 
     AngularVelocity angular_velocity =
         target_trajectory.getVelocity(elapsed_time.toSeconds()) + pid_effort_angular;

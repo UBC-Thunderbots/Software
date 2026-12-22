@@ -364,6 +364,7 @@ if __name__ == "__main__":
                     run_sudo=args.sudo,
                     log_level=args.log_level,
                     interface=args.interface,
+                    disable_obstacles=True,
                 ) as full_system:
                     full_system.setup_proto_unix_io(current_proto_unix_io)
 

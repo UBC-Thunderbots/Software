@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 
 #include "proto/primitive/primitive_types.h"
 #include "software/ai/navigator/trajectory/bang_bang_trajectory_1d_angular.h"
@@ -64,6 +65,18 @@ class MovePrimitive : public Primitive
         TbotsProto::ObstacleList& obstacle_list_out,
         TbotsProto::PathVisualization& path_visualization_out) const override;
 
+    /**
+     * Globally enable/disable obstacle avoidance for all move primitives. When
+     * disabled, no obstacles (field, virtual, robot or ball) are added and robots
+     * path straight to their destination.
+     *
+     * @param disabled true to disable all obstacles
+     */
+    static void setObstaclesDisabled(bool disabled)
+    {
+        obstacles_disabled = disabled;
+    }
+
    private:
     /**
      * Helper for filling the `obstacles` vector with the obstacles that the primitive
@@ -104,4 +117,6 @@ class MovePrimitive : public Primitive
     constexpr static unsigned int PROTO_DEDUPER_WINDOW_SIZE           = 5;
 
     inline static VisProtoDeduper vis_proto_deduper{PROTO_DEDUPER_WINDOW_SIZE};
+
+    inline static std::atomic<bool> obstacles_disabled{false};
 };

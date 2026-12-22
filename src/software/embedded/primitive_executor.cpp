@@ -72,8 +72,16 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
             distance(predicted_position, createPoint(xy_traj_params.destination())) >
                 LINEAR_DESTINATION_THRESHOLD_METERS;
 
-        if (linear_route_changed || linear_stalled || linear_drifted_after_finish)
+        const bool linear_replan =
+            linear_route_changed || linear_stalled || linear_drifted_after_finish;
+        if (linear_replan)
         {
+            LOG(INFO) << "Robot " << robot_id_ << " linear replan:"
+                      << (linear_route_changed ? " route_changed" : "")
+                      << (linear_stalled ? " stalled" : "")
+                      << (linear_drifted_after_finish ? " drifted_after_finish" : "")
+                      << " (t=" << time_since_linear_trajectory_creation_.toSeconds()
+                      << " s)";
             trajectory_path_ = createTrajectoryPathFromParams(
                 xy_traj_params, robot_state_.velocity(), robot_constants_);
             last_xy_traj_params_ = xy_traj_params;
@@ -106,12 +114,39 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
             predicted_orientation.minDiff(final_angle) >
                 Angle::fromDegrees(ANGULAR_DESTINATION_THRESHOLD_DEGREES);
 
-        if (angular_target_changed || angular_stalled || angular_drifted_after_finish)
+        const bool angular_replan =
+            angular_target_changed || angular_stalled || angular_drifted_after_finish;
+        if (angular_replan)
         {
+            LOG(INFO) << "Robot " << robot_id_ << " angular replan:"
+                      << (angular_target_changed ? " target_changed" : "")
+                      << (angular_stalled ? " stalled" : "")
+                      << (angular_drifted_after_finish ? " drifted_after_finish" : "")
+                      << " (t=" << time_since_angular_trajectory_creation_.toSeconds()
+                      << " s)";
             angular_trajectory_ = createAngularTrajectoryFromParams(
                 w_traj_params, robot_state_.angularVelocity(), robot_constants_);
             orientation_controller_.reset();
             time_since_angular_trajectory_creation_ = Duration::fromSeconds(0);
+        }
+
+        if (ENABLE_ROBOT_PLOTJUGGLER)
+        {
+            // 1 on the primitive that caused a replan, 0 otherwise, per reason
+            const std::string prefix =
+                "robot_" + std::to_string(robot_id_) + "/replan/";
+            LOG(PLOTJUGGLER) << *createPlotJugglerValue({
+                {prefix + "linear", linear_replan ? 1.0 : 0.0},
+                {prefix + "linear_route_changed", linear_route_changed ? 1.0 : 0.0},
+                {prefix + "linear_stalled", linear_stalled ? 1.0 : 0.0},
+                {prefix + "linear_drifted_after_finish",
+                 linear_drifted_after_finish ? 1.0 : 0.0},
+                {prefix + "angular", angular_replan ? 1.0 : 0.0},
+                {prefix + "angular_target_changed", angular_target_changed ? 1.0 : 0.0},
+                {prefix + "angular_stalled", angular_stalled ? 1.0 : 0.0},
+                {prefix + "angular_drifted_after_finish",
+                 angular_drifted_after_finish ? 1.0 : 0.0},
+            });
         }
     }
     else

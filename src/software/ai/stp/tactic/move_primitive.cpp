@@ -196,6 +196,13 @@ void MovePrimitive::updateObstacles(
     const std::map<RobotId, TrajectoryPath>& robot_trajectories,
     const RobotNavigationObstacleFactory& obstacle_factory)
 {
+    if (obstacles_disabled)
+    {
+        field_obstacles.clear();
+        obstacles.clear();
+        return;
+    }
+
     // Separately store the non-robot + non-ball obstacles
     field_obstacles =
         obstacle_factory.createObstaclesFromMotionConstraints(motion_constraints, world);

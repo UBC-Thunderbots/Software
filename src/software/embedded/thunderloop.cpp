@@ -310,12 +310,6 @@ void Thunderloop::updateRobotLocalizer(const TbotsProto::Primitive& primitive)
 
         if (ENABLE_ROBOT_PLOTJUGGLER)
         {
-            LOG(INFO) << "Total vision age: " << vision_age_s * 1000.0 << " ms"
-                      << " (at send: " << primitive.vision_age_at_send_s() * 1000.0
-                      << " ms, one-way: "
-                      << primitive.estimated_one_way_latency_s() * 1000.0
-                      << " ms, on robot: " << seconds_since_received * 1000.0 << " ms)";
-
             const std::string prefix =
                 "robot_" + std::to_string(robot_status_.robot_id()) + "/raw/vision/";
             LOG(PLOTJUGGLER) << *createPlotJugglerValue({

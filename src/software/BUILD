@@ -15,6 +15,7 @@ cc_binary(
         "//proto/message_translation:ssl_wrapper",
         "//software:constants",
         "//software/ai:threaded_ai",
+        "//software/ai/stp/tactic:move_primitive",
         "//software/backend",
         "//software/backend:all_backends",
         "//software/estop:arduino_util",

@@ -9,6 +9,7 @@
 #include "proto/message_translation/ssl_wrapper.h"
 #include "proto/parameters.pb.h"
 #include "proto/play_info_msg.pb.h"
+#include "software/ai/stp/tactic/move_primitive.h"
 #include "software/ai/threaded_ai.h"
 #include "software/backend/backend.h"
 #include "software/backend/unix_simulator_backend.h"
@@ -84,6 +85,7 @@ int main(int argc, char** argv)
         bool ci                     = false;
         std::string log_level       = "DEBUG";
         std::string interface       = LOOPBACK_INTERFACE;
+        bool disable_obstacles      = false;
     };
 
     CommandLineArgs args;
@@ -106,6 +108,9 @@ int main(int argc, char** argv)
     desc.add_options()(
         "interface", boost::program_options::value<std::string>(&args.interface),
         "The network interface to send PlotJuggler packets on");
+    desc.add_options()(
+        "disable_obstacles", boost::program_options::bool_switch(&args.disable_obstacles),
+        "If true, move primitives ignore all obstacles");
 
     boost::program_options::variables_map vm;
     boost::program_options::store(parse_command_line(argc, argv, desc), vm);
@@ -158,6 +163,12 @@ int main(int argc, char** argv)
         LoggerSingleton::initializeLogger(args.runtime_dir, proto_logger, true,
                                           *minimum_log_level, args.interface);
         TbotsProto::ThunderbotsConfig tbots_proto;
+
+        if (args.disable_obstacles)
+        {
+            LOG(WARNING) << "Obstacle avoidance is DISABLED (--disable_obstacles)";
+            MovePrimitive::setObstaclesDisabled(true);
+        }
 
         // Override friendly color
         tbots_proto.mutable_sensor_fusion_config()->set_friendly_color_yellow(

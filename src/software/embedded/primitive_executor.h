@@ -161,11 +161,11 @@ class PrimitiveExecutor
 
     // If the robot's heading is further than this from where the current angular
     // trajectory says it should be, the trajectory is replanned from the current heading
-    static constexpr double ANGULAR_STALL_ERROR_MAX_DEGREES = 30;
+    static constexpr double ANGULAR_STALL_ERROR_MAX_DEGREES = 15;
 
     // If the robot's position is further than this from where the current linear
     // trajectory says it should be, the trajectory is replanned from the current position
-    static constexpr double LINEAR_STALL_ERROR_MAX_METERS = 0.25;
+    static constexpr double LINEAR_STALL_ERROR_MAX_METERS = 0.15;
 
     // Time between a command being sent from the primitive executor and it taking
     // effect at the wheels. Trajectories are planned, and tracked, from the robot state

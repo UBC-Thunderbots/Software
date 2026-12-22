@@ -1,5 +1,4 @@
 #include "shared/robot_constants.h"
-
 #include <cmath>
 
 #include "shared/constants.h"
@@ -28,17 +27,17 @@ RobotConstants createRobotConstants()
         .max_force_dribbler_speed_rpm  = -12000,
 
         // Motor constant
-        .motor_max_acceleration_m_per_s_2 = 1.4f,
+        .motor_max_acceleration_m_per_s_2 = 1.1f,
 
         // Robot's linear movement constants
-        .robot_max_speed_m_per_s            = 3.0f,
-        .robot_trajectory_max_speed_m_per_s = 3.0f,
+        .robot_max_speed_m_per_s            = 2.0f,
+        .robot_trajectory_max_speed_m_per_s = 2.0f,
 
-        .robot_max_acceleration_m_per_s_2 = 2.0f,
-        .robot_max_deceleration_m_per_s_2 = 2.0f,
+        .robot_max_acceleration_m_per_s_2 = 1.3f,
+        .robot_max_deceleration_m_per_s_2 = 1.3f,
 
-        .robot_trajectory_max_acceleration_m_per_s_2 = 2.0f,
-        .robot_trajectory_max_deceleration_m_per_s_2 = 1.50f,
+        .robot_trajectory_max_acceleration_m_per_s_2 = 1.3f,
+        .robot_trajectory_max_deceleration_m_per_s_2 = 1.3f,
 
         // Robot's angular movement constants
         .robot_max_ang_speed_rad_per_s            = 10.0f,
@@ -50,8 +49,8 @@ RobotConstants createRobotConstants()
         .expected_lever_arm = 0.0789f,
 
         // From Nov 2026 open-loop strafing tests with the 35/40 kinematics matrix
-        .front_wheel_sideways_gain     = 0.0975f,
-        .front_wheel_sideways_exponent = 5.0f,
+        .front_wheel_sideways_gain     = 0.095f,
+        .front_wheel_sideways_exponent = 14.0f,
         // Kalman filter variances for robot localizer
         .kalman_process_noise_variance_rad_per_s_4      = 1.0f,
         .kalman_vision_noise_variance_rad_2             = 0.0001f,

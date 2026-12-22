@@ -71,11 +71,10 @@ class StSpinMotorController : public MotorController
     ;
     // static constexpr int TORQUE_PID_PROPORTIONAL_GAIN = 103;
     // static constexpr int TORQUE_PID_INTEGRAL_GAIN     = 57;
-    // pid gains for speed
-    static constexpr int FRONT_SPEED_PID_PROPORTIONAL_GAIN   = 5800;
-    static constexpr int FRONT_SPEED_PID_INTEGRAL_GAIN       = 4500;
-    static constexpr int BACK_SPEED_PID_PROPORTIONAL_GAIN  = 5800;
-    static constexpr int BACK_SPEED_PID_INTEGRAL_GAIN      = 4500;
+    static constexpr int FRONT_SPEED_PID_PROPORTIONAL_GAIN   = 9800;
+    static constexpr int FRONT_SPEED_PID_INTEGRAL_GAIN       = 8700;
+    static constexpr int BACK_SPEED_PID_PROPORTIONAL_GAIN  = 9800;
+    static constexpr int BACK_SPEED_PID_INTEGRAL_GAIN      = 8700;
     // pid gains for torque
     static constexpr int FRONT_TORQUE_PID_PROPORTIONAL_GAIN = 0;
     static constexpr int FRONT_TORQUE_PID_INTEGRAL_GAIN     = 0;
@@ -84,10 +83,10 @@ class StSpinMotorController : public MotorController
     // feed forward values for speed
     static constexpr int FRONT_SPEED_FEED_FORWARD_KA        = 0;
     static constexpr int FRONT_SPEED_FEED_FORWARD_KV        = 0;
-    static constexpr int FRONT_SPEED_FEED_FORWARD_KS         = 2600;
+    static constexpr int FRONT_SPEED_FEED_FORWARD_KS         = 1400;
     static constexpr int BACK_SPEED_FEED_FORWARD_KV         = 0;
     static constexpr int BACK_SPEED_FEED_FORWARD_KA         = 0;
-    static constexpr int BACK_SPEED_FEED_FORWARD_KS        = 2600;
+    static constexpr int BACK_SPEED_FEED_FORWARD_KS        = 1400;
 
     robot_constants::RobotConstants robot_constants_;
 
