@@ -305,8 +305,7 @@ void Thunderloop::updateRobotLocalizer(const TbotsProto::Primitive& primitive)
             estimateVisionAgeSeconds(primitive, seconds_since_received);
         LOG(INFO) << "Total vision age: " << vision_age_s * 1000.0 << " ms"
                   << " (at send: " << primitive.vision_age_at_send_s() * 1000.0
-                  << " ms, one-way: "
-                  << primitive.estimated_one_way_latency_s() * 1000.0
+                  << " ms, one-way: " << primitive.estimated_one_way_latency_s() * 1000.0
                   << " ms, on robot: " << seconds_since_received * 1000.0 << " ms)";
         robot_localizer_->update(
             RobotLocalizer::VisionData{position, orientation, vision_age_s});
