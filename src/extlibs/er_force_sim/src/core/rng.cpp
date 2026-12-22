@@ -47,8 +47,12 @@ static inline uint32_t TAUSWORTHE(uint32_t s, int a, int b, uint32_t c, int d)
  */
 RNG::RNG(uint32_t s)
 {
-    // Always seed deterministically (seed() handles s == 0) so that simulation runs
-    // are reproducible; upstream ER-Force seeded from the current time when s == 0.
+    if (s == 0)
+    {
+        timeval tv;
+        gettimeofday(&tv, NULL);
+        s = tv.tv_sec * 1000 * 1000 + tv.tv_usec;
+    }
     seed(s);
 }
 
