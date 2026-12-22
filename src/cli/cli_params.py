@@ -296,6 +296,18 @@ class InteractiveCli:
         ),
     ]
 
+    class RealRobotOptions(str, Enum):
+        KEYBOARD_ESTOP = "keyboard_estop"
+
+    # Thunderscope real robot (diagnostics/blue/yellow) "Options:" checkbox.
+    THUNDERSCOPE_REAL_ROBOT_OPTION_CHOICES = [
+        questionary.Choice(
+            title="Enable Keyboard Estop",
+            value=(" with keyboard estop", RealRobotOptions.KEYBOARD_ESTOP),
+            description="Use the spacebar as an estop instead of a physical one",
+        ),
+    ]
+
     # Deploy robot software "Options:" checkbox. Each option compiles Thunderloop
     # with a preprocessor flag that disables the corresponding service, letting
     # Thunderloop run on a robot whose powerboard or motorboard is unavailable.
@@ -482,6 +494,15 @@ class InteractiveCli:
                         "Network interface?", style=InteractiveCli.INTERACTIVE_STYLE
                     ).unsafe_ask()
                     extra_args.extend([*launch_flags, "--interface", iface])
+
+                    real_robot_option_selection = questionary.checkbox(
+                        "Options:",
+                        choices=InteractiveCli.THUNDERSCOPE_REAL_ROBOT_OPTION_CHOICES,
+                        style=InteractiveCli.INTERACTIVE_STYLE,
+                    ).unsafe_ask()
+                    for label, opt in real_robot_option_selection or []:
+                        cmd_title += label
+                        extra_args.append(f"--{opt.value}")
 
             case InteractiveCli.Category.TEST:
                 config.action = ActionArgument.test
