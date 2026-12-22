@@ -39,6 +39,9 @@ struct RobotConstants
     // The angle between y-axis of the robot and the rear wheel axles [degrees]
     float back_wheel_angle_deg;
 
+    // The distance from the geometric center of the robot to the wheel [meters]
+    float robot_center_to_wheel_meters;
+
     // The total width of the entire flat face on the front of the robot [meters]
     float front_of_robot_width_meters;
 

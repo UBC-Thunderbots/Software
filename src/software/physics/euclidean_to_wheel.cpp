@@ -25,17 +25,17 @@ EuclideanToWheel::EuclideanToWheel(const robot_constants::RobotConstants& robot_
     const double sin_p = std::sin(p);
     const double sin_t = std::sin(t);
 
-    // Assume when looking directly at the motor shaft end, clockwise motor rotation 
+    // Assume when looking directly at the motor shaft end, clockwise motor rotation
     // is the positive direction.
     // clang-format off
     euclidean_to_wheel_velocity_D_ <<
-         cos_p,  sin_p, robot_constants_.robot_radius_m,
-        -cos_p,  sin_p, robot_constants_.robot_radius_m,
-        -cos_t, -sin_t, robot_constants_.robot_radius_m,
-         cos_t, -sin_t, robot_constants_.robot_radius_m;
+         cos_p,  sin_p, robot_constants_.robot_center_to_wheel_meters,
+        -cos_p,  sin_p, robot_constants_.robot_center_to_wheel_meters,
+        -cos_t, -sin_t, robot_constants_.robot_center_to_wheel_meters,
+         cos_t, -sin_t, robot_constants_.robot_center_to_wheel_meters;
     // clang-format on
 
-    // Inverse of euclidean to wheel matrix (D) for converting wheel velocity to 
+    // Inverse of euclidean to wheel matrix (D) for converting wheel velocity to
     // euclidean velocity.
     // NOTE: The pseudoinverse given in the paper
     // (http://robocup.mi.fu-berlin.de/buch/omnidrive.pdf pg 17) is incorrect.
