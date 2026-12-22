@@ -1,5 +1,6 @@
 #include "software/ai/stp/play/assigned_tactics_play.h"
 
+#include "proto/message_translation/tbots_protobuf.h"
 #include "proto/parameters.pb.h"
 #include "shared/constants.h"
 #include "software/ai/motion_constraint/motion_constraint_set_builder.h"
