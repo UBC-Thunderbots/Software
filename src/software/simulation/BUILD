@@ -37,10 +37,10 @@ cc_test(
     deps = [
         ":er_force_simulator",
         "//proto/message_translation:er_force_world",
+        "//shared/random:seeds_cc",
         "//shared/test_util:tbots_gtest_main",
         "//software/test_util",
         "//software/world",
-        "//shared/random:seeds_cc",
     ],
 )
 
@@ -62,8 +62,8 @@ cc_test(
     srcs = ["simulated_imu_test.cpp"],
     deps = [
         ":simulated_imu",
-        "//shared/test_util:tbots_gtest_main",
         "//shared/random:seeds_cc",
+        "//shared/test_util:tbots_gtest_main",
     ],
 )
 

@@ -105,11 +105,11 @@ cc_library(
         ":field_pitch_division",
         ":pass",
         ":pass_with_rating",
+        "//shared/random:seeds_cc",
         "//software/geom:point",
         "//software/geom:rectangle",
         "//software/util/make_enum",
         "//software/world",
-        "//shared/random:seeds_cc",
     ],
 )
 
@@ -134,9 +134,9 @@ cc_library(
     deps = [
         ":cost_functions",
         ":pass_with_rating",
+        "//shared/random:seeds_cc",
         "//software/optimization:gradient_descent",
         "//software/world",
-        "//shared/random:seeds_cc"
     ],
 )
 

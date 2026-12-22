@@ -20,12 +20,11 @@ import shutil
 import time
 from collections.abc import Callable
 
-from google.protobuf.message import Message
-from software.py_constants import REPLAY_METADATA_DELIMITER
-
 import proto.import_all_protos as protos
+from google.protobuf.message import Message
 from shared.random.seeds import REPLAY_CORRUPTION_SEED
 from software.gameplay_tests.util import pytest_main
+from software.py_constants import REPLAY_METADATA_DELIMITER
 from software.thunderscope.constants import ProtoPlayerFlags
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.replay.proto_player import ProtoPlayer

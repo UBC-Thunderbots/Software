@@ -136,10 +136,10 @@ cc_test(
     srcs = ["bang_bang_trajectory_2d_test.cpp"],
     deps = [
         ":bang_bang_trajectory_2d",
+        "//shared/random:seeds_cc",
         "//shared/test_util:tbots_gtest_main",
         "//software/logger",
         "//software/test_util",
-        "//shared/random:seeds_cc"
     ],
 )
 
