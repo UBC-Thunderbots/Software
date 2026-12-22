@@ -6,7 +6,9 @@ import logging
 import os
 import queue
 import random
+import select
 import socket
+import threading
 import time
 from subprocess import Popen
 from typing import Any, Final
@@ -45,6 +47,9 @@ class Gamecontroller:
     REFEREE_IP = "224.5.23.1"
     RESET_MATCH_DELAY_S = 1
     NO_GAME_PROGRESS_DURATION_S = 120
+    REFEREE_COMMAND_TIMEOUT_S = 5.0
+    CI_RESPONSE_TIMEOUT_S = 5.0
+    REFEREE_ACK_BUFFER_SIZE = 1000
 
     GC_PORT_LOCK = "/tmp/tbots_gc_port.lock"
     GC_PORT_STATE = "/tmp/tbots_gc_last_port.txt"
@@ -91,12 +96,17 @@ class Gamecontroller:
         self.last_stage_time_left = None
         self.pause_start_timestamp = None
 
-        self.blue_referee_ack_buffer = ThreadSafeBuffer(
-            buffer_size=10, protobuf_type=protos.RefereeAck
-        )
-        self.yellow_referee_ack_buffer = ThreadSafeBuffer(
-            buffer_size=10, protobuf_type=protos.RefereeAck
-        )
+        # Synchronization to wait until the referee message corresponding to a
+        # sent command has been received by the active full systems
+        self._referee_ack_condition = threading.Condition()
+        self._referee_ack_buffers: dict[str, ThreadSafeBuffer] = {}
+        self._received_referee_acks: dict[str, set[tuple[int, int]]] = {}
+        self._referee_ack_threads: list[threading.Thread] = []
+        self._stop_referee_ack_threads = threading.Event()
+        self._referee_callback_thread = threading.local()
+        self._referee_listener_ready = False
+        self._last_referee_command_counter = 0
+        self._ci_socket_lock = threading.Lock()
 
     def get_referee_port(self) -> int:
         """Sometimes, the port that we are using changes depending on context.
@@ -172,6 +182,7 @@ class Gamecontroller:
         :param value: The exception that was raised
         :param traceback: The traceback of the exception
         """
+        self._stop_referee_ack_threads.set()
         self.gamecontroller_proc.terminate()
         self.gamecontroller_proc.wait()
         self.ci_socket.close()
@@ -261,17 +272,67 @@ class Gamecontroller:
         :param simulator_proto_unix_io: The socket for the Gamecontroller to interact with the simulator
         """
 
+        full_system_proto_unix_ios = {
+            "blue": blue_full_system_proto_unix_io,
+            "yellow": yellow_full_system_proto_unix_io,
+        }
+
+        def __has_referee_ack_listener(proto_unix_io: ProtoUnixIO) -> bool:
+            """Check whether a full system has its referee ack listener attached.
+
+            :param proto_unix_io: The proto unix io of a full system
+            :return: True if a referee ack listener is attached
+            """
+            try:
+                return (
+                    protos.RefereeAck.DESCRIPTOR.full_name
+                    in proto_unix_io.unix_listeners
+                )
+            except (AttributeError, TypeError):
+                return False
+
+        # Only full systems with a RefereeAck listener are actually attached.
+        # For example, field tests only run one of the two full systems.
+        active_system_names = [
+            system_name
+            for system_name, proto_unix_io in full_system_proto_unix_ios.items()
+            if __has_referee_ack_listener(proto_unix_io)
+        ]
+
+        for system_name in active_system_names:
+            ack_buffer = ThreadSafeBuffer(
+                Gamecontroller.REFEREE_ACK_BUFFER_SIZE, protos.RefereeAck
+            )
+            self._referee_ack_buffers[system_name] = ack_buffer
+            self._received_referee_acks[system_name] = set()
+            full_system_proto_unix_ios[system_name].register_observer(
+                protos.RefereeAck, ack_buffer
+            )
+            ack_thread = threading.Thread(
+                target=self.__record_referee_acks,
+                args=(system_name, ack_buffer),
+                daemon=True,
+                name=f"referee-ack-{system_name}",
+            )
+            self._referee_ack_threads.append(ack_thread)
+            ack_thread.start()
+
         def __send_referee_command(data: protos.Referee) -> None:
             """Send a referee command from the gamecontroller to both full
             systems.
 
             :param data: The referee command to send
             """
-            self.__handle_referee(data)
-            blue_full_system_proto_unix_io.send_proto(protos.Referee, data)
-            yellow_full_system_proto_unix_io.send_proto(protos.Referee, data)
-            if autoref_proto_unix_io is not None:
-                autoref_proto_unix_io.send_proto(protos.Referee, data)
+            self.__record_referee_command_counter(data.command_counter)
+            self._referee_callback_thread.active = True
+            try:
+                self.__handle_referee(data)
+                blue_full_system_proto_unix_io.send_proto(protos.Referee, data)
+                yellow_full_system_proto_unix_io.send_proto(protos.Referee, data)
+                if autoref_proto_unix_io is not None:
+                    autoref_proto_unix_io.send_proto(protos.Referee, data)
+            finally:
+                self._referee_callback_thread.active = False
 
         self.receive_referee_command = tbots_cpp.SSLRefereeProtoListener(
             Gamecontroller.REFEREE_IP,
@@ -280,18 +341,13 @@ class Gamecontroller:
             __send_referee_command,
             True,
         )
+        self._referee_listener_ready = True
 
         blue_full_system_proto_unix_io.register_observer(
             protos.ManualGCCommand, self.command_override_buffer
         )
         yellow_full_system_proto_unix_io.register_observer(
             protos.ManualGCCommand, self.command_override_buffer
-        )
-        blue_full_system_proto_unix_io.register_observer(
-            protos.RefereeAck, self.blue_referee_ack_buffer
-        )
-        yellow_full_system_proto_unix_io.register_observer(
-            protos.RefereeAck, self.yellow_referee_ack_buffer
         )
         blue_full_system_proto_unix_io.register_observer(
             protos.World, self.blue_team_world_buffer
@@ -351,28 +407,236 @@ class Gamecontroller:
             api_input.continue_action.CopyFrom(start_placement)
             ci_input.api_inputs.append(api_input)
 
-        ci_output_list = self.send_ci_input(ci_input)
+        ci_output_list, referee_msg = self.__send_ci_input(
+            ci_input, wait_for_new_referee_command=True
+        )
+        if referee_msg is not None:
+            self.__wait_for_referee_command(referee_msg)
 
-        referee_msgs = [
+        return ci_output_list
+
+    def __record_referee_command_counter(self, command_counter: int) -> None:
+        """Record the latest observed referee command counter.
+
+        Gamecontroller increments the command counter whenever a new command (or
+        a GOAL event) is published. This lets us distinguish the referee message
+        for a newly issued command from leftover messages for older commands.
+
+        :param command_counter: The command counter of a received referee message
+        """
+        with self._referee_ack_condition:
+            if command_counter > self._last_referee_command_counter:
+                self._last_referee_command_counter = command_counter
+
+    def __get_last_referee_command_counter(self) -> int:
+        """Get the latest observed referee command counter.
+
+        :return: The latest observed command counter
+        """
+        with self._referee_ack_condition:
+            return self._last_referee_command_counter
+
+    def __record_ci_outputs(self, ci_output_list: list[protos.CiOutput]) -> None:
+        """Record referee command counters from received CI outputs.
+
+        :param ci_output_list: CiOutput messages received from the Gamecontroller
+        """
+        for ci_output in ci_output_list:
+            if ci_output.HasField("referee_msg"):
+                self.__record_referee_command_counter(
+                    ci_output.referee_msg.command_counter
+                )
+
+    def __drain_pending_ci_outputs(self) -> None:
+        """Discard any already-received CiOutput messages on the CI socket.
+
+        Gamecontroller sends asynchronous outputs for each input (for example, one
+        for the state change and one for the tick triggered by the input timestamp).
+        Draining before sending ensures the response we read belongs to the new
+        input rather than a leftover message from a previous input.
+        """
+        ci_socket = getattr(self, "ci_socket", None)
+        raw_socket = getattr(ci_socket, "socket", None)
+        if not isinstance(raw_socket, socket.socket):
+            return
+
+        while True:
+            try:
+                readable, _, _ = select.select([raw_socket], [], [], 0)
+            except (OSError, ValueError):
+                return
+            if not readable:
+                return
+            try:
+                outputs = ci_socket.receive(protos.CiOutput)
+            except SslSocketProtoParseException:
+                continue
+            except OSError:
+                return
+            if not outputs:
+                return
+            self.__record_ci_outputs(outputs)
+
+    def __find_new_referee_command(
+        self, ci_output_list: list[protos.CiOutput], previous_command_counter: int
+    ) -> protos.Referee | None:
+        """Find the referee message for a newly issued command in CI outputs.
+
+        :param ci_output_list: CiOutput messages received from the Gamecontroller
+        :param previous_command_counter: Last command counter observed before sending
+        :return: The newest referee message with a higher command counter, if any
+        """
+        new_referee_msgs = [
             ci_output.referee_msg
             for ci_output in ci_output_list
             if ci_output.HasField("referee_msg")
+            and ci_output.referee_msg.command_counter > previous_command_counter
         ]
+        if not new_referee_msgs:
+            return None
+        return max(
+            new_referee_msgs,
+            key=lambda referee: (referee.command_counter, referee.command_timestamp),
+        )
 
-        print(f"SIZE: {len(referee_msgs)}")
+    def __receive_ci_outputs(self, timeout_s: float) -> list[protos.CiOutput]:
+        """Receive the next batch of CiOutputs with a timeout.
 
-        for _ in range(len(referee_msgs)):
-            # TODO: GC ACTUALLY SENDS MULTIPLE REFEREE MSGS FOR EVERY ONE HERE
-            self.blue_referee_ack_buffer.get(
-                block=True, timeout=None, return_cached=False
+        :param timeout_s: Maximum seconds to wait for the next batch
+        :return: A list of received CiOutput messages
+        :raises TimeoutError: If no output is received within the timeout
+        """
+        ci_socket = self.ci_socket
+        raw_socket = getattr(ci_socket, "socket", None)
+        if isinstance(raw_socket, socket.socket):
+            readable, _, _ = select.select([raw_socket], [], [], timeout_s)
+            if not readable:
+                raise TimeoutError(
+                    "Timed out waiting for the gamecontroller to broadcast the "
+                    "new referee command"
+                )
+        while True:
+            try:
+                return ci_socket.receive(protos.CiOutput)
+            except SslSocketProtoParseException as parse_err:
+                logging.info(
+                    "error receiving CiOutput proto from the gamecontroller: "
+                    f"{parse_err.args}"
+                )
+
+    def __send_ci_input(
+        self,
+        ci_input: protos.CiInput,
+        wait_for_new_referee_command: bool = False,
+    ) -> tuple[list[protos.CiOutput], protos.Referee | None]:
+        """Send a CiInput and optionally wait for the new command's referee message.
+
+        :param ci_input: The proto to send to the Gamecontroller
+        :param wait_for_new_referee_command: Wait for a referee message with a new
+            command counter before returning
+        :return: Tuple of all received CiOutputs and the new referee message (if any)
+        """
+        with self._ci_socket_lock:
+            self.__drain_pending_ci_outputs()
+            previous_command_counter = self.__get_last_referee_command_counter()
+
+            ci_output_list = list()
+            while True:
+                try:
+                    self.ci_socket.send(ci_input)
+                    ci_output_list.extend(self.ci_socket.receive(protos.CiOutput))
+                    break
+                except SslSocketProtoParseException as parse_err:
+                    logging.info(
+                        "error receiving CiOutput proto from the gamecontroller: "
+                        f"{parse_err.args}"
+                    )
+
+            self.__record_ci_outputs(ci_output_list)
+            if not wait_for_new_referee_command:
+                return ci_output_list, None
+
+            deadline = time.monotonic() + Gamecontroller.CI_RESPONSE_TIMEOUT_S
+            new_referee = self.__find_new_referee_command(
+                ci_output_list, previous_command_counter
             )
-            self.yellow_referee_ack_buffer.get(
-                block=True, timeout=None, return_cached=False
-            )
-        # # REMOVE THIS
-        # time.sleep(1)
+            while new_referee is None:
+                remaining_s = deadline - time.monotonic()
+                if remaining_s <= 0:
+                    raise TimeoutError(
+                        "Timed out waiting for the gamecontroller to broadcast the "
+                        "new referee command"
+                    )
+                more_outputs = self.__receive_ci_outputs(remaining_s)
+                ci_output_list.extend(more_outputs)
+                self.__record_ci_outputs(more_outputs)
+                new_referee = self.__find_new_referee_command(
+                    ci_output_list, previous_command_counter
+                )
 
-        return ci_output_list
+            return ci_output_list, new_referee
+
+    def __record_referee_acks(
+        self, system_name: str, ack_buffer: ThreadSafeBuffer
+    ) -> None:
+        """Record referee acknowledgements received from a full system.
+
+        :param system_name: A name identifying the full system
+        :param ack_buffer: The buffer receiving referee acknowledgements
+        """
+        while not self._stop_referee_ack_threads.is_set():
+            try:
+                ack = ack_buffer.get(block=True, timeout=0.1, return_cached=False)
+            except queue.Empty:
+                continue
+            with self._referee_ack_condition:
+                self._received_referee_acks[system_name].add(
+                    (ack.command_counter, ack.command_timestamp)
+                )
+                self._referee_ack_condition.notify_all()
+
+    def __wait_for_referee_command(self, referee: protos.Referee) -> None:
+        """Wait until the referee message for the given command has been received by
+        all active full systems.
+
+        Does nothing if the referee listener has not been set up yet, if no full
+        systems are active, or if called from the referee listener callback itself
+        (waiting there would deadlock the listener).
+
+        :param referee: The referee message to wait for
+        :raises TimeoutError: If the referee message is not received by the full systems
+            within the timeout
+        """
+        if not self._referee_listener_ready:
+            return
+        if getattr(self._referee_callback_thread, "active", False):
+            return
+
+        system_names = sorted(self._referee_ack_buffers)
+        if not system_names:
+            return
+
+        target = (referee.command_counter, referee.command_timestamp)
+        with self._referee_ack_condition:
+            received = self._referee_ack_condition.wait_for(
+                lambda: all(
+                    target in self._received_referee_acks[system_name]
+                    for system_name in system_names
+                ),
+                timeout=Gamecontroller.REFEREE_COMMAND_TIMEOUT_S,
+            )
+            if not received:
+                missing_systems = [
+                    system_name
+                    for system_name in system_names
+                    if target not in self._received_referee_acks[system_name]
+                ]
+                raise TimeoutError(
+                    "Timed out waiting for referee message with command counter "
+                    f"{referee.command_counter} and timestamp "
+                    f"{referee.command_timestamp} to be received by full systems: "
+                    f"{', '.join(missing_systems)}"
+                )
 
     def send_ci_input(self, ci_input: protos.CiInput) -> list[protos.CiOutput]:
         """Send CiInput proto to the Gamecontroller. Retries if the Gamecontroller output isn't parseable as a CiOutput proto
@@ -381,18 +645,7 @@ class Gamecontroller:
 
         :return: a list of CiOutput protos received from the Gamecontroller
         """
-        ci_output_list = list()
-        while True:
-            try:
-                self.ci_socket.send(ci_input)
-                ci_output_list = self.ci_socket.receive(protos.CiOutput)
-                break
-            except SslSocketProtoParseException as parse_err:
-                logging.info(
-                    "error receiving CiOutput proto from the gamecontroller: "
-                    + parse_err.args
-                )
-
+        ci_output_list, _ = self.__send_ci_input(ci_input)
         return ci_output_list
 
     def reset_match(self) -> list[protos.CiOutput]:
