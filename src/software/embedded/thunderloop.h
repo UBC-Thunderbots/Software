@@ -52,7 +52,7 @@ class Thunderloop
    private:
     /**
      * Updates the robot localizer with the vision-derived position and orientation
-     * from a primitive's trajectory parameters.
+     * from a primitive's robot state.
      *
      * @param primitive The primitive to extract the vision measurement from
      */

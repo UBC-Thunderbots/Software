@@ -59,6 +59,8 @@ std::unique_ptr<TbotsProto::PrimitiveSet> AssignedTacticsPlay::get(
                 robot_trajectories.erase(robot.id());
             }
 
+            *(primitive_proto->mutable_robot_state()) = *createRobotStateProto(robot);
+
             primitives_to_run->mutable_robot_primitives()->insert(
                 {robot.id(), *primitive_proto});
             tactic->setLastExecutionRobot(robot.id());
