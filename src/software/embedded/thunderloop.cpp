@@ -136,7 +136,7 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
 #endif
 
 #ifndef DISABLE_MOTOR_SERVICE
-    motor_service_              = std::make_unique<MotorService>(robot_constants);
+    motor_service_ = std::make_unique<MotorService>(robot_constants, robot_id);
     crash_context.motor_service = motor_service_.get();
     motor_service_->setup();
 
