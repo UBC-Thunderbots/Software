@@ -50,6 +50,8 @@ class RobotCommunication:
 
         self.fullsystem_primitive_set_buffer = ThreadSafeBuffer(1, protos.PrimitiveSet)
 
+        self.world_buffer = ThreadSafeBuffer(1, protos.World)
+
         self.motor_control_primitive_buffer = ThreadSafeBuffer(1, protos.MotorControl)
         self.power_control_primitive_buffer = ThreadSafeBuffer(1, protos.PowerControl)
 
@@ -70,6 +72,8 @@ class RobotCommunication:
         self.current_proto_unix_io.register_observer(
             protos.PowerControl, self.power_control_primitive_buffer
         )
+
+        self.current_proto_unix_io.register_observer(protos.World, self.world_buffer)
 
         self.send_estop_state_thread = threading.Thread(
             target=self.__send_estop_state, daemon=True
@@ -198,13 +202,6 @@ class RobotCommunication:
             motor_control = self.motor_control_primitive_buffer.get(block=False)
             power_control = self.power_control_primitive_buffer.get(block=False)
 
-            diagnostics_primitive = protos.Primitive(
-                direct_control=protos.DirectControlPrimitive(
-                    motor_control=motor_control,
-                    power_control=power_control,
-                )
-            )
-
             # filter for diagnostics controlled robots
             diagnostics_robots = list(
                 robot_id
@@ -214,7 +211,12 @@ class RobotCommunication:
 
             # set diagnostics primitives for diagnostics robots
             for robot_id in diagnostics_robots:
-                robot_primitives_map[robot_id] = diagnostics_primitive
+                robot_primitives_map[robot_id] = protos.Primitive(
+                    direct_control=protos.DirectControlPrimitive(
+                        motor_control=motor_control,
+                        power_control=power_control,
+                    )
+                )
 
             # get the most recent fullsystem primitives
             fullsystem_primitive_set = self.fullsystem_primitive_set_buffer.get(
@@ -248,6 +250,13 @@ class RobotCommunication:
                         num_times_to_send_stop - 1
                     )
                     force_stop_robot_ids.add(robot_id)
+
+            # Attach robot state to any primitive that doesn't already carry one
+            world = self.world_buffer.get(block=False)
+            for robot in world.friendly_team.team_robots:
+                primitive = robot_primitives_map.get(robot_id)
+                if primitive and not primitive.HasField("robot_state"):
+                    primitive.robot_state.CopyFrom(robot.current_state)
 
             for robot_id, primitive in robot_primitives_map.items():
                 if (
