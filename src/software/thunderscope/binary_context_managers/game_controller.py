@@ -91,6 +91,13 @@ class Gamecontroller:
         self.last_stage_time_left = None
         self.pause_start_timestamp = None
 
+        self.blue_referee_ack_buffer = ThreadSafeBuffer(
+            buffer_size=10, protobuf_type=protos.RefereeAck
+        )
+        self.yellow_referee_ack_buffer = ThreadSafeBuffer(
+            buffer_size=10, protobuf_type=protos.RefereeAck
+        )
+
     def get_referee_port(self) -> int:
         """Sometimes, the port that we are using changes depending on context.
         We want a getter function that returns the port we are using.
@@ -281,6 +288,12 @@ class Gamecontroller:
             protos.ManualGCCommand, self.command_override_buffer
         )
         blue_full_system_proto_unix_io.register_observer(
+            protos.RefereeAck, self.blue_referee_ack_buffer
+        )
+        yellow_full_system_proto_unix_io.register_observer(
+            protos.RefereeAck, self.yellow_referee_ack_buffer
+        )
+        blue_full_system_proto_unix_io.register_observer(
             protos.World, self.blue_team_world_buffer
         )
         self.simulator_proto_unix_io = simulator_proto_unix_io
@@ -340,8 +353,24 @@ class Gamecontroller:
 
         ci_output_list = self.send_ci_input(ci_input)
 
-        # REMOVE THIS
-        time.sleep(1)
+        referee_msgs = [
+            ci_output.referee_msg
+            for ci_output in ci_output_list
+            if ci_output.HasField("referee_msg")
+        ]
+
+        print(f"SIZE: {len(referee_msgs)}")
+
+        for _ in range(len(referee_msgs)):
+            # TODO: GC ACTUALLY SENDS MULTIPLE REFEREE MSGS FOR EVERY ONE HERE
+            self.blue_referee_ack_buffer.get(
+                block=True, timeout=None, return_cached=False
+            )
+            self.yellow_referee_ack_buffer.get(
+                block=True, timeout=None, return_cached=False
+            )
+        # # REMOVE THIS
+        # time.sleep(1)
 
         return ci_output_list
 
