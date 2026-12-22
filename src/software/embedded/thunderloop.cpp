@@ -209,7 +209,6 @@ void Thunderloop::runLoop()
         if (primitive.has_value())
         {
             updateRobotLocalizer(primitive.value());
-            primitive_executor_->updatePrimitive(primitive.value(), robot_status_);
         }
 
         robot_localizer_->predict(primitive_executor_->getPrevCommandedVelocity(),
@@ -217,6 +216,12 @@ void Thunderloop::runLoop()
         updateRobotLocalizer(robot_status_);
 
         primitive_executor_->updateRobotState(robot_localizer_->getRobotState());
+
+        // After the robot state update, since new trajectories start from that state
+        if (primitive.has_value())
+        {
+            primitive_executor_->updatePrimitive(primitive.value(), robot_status_);
+        }
 
         imu_service_->poll(robot_status_);
 

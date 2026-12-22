@@ -1,6 +1,7 @@
 #include "software/embedded/primitive_executor.h"
 
 #include <Tracy.hpp>
+#include <algorithm>
 
 #include "proto/message_translation/tbots_geometry.h"
 #include "proto/message_translation/tbots_protobuf.h"
@@ -29,23 +30,37 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
 
     if (current_primitive_.has_move())
     {
-        const auto new_trajectory_path =
-            createTrajectoryPathFromParams(current_primitive_.move().xy_traj_params(),
-                                           robot_state_.velocity(), robot_constants_);
+        // Let the current trajectories play out unless they no longer fit. New ones
+        // start from the localizer's estimate, which is newer than the primitive's.
+        auto& xy_traj_params =
+            *current_primitive_.mutable_move()->mutable_xy_traj_params();
+        if (shouldReplanLinearTrajectory(xy_traj_params))
+        {
+            *xy_traj_params.mutable_start_position() =
+                *createPointProto(robot_state_.position());
+            trajectory_path_ = createTrajectoryPathFromParams(
+                xy_traj_params, robot_state_.velocity(), robot_constants_);
+            planned_xy_traj_params_ = xy_traj_params;
+            position_controller_.reset();
+            time_since_linear_trajectory_creation_ = Duration::fromSeconds(0);
+        }
 
-        const auto new_angular_trajectory = createAngularTrajectoryFromParams(
-            current_primitive_.move().w_traj_params(), robot_state_.angularVelocity(),
-            robot_constants_);
-
-        trajectory_path_ = new_trajectory_path;
-        position_controller_.reset();
-        time_since_linear_trajectory_creation_ =
-            Duration::fromSeconds(VISION_TO_ROBOT_DELAY_S);
-
-        angular_trajectory_ = new_angular_trajectory;
-        orientation_controller_.reset();
-        time_since_angular_trajectory_creation_ =
-            Duration::fromSeconds(VISION_TO_ROBOT_DELAY_S);
+        auto& w_traj_params = *current_primitive_.mutable_move()->mutable_w_traj_params();
+        if (shouldReplanAngularTrajectory(createAngle(w_traj_params.final_angle())))
+        {
+            *w_traj_params.mutable_start_angle() =
+                *createAngleProto(robot_state_.orientation());
+            angular_trajectory_ = createAngularTrajectoryFromParams(
+                w_traj_params, robot_state_.angularVelocity(), robot_constants_);
+            orientation_controller_.reset();
+            time_since_angular_trajectory_creation_ = Duration::fromSeconds(0);
+        }
+    }
+    else
+    {
+        // Force a replan on the next move primitive
+        trajectory_path_.reset();
+        angular_trajectory_.reset();
     }
 
     const auto update_end = std::chrono::steady_clock::now();
@@ -55,6 +70,58 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
 
     robot_status.mutable_thunderloop_status()->set_primitive_executor_update_time_ms(
         update_time.count());
+}
+
+bool PrimitiveExecutor::shouldReplanLinearTrajectory(
+    const TbotsProto::TrajectoryPathParams2D& params) const
+{
+    if (!trajectory_path_.has_value() ||
+        params.max_speed_mode() != planned_xy_traj_params_.max_speed_mode())
+    {
+        return true;
+    }
+
+    const auto is_same_point = [](const TbotsProto::Point& a, const TbotsProto::Point& b)
+    {
+        return distance(createPoint(a), createPoint(b)) <=
+               LINEAR_DESTINATION_THRESHOLD_METERS;
+    };
+    const auto& planned_subs = planned_xy_traj_params_.sub_destinations();
+    const auto& new_subs     = params.sub_destinations();
+    if (!is_same_point(planned_xy_traj_params_.destination(), params.destination()) ||
+        !std::equal(planned_subs.begin(), planned_subs.end(), new_subs.begin(),
+                    new_subs.end(),
+                    [&](const auto& a, const auto& b)
+                    { return is_same_point(a.sub_destination(), b.sub_destination()); }))
+    {
+        return true;
+    }
+
+    // Allow some tracking error while moving, but little once the trajectory is done
+    const double elapsed_time_s = time_since_linear_trajectory_creation_.toSeconds();
+    const double max_error_m    = elapsed_time_s < trajectory_path_->getTotalTime()
+                                      ? LINEAR_TRACKING_ERROR_MAX_METERS
+                                      : LINEAR_DESTINATION_THRESHOLD_METERS;
+    return distance(trajectory_path_->getPosition(elapsed_time_s),
+                    robot_state_.position()) > max_error_m;
+}
+
+bool PrimitiveExecutor::shouldReplanAngularTrajectory(const Angle& final_angle) const
+{
+    if (!angular_trajectory_.has_value() ||
+        angular_trajectory_->getDestination().minDiff(final_angle).toDegrees() >
+            ANGULAR_DESTINATION_THRESHOLD_DEGREES)
+    {
+        return true;
+    }
+
+    const double elapsed_time_s = time_since_angular_trajectory_creation_.toSeconds();
+    const double max_error_deg  = elapsed_time_s < angular_trajectory_->getTotalTime()
+                                      ? ANGULAR_TRACKING_ERROR_MAX_DEGREES
+                                      : ANGULAR_DESTINATION_THRESHOLD_DEGREES;
+    return angular_trajectory_->getPosition(elapsed_time_s)
+               .minDiff(robot_state_.orientation())
+               .toDegrees() > max_error_deg;
 }
 
 void PrimitiveExecutor::updateRobotState(const RobotState& robot_state)
