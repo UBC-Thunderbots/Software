@@ -90,8 +90,7 @@ bool PrimitiveExecutor::shouldReplanLinearTrajectory(
     const auto& new_subs     = params.sub_destinations();
     if (!is_same_point(planned_xy_traj_params_.destination(), params.destination()) ||
         !std::equal(planned_subs.begin(), planned_subs.end(), new_subs.begin(),
-                    new_subs.end(),
-                    [&](const auto& a, const auto& b)
+                    new_subs.end(), [&](const auto& a, const auto& b)
                     { return is_same_point(a.sub_destination(), b.sub_destination()); }))
     {
         return true;
