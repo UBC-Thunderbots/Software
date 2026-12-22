@@ -1,4 +1,5 @@
 #include <boost/program_options.hpp>
+#include <fstream>
 #include <mutex>
 #include <stdexcept>
 
@@ -290,6 +291,9 @@ int main(int argc, char** argv)
 
             simulator_state_output.sendProto(er_force_sim->getSimulatorState());
         });
+
+    // All listeners are now bound, so it is safe for clients to start sending messages
+    std::ofstream(runtime_dir + BINARY_READY_MARKER_PATH).close();
 
     // This blocks forever without using the CPU
     std::promise<void>().get_future().wait();

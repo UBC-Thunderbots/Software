@@ -1,6 +1,7 @@
 #include <Tracy.hpp>
 #include <boost/program_options.hpp>
 #include <chrono>
+#include <fstream>
 #include <iostream>
 #include <optional>
 
@@ -198,6 +199,10 @@ int main(int argc, char** argv)
     std::signal(SIGABRT, cleanup);
     std::signal(SIGFPE, cleanup);
     std::signal(SIGILL, cleanup);
+
+    // All sockets are bound and observers are wired up, so it is safe for clients
+    // to start sending messages
+    std::ofstream(args.runtime_dir + BINARY_READY_MARKER_PATH).close();
 
     // This blocks forever without using the CPU
     std::promise<void>().get_future().wait();

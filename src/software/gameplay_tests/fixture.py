@@ -94,6 +94,11 @@ def simulated_test_runner(args):
                 yellow_full_system_proto_unix_io,
                 ProtoUnixIO(),
             )
+            # Wait for all processes to bind their sockets before anything is sent.
+            simulator.wait_until_ready()
+            blue_fs.wait_until_ready()
+            yellow_fs.wait_until_ready()
+
             gamecontroller.setup_proto_unix_io(
                 blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
                 yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,

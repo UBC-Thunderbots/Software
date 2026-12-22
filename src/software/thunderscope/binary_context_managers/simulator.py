@@ -26,8 +26,10 @@ from software.py_constants import (
     YELLOW_WORLD_PATH,
 )
 from software.thunderscope.binary_context_managers.util import (
+    clear_ready_marker,
     is_cmd_running,
     kill_cmd_if_running,
+    wait_for_ready,
 )
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
@@ -78,6 +80,7 @@ class Simulator:
             os.makedirs(self.simulator_runtime_dir)
         except OSError:
             pass
+        clear_ready_marker(self.simulator_runtime_dir)
 
         simulator_command = "software/er_force_simulator_main --runtime_dir={}".format(
             self.simulator_runtime_dir
@@ -128,6 +131,13 @@ gdb --args bazel-bin/{simulator_command}
         if self.er_force_simulator_proc:
             self.er_force_simulator_proc.kill()
             self.er_force_simulator_proc.wait()
+
+    def wait_until_ready(self, timeout_s: float = 30.0) -> None:
+        """Wait until simulator has bound all sockets and wired up its observers
+
+        :param timeout_s: How long to wait before giving up
+        """
+        wait_for_ready(self.simulator_runtime_dir, timeout_s)
 
     def setup_proto_unix_io(
         self,
