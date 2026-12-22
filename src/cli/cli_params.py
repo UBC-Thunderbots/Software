@@ -296,14 +296,17 @@ class InteractiveCli:
         ),
     ]
 
-    class RealRobotOptions(str, Enum):
-        KEYBOARD_ESTOP = "keyboard_estop"
-
-    # Thunderscope real robot (diagnostics/blue/yellow) "Options:" checkbox.
-    THUNDERSCOPE_REAL_ROBOT_OPTION_CHOICES = [
+    # Thunderscope real robot (diagnostics/blue/yellow) "Estop?" menu. Each value
+    # holds the history label and the extra Thunderscope args for that estop.
+    ESTOP_CHOICES = [
         questionary.Choice(
-            title="Enable Keyboard Estop",
-            value=(" with keyboard estop", RealRobotOptions.KEYBOARD_ESTOP),
+            title="Physical estop",
+            value=(" with physical estop", []),
+            description="Use the physical estop plugged into this computer",
+        ),
+        questionary.Choice(
+            title="Keyboard estop",
+            value=(" with keyboard estop", ["--keyboard_estop"]),
             description="Use the spacebar as an estop instead of a physical one",
         ),
     ]
@@ -495,14 +498,13 @@ class InteractiveCli:
                     ).unsafe_ask()
                     extra_args.extend([*launch_flags, "--interface", iface])
 
-                    real_robot_option_selection = questionary.checkbox(
-                        "Options:",
-                        choices=InteractiveCli.THUNDERSCOPE_REAL_ROBOT_OPTION_CHOICES,
+                    estop_label, estop_args = questionary.select(
+                        "Estop?",
+                        choices=InteractiveCli.ESTOP_CHOICES,
                         style=InteractiveCli.INTERACTIVE_STYLE,
                     ).unsafe_ask()
-                    for label, opt in real_robot_option_selection or []:
-                        cmd_title += label
-                        extra_args.append(f"--{opt.value}")
+                    cmd_title += estop_label
+                    extra_args.extend(estop_args)
 
             case InteractiveCli.Category.TEST:
                 config.action = ActionArgument.test
