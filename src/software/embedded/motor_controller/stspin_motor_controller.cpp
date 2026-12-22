@@ -49,9 +49,9 @@ void StSpinMotorController::setup()
         sendAndReceiveMessage(motor,
                               SetPidSpeedKpKiMessage{.kp = SPEED_PID_PROPORTIONAL_GAIN,
                                                      .ki = SPEED_PID_INTEGRAL_GAIN});
-        sendAndReceiveMessage(motor,
-                              SetPidTorqueKpKiMessage{.kp = TORQUE_PID_PROPORTIONAL_GAIN,
-                                                      .ki = TORQUE_PID_INTEGRAL_GAIN});
+//         sendAndReceiveMessage(motor,
+//                               SetPidTorqueKpKiMessage{.kp = TORQUE_PID_PROPORTIONAL_GAIN,
+//                                                       .ki = TORQUE_PID_INTEGRAL_GAIN});
     }
 
     waitUntilAlignedAndRunning();
