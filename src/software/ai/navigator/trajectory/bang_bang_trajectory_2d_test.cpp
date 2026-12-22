@@ -14,9 +14,7 @@ class BangBangTrajectory2DTest : public testing::Test
     // Use a fixed seed for the random number generator so that the tests are
     // deterministic
     BangBangTrajectory2DTest()
-        : rng(DEFAULT_SEED),
-          pos_uniform_dist(-10, 10),
-          vel_uniform_dist(-2, 2)
+        : rng(DEFAULT_SEED), pos_uniform_dist(-10, 10), vel_uniform_dist(-2, 2)
     {
     }
 
