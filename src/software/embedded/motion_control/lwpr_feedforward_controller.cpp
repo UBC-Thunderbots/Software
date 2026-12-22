@@ -82,7 +82,16 @@ void LwprFeedforwardVelocityController::updateModel(
         return;
     }
 
-    const PreviousSample& previous_sample = *previous_sample_;
+    const PreviousSample& previous_sample = previous_sample_.value();
+
+    // If we commanded zero velocity, do not update the model
+    // (i.e. ignore any movement of the robot if we're not actively driving
+    // the robot, so that we don't confuse the model if we pick up and move
+    // the robot manually, or if the robot gets bumped around)
+    if (previous_sample.desired_velocity.cwiseAbs().maxCoeff() <= 1e-4)
+    {
+        return;
+    }
 
     EuclideanSpace_t error = previous_sample.desired_velocity - measured_velocity;
     error                  = error.cwiseMax(-1.0).cwiseMin(1.0);
