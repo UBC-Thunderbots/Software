@@ -215,6 +215,7 @@ class InteractiveCli:
         RUN_DIAG = "run_diagnostics"
         RUN_BLUE = "run_blue"
         RUN_YELLOW = "run_yellow"
+        RUN_DIAG_AND_AI = "run_diagnostics_and_ai"
 
     # Thunderscope "Launch mode?" menu.
     LAUNCH_MODE_CHOICES = [
@@ -237,6 +238,25 @@ class InteractiveCli:
             title="Run yellow",
             value=("as yellow team", LaunchMode.RUN_YELLOW),
             description="Run as yellow team",
+        ),
+        questionary.Choice(
+            title="Diagnostics and AI",
+            value=("in diagnostic mode with AI ", LaunchMode.RUN_DIAG_AND_AI),
+            description="Run diagnostics alongside AI as the blue or yellow team",
+        ),
+    ]
+
+    # Team selection menu for "Diagnostics and AI" launch mode.
+    TEAM_CHOICES = [
+        questionary.Choice(
+            title="Run blue",
+            value=("as blue team", LaunchMode.RUN_BLUE),
+            description="Run AI as blue team",
+        ),
+        questionary.Choice(
+            title="Run yellow",
+            value=("as yellow team", LaunchMode.RUN_YELLOW),
+            description="Run AI as yellow team",
         ),
     ]
 
@@ -273,6 +293,21 @@ class InteractiveCli:
             title="Enable Automatic Game Controller",
             value=("with gc, ", SimOptions.ENABLE_AUTOGC),
             description="Run the automated game controller alongside the simulator",
+        ),
+    ]
+
+    # Thunderscope real robot (diagnostics/blue/yellow) "Estop?" menu. Each value
+    # holds the history label and the extra Thunderscope args for that estop.
+    ESTOP_CHOICES = [
+        questionary.Choice(
+            title="Physical estop",
+            value=(" with physical estop", []),
+            description="Use the physical estop plugged into this computer",
+        ),
+        questionary.Choice(
+            title="Keyboard estop",
+            value=(" with keyboard estop", ["--keyboard_estop"]),
+            description="Use the spacebar as an estop instead of a physical one",
         ),
     ]
 
@@ -444,10 +479,32 @@ class InteractiveCli:
                                 ).unsafe_ask()
                                 extra_args.extend([duration])
                 else:
+                    if launch_mode == InteractiveCli.LaunchMode.RUN_DIAG_AND_AI:
+                        team_label, team_mode = questionary.select(
+                            "Team?",
+                            choices=InteractiveCli.TEAM_CHOICES,
+                            style=InteractiveCli.INTERACTIVE_STYLE,
+                        ).unsafe_ask()
+                        cmd_title += team_label
+                        launch_flags = [
+                            f"--{InteractiveCli.LaunchMode.RUN_DIAG.value}",
+                            f"--{team_mode.value}",
+                        ]
+                    else:
+                        launch_flags = [f"--{launch_mode.value}"]
+
                     iface = questionary.text(
                         "Network interface?", style=InteractiveCli.INTERACTIVE_STYLE
                     ).unsafe_ask()
-                    extra_args.extend([f"--{launch_mode.value}", "--interface", iface])
+                    extra_args.extend([*launch_flags, "--interface", iface])
+
+                    estop_label, estop_args = questionary.select(
+                        "Estop?",
+                        choices=InteractiveCli.ESTOP_CHOICES,
+                        style=InteractiveCli.INTERACTIVE_STYLE,
+                    ).unsafe_ask()
+                    cmd_title += estop_label
+                    extra_args.extend(estop_args)
 
             case InteractiveCli.Category.TEST:
                 config.action = ActionArgument.test

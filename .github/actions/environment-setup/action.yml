@@ -1,8 +1,8 @@
 name: Environment Setup
 description: Sets up the environment
 
-inputs: 
-  os: 
+inputs:
+  os:
     required: true
     type: string
 
@@ -17,19 +17,19 @@ runs:
         sudo rm -rf /usr/share/dotnet
         sudo rm -rf /opt/ghc
 
-    - name: Run environment_setup.sh
-      shell: bash
-      run: |
-        sudo "${GITHUB_WORKSPACE}"/scripts/environment_setup.sh
+    - name: Setup Bazel
+      uses: bazel-contrib/setup-bazel@0.19.2
+      with:
+        bazelisk-cache: true
 
-    - name: Install GUI dependencies for Linux runner
+    - name: Install dependencies for Linux runner
       shell: bash
       if: runner.os == 'Linux'
       run: |
         sudo apt-get update
         sudo apt-get install xvfb libxcb-cursor0 python3-pyqt6
-    
-    - name: Install GUI dependencies for macOS
+
+    - name: Install dependencies for macOS
       shell: bash
       if: runner.os == 'macOS'
       run: |
@@ -44,4 +44,3 @@ runs:
         restore-keys: |
           bazel-cache-${{ runner.os }}-${{ github.job }}-
           bazel-cache-${{ runner.os }}-
-

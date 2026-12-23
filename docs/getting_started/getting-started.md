@@ -96,14 +96,11 @@ You can use Ubuntu 24.04 LTS inside Windows through Windows Subsystem for Linux,
 
 *See our [workflow](#workflow) for how to use git to make branches, submit Pull Requests, and track issues*
 
-### Installing Software Dependencies
+### Installing Bazel
 
-We have a setup script to help you easily install the necessary dependencies in order to build and run our code.
+Our codebase uses [Bazel](https://bazel.build/) as our build system, and it handles fetching all external dependencies, libraries, build toolchains, formatters, linters, etc.
 
-* Inside a terminal, navigate to the scripts folder. e.g. `cd path/to/the/repository/Software/scripts`
-* Run `sudo ./environment_setup.sh`
-  * You will be prompted for your admin password
-  * This script will install everything necessary in order to build and run our software 
+The only system dependency you need to build our codebase is [Bazelisk](https://github.com/bazelbuild/bazelisk/), which is a launcher for Bazel that handles installation of a specific Bazel version.
 
 ### Installing an IDE
 
@@ -315,9 +312,10 @@ Callgrind requires generating the profile by tracking every single instruction e
 Tracy is a lightweight, real-time profiler designed for understanding the performance of a system. It offers insights into CPU usage and memory allocations by adding Tracy's markup API.
 
 To run Tracy:
-1. If you haven't installed Tracy: `./scripts/install_tracy.sh`. Tracy is __very_particular__ about its dependencies!
 
-2. Run the Tracy profiler: `./tbots.py run tracy`
+1. If you haven't installed Tracy, download the [v0.15 release](https://github.com/wolfpld/tracy/releases/tag/v0.15.0).
+
+2. Run the Tracy profiler.
 
 3. Build and run a binary using the `--tracy` flag. Requires Tracy markup symbols to be added to the code:
 
