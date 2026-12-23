@@ -1,7 +1,6 @@
 #include <boost/program_options.hpp>
 #include <fstream>
 #include <mutex>
-#include <stdexcept>
 
 #include "proto/message_translation/tbots_protobuf.h"
 #include "proto/tbots_software_msgs.pb.h"
