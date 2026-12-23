@@ -3,6 +3,7 @@
 #include <mutex>
 
 #include "proto/message_translation/tbots_protobuf.h"
+#include "proto/sensor_msg.pb.h"
 #include "proto/tbots_software_msgs.pb.h"
 #include "proto/world.pb.h"
 #include "software/constants.h"
@@ -110,11 +111,13 @@ int main(int argc, char** argv)
     TbotsProto::World yellow_vision;
 
     // Outputs
+    // Sensor Proto Output
+    auto blue_sensor_proto_output =
+        ThreadedProtoUnixSender<SensorProto>(runtime_dir + BLUE_SENSOR_PROTO_PATH);
+    auto yellow_sensor_proto_output =
+        ThreadedProtoUnixSender<SensorProto>(runtime_dir + YELLOW_SENSOR_PROTO_PATH);
+
     // SSL Wrapper Output
-    auto blue_ssl_wrapper_output = ThreadedProtoUnixSender<SSLProto::SSL_WrapperPacket>(
-        runtime_dir + BLUE_SSL_WRAPPER_PATH);
-    auto yellow_ssl_wrapper_output = ThreadedProtoUnixSender<SSLProto::SSL_WrapperPacket>(
-        runtime_dir + YELLOW_SSL_WRAPPER_PATH);
     auto autoref_ssl_wrapper_output =
         ThreadedProtoUnixSender<SSLProto::SSL_WrapperPacket>(runtime_dir +
                                                              SSL_WRAPPER_PATH);
@@ -263,20 +266,31 @@ int main(int argc, char** argv)
 
             for (const auto& packet : er_force_sim->getSSLWrapperPackets())
             {
-                // PERF: could only send one, and let thunderscope handle routing
-                blue_ssl_wrapper_output.sendProto(packet);
-                yellow_ssl_wrapper_output.sendProto(packet);
                 autoref_ssl_wrapper_output.sendProto(packet);
-            }
 
-            for (const auto& packet : er_force_sim->getBlueRobotStatuses())
-            {
-                blue_robot_status_output.sendProto(packet);
-            }
+                auto blue_sensor_proto                      = SensorProto();
+                *blue_sensor_proto.mutable_ssl_vision_msg() = packet;
+                for (auto robot_status : er_force_sim->getBlueRobotStatuses())
+                {
+                    robot_status.mutable_time_sent()->set_epoch_timestamp_seconds(
+                        packet.detection().t_capture());
+                    *blue_sensor_proto.add_robot_status_msgs() = robot_status;
 
-            for (const auto& packet : er_force_sim->getYellowRobotStatuses())
-            {
-                yellow_robot_status_output.sendProto(packet);
+                    // blue_robot_status_output.sendProto(robot_status);
+                }
+                blue_sensor_proto_output.sendProto(blue_sensor_proto);
+
+                auto yellow_sensor_proto                      = SensorProto();
+                *yellow_sensor_proto.mutable_ssl_vision_msg() = packet;
+                for (auto robot_status : er_force_sim->getYellowRobotStatuses())
+                {
+                    robot_status.mutable_time_sent()->set_epoch_timestamp_seconds(
+                        packet.detection().t_capture());
+                    *yellow_sensor_proto.add_robot_status_msgs() = robot_status;
+
+                    // yellow_robot_status_output.sendProto(robot_status);
+                }
+                yellow_sensor_proto_output.sendProto(yellow_sensor_proto);
             }
 
             simulator_state_output.sendProto(er_force_sim->getSimulatorState());
