@@ -174,9 +174,9 @@ void MotorService::updateTargetVelocities(
             {robot_prefix + "/v_x_desired", desired_euclidean_velocity[0]},
             {robot_prefix + "/v_y_desired", desired_euclidean_velocity[1]},
             {robot_prefix + "/v_w_desired", desired_euclidean_velocity[2]},
-            {robot_prefix + "/v_x_compensation", compensated_euclidean_velocity[0]},
-            {robot_prefix + "/v_x_compensation", compensated_euclidean_velocity[1]},
-            {robot_prefix + "/v_x_compensation", compensated_euclidean_velocity[2]},
+            {robot_prefix + "/v_x_compensation", compensation[0]},
+            {robot_prefix + "/v_y_compensation", compensation[1]},
+            {robot_prefix + "/v_w_compensation", compensation[2]},
         });
     }
 
