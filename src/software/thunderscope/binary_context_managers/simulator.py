@@ -132,12 +132,12 @@ gdb --args bazel-bin/{simulator_command}
             self.er_force_simulator_proc.kill()
             self.er_force_simulator_proc.wait()
 
-    def wait_until_ready(self, timeout_s: float = 30.0) -> None:
+    def wait_until_ready(self) -> None:
         """Wait until simulator has bound all sockets and wired up its observers
 
         :param timeout_s: How long to wait before giving up
         """
-        wait_for_ready(self.simulator_runtime_dir, timeout_s)
+        wait_for_ready(self.simulator_runtime_dir)
 
     def setup_proto_unix_io(
         self,

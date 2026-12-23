@@ -224,12 +224,12 @@ gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
             except TimeoutExpired:
                 self.full_system_proc.kill()
 
-    def wait_until_ready(self, timeout_s: float = 30.0) -> None:
+    def wait_until_ready(self) -> None:
         """Wait until full system has bound all sockets and wired up its observers
 
         :param timeout_s: How long to wait before giving up
         """
-        wait_for_ready(self.full_system_runtime_dir, timeout_s)
+        wait_for_ready(self.full_system_runtime_dir)
 
     def setup_proto_unix_io(self, proto_unix_io: ProtoUnixIO) -> None:
         """Helper to run full system and attach the appropriate unix senders/listeners
