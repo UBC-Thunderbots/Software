@@ -60,6 +60,9 @@ class WifiCommunicationManager:
         self.primitive_senders: list[tuple[Lock, tbots_cpp.PrimitiveSender | None]] = [
             (Lock(), None) for _ in range(MAX_ROBOT_IDS_PER_SIDE)
         ]
+        # Robots that we have already warned about not being connected, so that we
+        # don't log a warning every time we try to send a primitive to them
+        self.warned_unconnected_robots: set[int] = set()
         self.receive_robot_status: tbots_cpp.RobotStatusProtolistener | None = None
         self.receive_robot_log: tbots_cpp.RobotLogProtolistener | None = None
         self.receive_robot_crash: tbots_cpp.RobotCrashProtolistener | None = None
@@ -161,6 +164,7 @@ class WifiCommunicationManager:
                         self.primitive_senders[robot_id][0],
                         primitive_sender,
                     )
+                    self.warned_unconnected_robots.discard(robot_id)
                     logger.info(f"Connected to robot {robot_id} at {ip_address}")
                 except tbots_cpp.TbotsNetworkException as error:
                     logger.error(f"Error connecting to robot {robot_id}: {error}")
@@ -409,17 +413,19 @@ class WifiCommunicationManager:
             self.__print_current_network_config()
 
     def send_primitive(self, robot_id: int, primitive: protos.Primitive) -> None:
-        """Send the given primitive to the robot with the given id
+        """Send the given primitive to the robot with the given id. Does nothing if
+        we haven't connected to the robot, i.e. it hasn't notified us of its IP address
 
         :param robot_id: the id of the robot to send the primitive to
         :param primitive: the primitive to send
         """
-        logger.debug(f"Sending primitive to robot {robot_id}")
         with self.primitive_senders[robot_id][0]:
             primitive_sender = self.primitive_senders[robot_id][1]
             if primitive_sender is not None:
+                logger.debug(f"Sending primitive to robot {robot_id}")
                 primitive_sender.send_proto(primitive, True)
-            else:
+            elif robot_id not in self.warned_unconnected_robots:
+                self.warned_unconnected_robots.add(robot_id)
                 logger.warning(
                     f"Robot {robot_id} is not connected. Unable to send a primitive to it."
                 )
