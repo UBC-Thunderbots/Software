@@ -240,6 +240,11 @@ constexpr int NUM_ESTOP_USB_DEVICE_IDS =
 // Number of times thunderloop should tick per second
 static const unsigned THUNDERLOOP_HZ = 300u;
 
+// Seeds for random number generators, so that runs are reproducible.
+// ALTERNATE_SEED is for cases that need a second seed distinct from DEFAULT_SEED.
+static const unsigned int DEFAULT_SEED   = 0;
+static const unsigned int ALTERNATE_SEED = 7;
+
 
 
 static constexpr double RTT_S = 0.03;

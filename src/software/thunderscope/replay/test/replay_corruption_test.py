@@ -18,17 +18,17 @@ import os
 import random
 import shutil
 import time
-from typing import Callable
+from collections.abc import Callable
 
 import proto.import_all_protos as protos
 from google.protobuf.message import Message
 from software.gameplay_tests.util import pytest_main
-from software.py_constants import REPLAY_METADATA_DELIMITER
+from software.py_constants import DEFAULT_SEED, REPLAY_METADATA_DELIMITER
 from software.thunderscope.constants import ProtoPlayerFlags
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.replay.proto_player import ProtoPlayer
 
-random.seed(0)
+random.seed(DEFAULT_SEED)
 
 # this would be the path where the file corruption would be tested
 TMP_REPLAY_SAVE_PATH = "/tmp/test_file_corruption"

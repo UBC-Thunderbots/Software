@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include "shared/constants.h"
+
 class SimulatedImuServiceTest : public ::testing::Test
 {
    protected:
@@ -11,7 +13,7 @@ class SimulatedImuServiceTest : public ::testing::Test
         return RobotState(Point(0, 0), velocity, orientation, angular_velocity);
     }
 
-    SimulatedImuService imu_service{{}, 0};
+    SimulatedImuService imu_service{{}, DEFAULT_SEED};
     TbotsProto::RobotStatus robot_status;
 };
 
@@ -68,7 +70,7 @@ TEST_F(SimulatedImuServiceTest, bias_offsets_readings_but_cancels_in_angular_acc
     SimulatedImuService biased_imu_service(
         {.angular_velocity_bias_rad_per_s    = 0.1,
          .linear_acceleration_bias_m_per_s_2 = Vector(0.2, -0.3)},
-        0);
+        DEFAULT_SEED);
     const RobotState true_state =
         makeTrueState(Vector(1, 0), Angle::zero(), AngularVelocity::fromRadians(0.5));
 
@@ -88,8 +90,8 @@ TEST_F(SimulatedImuServiceTest, same_seed_gives_same_noisy_readings)
     const SimulatedImuService::NoiseConfig noise_config{
         .angular_velocity_stddev_rad_per_s    = 0.05,
         .linear_acceleration_stddev_m_per_s_2 = 0.1};
-    SimulatedImuService first_imu_service(noise_config, 7);
-    SimulatedImuService second_imu_service(noise_config, 7);
+    SimulatedImuService first_imu_service(noise_config, ALTERNATE_SEED);
+    SimulatedImuService second_imu_service(noise_config, ALTERNATE_SEED);
     const RobotState true_state =
         makeTrueState(Vector(1, 0), Angle::zero(), AngularVelocity::fromRadians(0.5));
 
