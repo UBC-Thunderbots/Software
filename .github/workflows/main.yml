@@ -2,15 +2,15 @@ name: Tbots CI
 
 on:
   push:
-    branches: [ master ]
+    branches: [master]
   pull_request:
-    branches: [ master ]
+    branches: [master]
   schedule:
-    - cron: '0 8 * * *'  # 12 AM PST / 8 AM UTC
+    - cron: "0 8 * * *" # 12 AM PST / 8 AM UTC
   workflow_dispatch:
     inputs:
       clear_cache:
-        description: 'Clear cache before building'
+        description: "Clear cache before building"
         required: false
         type: boolean
         default: true
@@ -30,9 +30,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [
-          ubuntu-24.04,
-          macos-latest
-        ]
+            ubuntu-24.04,
+            # macos-latest TODO: #4135
+          ]
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
     steps:
@@ -103,9 +103,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [
-          ubuntu-24.04,
-          macos-latest
-        ]
+            ubuntu-24.04,
+            # macos-latest TODO: #4135
+          ]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/environment-setup
@@ -124,9 +124,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [
-          ubuntu-24.04,
-          macos-latest
-        ]
+            ubuntu-24.04,
+            # macos-latest TODO: #4135
+          ]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/environment-setup
@@ -151,17 +151,17 @@ jobs:
       fail-fast: false
       matrix:
         os: [
-          ubuntu-24.04,
-          macos-latest
-        ]
+            ubuntu-24.04,
+            # macos-latest TODO: #4135
+          ]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/environment-setup
-        
+
       - name: Raspberry Pi Build
         run: |
-         cd src
-         bazel build //software/embedded:thunderloop_main --copt=-O3 --platforms=//platforms:robot
+          cd src
+          bazel build //software/embedded:thunderloop_main --copt=-O3 --platforms=//platforms:robot
 
   simulated-gameplay-tests:
     needs: check-and-clear-cache
@@ -172,9 +172,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [
-          ubuntu-24.04,
-          macos-latest
-        ]
+            ubuntu-24.04,
+            # macos-latest TODO: #4135
+          ]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/environment-setup
@@ -190,7 +190,7 @@ jobs:
             //software/ai/stp/...                                         \
             //software/ai/navigator/...                                   \
             //software/simulation/...
-            
+
       - name: Upload simulated test proto logs
         # Ensure that simulated test logs get uploaded
         if: always()
@@ -216,9 +216,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [
-          ubuntu-24.04,
-          macos-latest
-        ]
+            ubuntu-24.04,
+            # macos-latest TODO: #4135
+          ]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/environment-setup
