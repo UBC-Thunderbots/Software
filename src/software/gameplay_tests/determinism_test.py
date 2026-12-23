@@ -60,7 +60,7 @@ def test_defense_play_determinism():
                 tbots_cpp.Point(2, -1),
             ],
         ),
-        iterations=2,
+        iterations=5,
     )
 
 
