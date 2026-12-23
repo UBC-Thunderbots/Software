@@ -52,9 +52,7 @@ py_test(
         "defense_play_test.py",
     ],
     deps = [
-        "//software:conftest",
-        "//software/gameplay_tests/validation:validations",
-        requirement("pytest"),
+        ":defense_play_test_lib",
     ],
 )
 

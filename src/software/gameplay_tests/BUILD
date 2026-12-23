@@ -109,6 +109,8 @@ py_test(
         ":util",
         "//software:conftest",
         "//software/ai/stp/play/defense:defense_play_test_lib",
+        "//software/ai/stp/play/offense:offense_play_test_lib",
+        "//software/ai/stp/tactic/goalie:goalie_tactic_test_lib",
         requirement("pytest"),
     ],
 )

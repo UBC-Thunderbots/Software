@@ -3,6 +3,8 @@ from typing import Callable
 import software.python_bindings as tbots_cpp
 
 import software.ai.stp.play.defense.defense_play_test as defense_play_test
+import software.ai.stp.play.offense.offense_play_test as offense_play_test
+import software.ai.stp.tactic.goalie.goalie_tactic_test as goalie_tactic_test
 from software.gameplay_tests.fixture import simulated_test_runner
 from software.gameplay_tests.simulated_test_runner import SimulatedTestRunner
 from software.gameplay_tests.util import load_command_line_arguments, pytest_main
@@ -61,6 +63,25 @@ def test_defense_play_determinism():
             ],
         ),
         iterations=5,
+    )
+
+
+def test_offense_play_determinism():
+    assert_deterministic_test(
+        offense_play_test.test_offense_play,
+        iterations=3,
+    )
+
+
+def test_goalie_tactic_determinism():
+    assert_deterministic_test(
+        lambda runner: goalie_tactic_test.test_goalie_blocks_shot(
+            tbots_cpp.Point(-2, 0),
+            tbots_cpp.Vector(-4.125, 0.75),
+            tbots_cpp.Point(-4.5, -0.1),
+            runner,
+        ),
+        iterations=8,
     )
 
 
