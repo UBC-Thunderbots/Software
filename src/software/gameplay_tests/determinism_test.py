@@ -25,11 +25,13 @@ def assert_deterministic_test(
 
     for replay_index in range(iterations):
         runner_generator = simulated_test_runner(args)
+        runner = next(runner_generator)
         try:
-            runner = next(runner_generator)
             test_scenario(runner)
-            simulator_state_logs.append(runner.simulator_state_log)
+        except AssertionError:
+            print("Test failed, but will test for determinism anyways.")
         finally:
+            simulator_state_logs.append(runner.simulator_state_log)
             runner_generator.close()
 
     # Make sure all simulator states in all logs are exactly equal
