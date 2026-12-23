@@ -172,7 +172,7 @@ int main(int argc, char** argv)
             std::scoped_lock lock(simulator_mutex);
             if (sync_state.blue_world)
             {
-                throw std::runtime_error("shouldn't be possible... multiple blue worlds");
+                LOG(WARNING) << "Received two blue worlds in one tick, race condition.";
             }
             sync_state.blue_world = true;
             sync_state.cv.notify_all();
@@ -187,8 +187,7 @@ int main(int argc, char** argv)
             std::scoped_lock lock(simulator_mutex);
             if (sync_state.yellow_world)
             {
-                throw std::runtime_error(
-                    "shouldn't be possible... multiple yellow worlds");
+                LOG(WARNING) << "Received two yellow worlds in one tick, race condition.";
             }
             sync_state.yellow_world = true;
             sync_state.cv.notify_all();
@@ -197,53 +196,53 @@ int main(int argc, char** argv)
         });
 
     // PrimitiveSet Input: set the primitive set with cached vision
-    const auto yellow_primitive_set_input =
-        ThreadedProtoUnixListener<TbotsProto::PrimitiveSet>(
-            runtime_dir + YELLOW_PRIMITIVE_SET,
-            [&](TbotsProto::PrimitiveSet input)
+    const auto yellow_primitive_set_input = ThreadedProtoUnixListener<
+        TbotsProto::PrimitiveSet>(
+        runtime_dir + YELLOW_PRIMITIVE_SET,
+        [&](TbotsProto::PrimitiveSet input)
+        {
+            std::unique_lock lock(simulator_mutex);
+            sync_state.cv.wait(
+                lock, [&sync_state]
+                { return sync_state.yellow_world && sync_state.blue_world; });
+
+            if (sync_state.yellow_primitive)
             {
-                std::unique_lock lock(simulator_mutex);
-                sync_state.cv.wait(
-                    lock, [&sync_state]
-                    { return sync_state.yellow_world && sync_state.blue_world; });
+                LOG(WARNING)
+                    << "Received two yellow primitive sets in one tick, race condition.";
+            }
+            sync_state.yellow_primitive = true;
+            sync_state.cv.notify_all();
 
-                if (sync_state.yellow_primitive)
-                {
-                    throw std::runtime_error(
-                        "shouldn't be possible... multiple yellow pirmitives");
-                }
-                sync_state.yellow_primitive = true;
-                sync_state.cv.notify_all();
+            er_force_sim->setYellowRobotPrimitiveSet(
+                input, std::make_unique<TbotsProto::World>(yellow_vision));
+        });
 
-                er_force_sim->setYellowRobotPrimitiveSet(
-                    input, std::make_unique<TbotsProto::World>(yellow_vision));
-            });
+    const auto blue_primitive_set_input = ThreadedProtoUnixListener<
+        TbotsProto::PrimitiveSet>(
+        runtime_dir + BLUE_PRIMITIVE_SET,
+        [&](TbotsProto::PrimitiveSet input)
+        {
+            std::unique_lock lock(simulator_mutex);
+            sync_state.cv.wait(lock,
+                               [&sync_state]
+                               {
+                                   return sync_state.blue_world &&
+                                          sync_state.yellow_world &&
+                                          sync_state.yellow_primitive;
+                               });
 
-    const auto blue_primitive_set_input =
-        ThreadedProtoUnixListener<TbotsProto::PrimitiveSet>(
-            runtime_dir + BLUE_PRIMITIVE_SET,
-            [&](TbotsProto::PrimitiveSet input)
+            if (sync_state.blue_primitive)
             {
-                std::unique_lock lock(simulator_mutex);
-                sync_state.cv.wait(lock,
-                                   [&sync_state]
-                                   {
-                                       return sync_state.blue_world &&
-                                              sync_state.yellow_world &&
-                                              sync_state.yellow_primitive;
-                                   });
+                LOG(WARNING)
+                    << "Received two blue primitive sets in one tick, race condition.";
+            }
+            sync_state.blue_primitive = true;
+            sync_state.cv.notify_all();
 
-                if (sync_state.blue_primitive)
-                {
-                    throw std::runtime_error(
-                        "shouldn't be possible... multiple blue primitives");
-                }
-                sync_state.blue_primitive = true;
-                sync_state.cv.notify_all();
-
-                er_force_sim->setBlueRobotPrimitiveSet(
-                    input, std::make_unique<TbotsProto::World>(blue_vision));
-            });
+            er_force_sim->setBlueRobotPrimitiveSet(
+                input, std::make_unique<TbotsProto::World>(blue_vision));
+        });
 
     // Simulator Tick Input
     const auto simulator_tick = ThreadedProtoUnixListener<TbotsProto::SimulatorTick>(
