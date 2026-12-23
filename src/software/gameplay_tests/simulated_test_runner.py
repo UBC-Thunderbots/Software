@@ -95,13 +95,10 @@ class SimulatedTestRunner(TbotsTestRunner):
         while time_elapsed_s < test_timeout_s:
             processing_start_time = time.time()
 
-            # Check for new GC commands at this time step
+            # Send scheduled GC commands
             for delay, cmd, team in gc_cmd_with_delay:
-                # If delay matches time
                 if delay <= time_elapsed_s:
-                    # send command
                     self.gamecontroller.send_gc_command(gc_command=cmd, team=team)
-                    # remove command from the list
                     gc_cmd_with_delay.remove((delay, cmd, team))
 
             tick = protos.SimulatorTick(
