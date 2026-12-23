@@ -218,40 +218,6 @@ gdb --args bazel-bin/{simulator_command}
 
         Thread(target=forward_simulator_state, daemon=True).start()
 
-        now = datetime.now()
-        id = uuid.uuid4()
-
-        for i, a in enumerate(
-            [
-                simulator_proto_unix_io,
-                blue_full_system_proto_unix_io,
-                yellow_full_system_proto_unix_io,
-            ]
-        ):
-            debug_buffer = ThreadSafeBuffer(100, SimulatorState)  # technically any type
-            a.register_to_observe_everything(debug_buffer)
-
-            def debug_logger_thread(debug_buffer, i):
-                file_path = (
-                    f"/tmp/determinism_debug/{i}_{now.strftime('%H_%M_%S')}_{id}.log"
-                )
-                logger = logging.getLogger(file_path)
-                logger.propagate = False
-                file_handler = logging.FileHandler(file_path)
-                logger.addHandler(file_handler)
-                x = 0
-                while True:
-                    msg = debug_buffer.get(block=True, return_cached=False)
-                    logger.info(x)
-                    logger.info(msg.DESCRIPTOR.name)
-                    logger.info(msg)
-                    if msg.DESCRIPTOR.name == "SimulatorState":
-                        x += 1
-
-            Thread(
-                target=debug_logger_thread, args=[debug_buffer, i], daemon=True
-            ).start()
-
         autoref_proto_unix_io.attach_unix_receiver(
             self.simulator_runtime_dir, SSL_WRAPPER_PATH, protos.SSL_WrapperPacket
         )
