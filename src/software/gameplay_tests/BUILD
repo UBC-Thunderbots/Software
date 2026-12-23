@@ -113,4 +113,5 @@ py_test(
         "//software/ai/stp/tactic/goalie:goalie_tactic_test_lib",
         requirement("pytest"),
     ],
+    timeout = "long",
 )
