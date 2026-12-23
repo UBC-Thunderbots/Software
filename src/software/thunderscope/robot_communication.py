@@ -254,7 +254,7 @@ class RobotCommunication:
             # Attach robot state to any primitive that doesn't already carry one
             world = self.world_buffer.get(block=False)
             for robot in world.friendly_team.team_robots:
-                primitive = robot_primitives_map.get(robot_id)
+                primitive = robot_primitives_map.get(robot.id)
                 if primitive and not primitive.HasField("robot_state"):
                     primitive.robot_state.CopyFrom(robot.current_state)
 
