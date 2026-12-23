@@ -1,12 +1,11 @@
-import queue
 import time
 from typing import override
 
 import proto.import_all_protos as protos
+from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 from software.gameplay_tests.tbots_test_runner import TbotsTestRunner
 from software.gameplay_tests.validation import validation
 from software.logger.logger import create_logger
-from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 from software.py_constants import (
     DEFAULT_SIMULATOR_TICK_RATE_SECONDS_PER_TICK,
     MILLISECONDS_PER_SECOND,

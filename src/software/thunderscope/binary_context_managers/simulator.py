@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime
 import logging
 import os
 import time
 from subprocess import Popen
 from threading import Thread
-import uuid
 
 import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState

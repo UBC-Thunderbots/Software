@@ -1,10 +1,9 @@
 from typing import Callable
 
-import software.python_bindings as tbots_cpp
-
 import software.ai.stp.play.defense.defense_play_test as defense_play_test
 import software.ai.stp.play.offense.offense_play_test as offense_play_test
 import software.ai.stp.tactic.goalie.goalie_tactic_test as goalie_tactic_test
+import software.python_bindings as tbots_cpp
 from software.gameplay_tests.fixture import simulated_test_runner
 from software.gameplay_tests.simulated_test_runner import SimulatedTestRunner
 from software.gameplay_tests.util import load_command_line_arguments, pytest_main

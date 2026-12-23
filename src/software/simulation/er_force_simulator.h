@@ -151,10 +151,10 @@ class ErForceSimulator
      * @param simulated_robots The simulated robots to send the primitive set to
      * @param robot_state The current robot state reported by the simulator
      */
-    static void setRobotPrimitive(
-        RobotId id, const TbotsProto::PrimitiveSet& primitive_set_msg,
-        std::map<RobotId, SimulatedRobot>& simulated_robots,
-        const RobotState& robot_state);
+    static void setRobotPrimitive(RobotId id,
+                                  const TbotsProto::PrimitiveSet& primitive_set_msg,
+                                  std::map<RobotId, SimulatedRobot>& simulated_robots,
+                                  const RobotState& robot_state);
 
     /**
      * Gets a map from robot id to local and angular velocity from repeated sim robots
