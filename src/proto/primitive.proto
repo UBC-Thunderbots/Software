@@ -5,6 +5,7 @@ package TbotsProto;
 import "google/protobuf/descriptor.proto";
 import "proto/geometry.proto";
 import "proto/tbots_timestamp_msg.proto";
+import "proto/vision.proto";
 
 extend google.protobuf.EnumValueOptions
 {
@@ -114,6 +115,9 @@ message Primitive
 
     // Epoch timestamp when primitives were assigned
     Timestamp time_sent = 5;
+
+    // The latest state of the robot, as estimated by the robot filter
+    RobotState robot_state = 6;
 }
 
 message MovePrimitive

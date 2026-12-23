@@ -254,12 +254,11 @@ void Thunderloop::runLoop()
 
 void Thunderloop::updateRobotLocalizer(const TbotsProto::Primitive& primitive)
 {
-    if (primitive.has_move())
+    if (primitive.has_robot_state())
     {
-        const Point position =
-            createPoint(primitive.move().xy_traj_params().start_position());
+        const Point position = createPoint(primitive.robot_state().global_position());
         const Angle orientation =
-            createAngle(primitive.move().w_traj_params().start_angle());
+            createAngle(primitive.robot_state().global_orientation());
         robot_localizer_->update(
             RobotLocalizer::VisionData{position, orientation, RTT_S / 2});
     }

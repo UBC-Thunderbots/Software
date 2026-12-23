@@ -1,5 +1,6 @@
 #include "software/ai/stp/play/assigned_tactics_play.h"
 
+#include "proto/message_translation/tbots_protobuf.h"
 #include "proto/parameters.pb.h"
 #include "shared/constants.h"
 #include "software/ai/motion_constraint/motion_constraint_set_builder.h"
@@ -58,6 +59,8 @@ std::unique_ptr<TbotsProto::PrimitiveSet> AssignedTacticsPlay::get(
             {
                 robot_trajectories.erase(robot.id());
             }
+
+            *(primitive_proto->mutable_robot_state()) = *createRobotStateProto(robot);
 
             primitives_to_run->mutable_robot_primitives()->insert(
                 {robot.id(), *primitive_proto});
