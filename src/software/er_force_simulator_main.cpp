@@ -202,9 +202,7 @@ int main(int argc, char** argv)
         [&](TbotsProto::PrimitiveSet input)
         {
             std::unique_lock lock(simulator_mutex);
-            sync_state.cv.wait(
-                lock, [&sync_state]
-                { return sync_state.yellow_world && sync_state.blue_world; });
+            sync_state.cv.wait(lock, [&sync_state] { return sync_state.yellow_world; });
 
             if (sync_state.yellow_primitive)
             {
@@ -224,13 +222,7 @@ int main(int argc, char** argv)
         [&](TbotsProto::PrimitiveSet input)
         {
             std::unique_lock lock(simulator_mutex);
-            sync_state.cv.wait(lock,
-                               [&sync_state]
-                               {
-                                   return sync_state.blue_world &&
-                                          sync_state.yellow_world &&
-                                          sync_state.yellow_primitive;
-                               });
+            sync_state.cv.wait(lock, [&sync_state] { return sync_state.blue_world; });
 
             if (sync_state.blue_primitive)
             {
