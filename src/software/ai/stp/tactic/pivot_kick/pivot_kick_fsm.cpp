@@ -43,3 +43,26 @@ bool PivotKickFSM::ballKicked(const Update& event)
             event.common.world_ptr->ball().position(), ROBOT_MAX_RADIUS_METERS);
     }
 }
+
+bool PivotKickFSM::hasPossession(const Update& event)
+{
+    return event.common.robot.isNearDribbler(event.common.world_ptr->ball().position());
+}
+
+bool PivotKickFSM::alignedToKick(const Update& event)
+{
+    return compareAngles(
+        event.common.robot.orientation(), event.control_params.kick_direction,
+        Angle::fromDegrees(ai_config_ptr->dribble_tactic_config()
+                               .final_destination_close_threshold_deg()));
+}
+
+bool PivotKickFSM::shouldRecover(const Update& event)
+{
+    return !ballKicked(event) && (!hasPossession(event) || !alignedToKick(event));
+}
+
+bool PivotKickFSM::canKick(const Update& event)
+{
+    return !ballKicked(event) && hasPossession(event) && alignedToKick(event);
+}

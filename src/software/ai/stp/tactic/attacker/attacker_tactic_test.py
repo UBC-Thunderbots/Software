@@ -70,15 +70,6 @@ def calculate_ball_velocity(passer_point, receiver_point, speed):
             tbots_cpp.Point(0.0, 0.0),
             tbots_cpp.Vector(0, 0),
         ),
-        # Attacker point != Balls location & Balls location != Robots Location (duplicate)
-        (
-            tbots_cpp.Point(0, 0.5),
-            tbots_cpp.Point(0, 0),
-            5,
-            tbots_cpp.Point(0, 0),
-            tbots_cpp.Point(0.5, 0.5),
-            tbots_cpp.Vector(0, 0),
-        ),
         # Moving Ball Tests
         # Attacker point == Balls location & Balls location != Robots Location
         (
@@ -89,17 +80,15 @@ def calculate_ball_velocity(passer_point, receiver_point, speed):
             tbots_cpp.Point(-0.5, -0.5),
             tbots_cpp.Vector(1, 0),
         ),
-        # TODO (#2859): Robot does not kick ball when dribbler is off since it is
-        # too far away.
         # Attacker point != Balls location & Balls location == Robots Location
-        # (
-        #     tbots_cpp.Point(0.4, 0.4),
-        #     tbots_cpp.Point(0, 1),
-        #     5,
-        #     tbots_cpp.Point(0.5, 0.5),
-        #     tbots_cpp.Point(-0.4, 0.4),
-        #     tbots_cpp.Vector(0, 1),
-        # ),
+        (
+            tbots_cpp.Point(0.4, 0.4),
+            tbots_cpp.Point(0, 1),
+            5,
+            tbots_cpp.Point(0.5, 0.5),
+            tbots_cpp.Point(-0.4, 0.4),
+            tbots_cpp.Vector(0, 1),
+        ),
         # Attacker point == Balls location & Balls location == Robots Location
         (
             tbots_cpp.Point(0, 0),

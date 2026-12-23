@@ -57,6 +57,43 @@ struct PivotKickFSM : TacticFSM<PivotKickFSM>
      */
     bool ballKicked(const Update& event);
 
+    /**
+     * Guard that checks if the robot still has possession of the ball
+     *
+     * @param event PivotKickFSM::Update event
+     *
+     * @return if the robot has possession of the ball
+     */
+    bool hasPossession(const Update& event);
+
+    /**
+     * Guard that checks if the robot is aligned to kick the ball in the kick direction
+     *
+     * @param event PivotKickFSM::Update event
+     *
+     * @return if the robot is aligned to kick
+     */
+    bool alignedToKick(const Update& event);
+
+    /**
+     * Guard that checks if the robot should go back to dribbling to regain possession
+     * and alignment with the ball
+     *
+     * @param event PivotKickFSM::Update event
+     *
+     * @return if the robot should re-enter the dribble FSM
+     */
+    bool shouldRecover(const Update& event);
+
+    /**
+     * Guard that checks if the robot can kick the ball
+     *
+     * @param event PivotKickFSM::Update event
+     *
+     * @return if the robot has possession, is aligned, and has not kicked the ball
+     */
+    bool canKick(const Update& event);
+
     auto operator()()
     {
         using namespace boost::sml;
@@ -67,6 +104,8 @@ struct PivotKickFSM : TacticFSM<PivotKickFSM>
         DEFINE_SML_EVENT(Update)
 
         DEFINE_SML_GUARD(ballKicked)
+        DEFINE_SML_GUARD(shouldRecover)
+        DEFINE_SML_GUARD(canKick)
         DEFINE_SML_SUB_FSM_UPDATE_ACTION(getPossessionAndPivot, DribbleFSM)
         DEFINE_SML_ACTION(kickBall)
 
@@ -74,8 +113,10 @@ struct PivotKickFSM : TacticFSM<PivotKickFSM>
             // src_state + event [guard] / action = dest_state
             *StartState_S + Update_E / getPossessionAndPivot_A = DribbleFSM_S,
             DribbleFSM_S + Update_E / getPossessionAndPivot_A, DribbleFSM_S = KickState_S,
-            KickState_S + Update_E[!ballKicked_G] / kickBall_A,
             KickState_S + Update_E[ballKicked_G] / SET_STOP_PRIMITIVE_ACTION = X,
-            X + Update_E / SET_STOP_PRIMITIVE_ACTION                         = X);
+            KickState_S + Update_E[shouldRecover_G] / getPossessionAndPivot_A =
+                DribbleFSM_S,
+            KickState_S + Update_E[canKick_G] / kickBall_A,
+            X + Update_E / SET_STOP_PRIMITIVE_ACTION = X);
     }
 };
