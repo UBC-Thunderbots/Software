@@ -101,3 +101,14 @@ py_library(
         requirement("pytest"),
     ],
 )
+
+py_test(
+    name = "determinism_test",
+    srcs = ["determinism_test.py"],
+    deps = [
+        ":util",
+        "//software:conftest",
+        "//software/ai/stp/play/defense:defense_play_test_lib",
+        requirement("pytest"),
+    ],
+)

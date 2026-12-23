@@ -51,6 +51,7 @@ class SimulatedTestRunner(TbotsTestRunner):
         self.simulator_proto_unix_io = simulator_proto_unix_io
         self.simulator_state_buffer = ThreadSafeBuffer(1, SimulatorState)
         self.ci_mode = ci_mode
+        self.simulator_state_log = []
 
         simulator_proto_unix_io.register_observer(
             SimulatorState, self.simulator_state_buffer
@@ -112,9 +113,11 @@ class SimulatedTestRunner(TbotsTestRunner):
             world = self.world_buffer.get(block=True, timeout=None, return_cached=False)
 
             # We block until the simulator finishes a tick.
-            self.simulator_state_buffer.get(
+            sim_state = self.simulator_state_buffer.get(
                 block=True, timeout=None, return_cached=False
             )
+
+            self.simulator_state_log.append(sim_state)
 
             # get the time difference after we get the primitive (after any blocking that happened)
             processing_time = time.time() - processing_start_time
