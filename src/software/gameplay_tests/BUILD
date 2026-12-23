@@ -104,6 +104,7 @@ py_library(
 
 py_test(
     name = "determinism_test",
+    timeout = "long",
     srcs = ["determinism_test.py"],
     deps = [
         ":util",
@@ -113,5 +114,4 @@ py_test(
         "//software/ai/stp/tactic/goalie:goalie_tactic_test_lib",
         requirement("pytest"),
     ],
-    timeout = "long",
 )
