@@ -17,7 +17,6 @@ const std::string ROBOT_STATUS_PATH                      = "/robot_status";
 const std::string DEFENDING_SIDE                         = "/defending_side";
 const std::string SSL_WRAPPER_PATH                       = "/ssl_wrapper";
 const std::string SSL_REFEREE_PATH                       = "/ssl_referee";
-const std::string SSL_REFEREE_ACK_PATH                   = "/ssl_referee_ack";
 const std::string SENSOR_PROTO_PATH                      = "/sensor_proto";
 const std::string BLUE_SENSOR_PROTO_PATH                 = "/blue_sensor_proto_wrapper";
 const std::string YELLOW_SENSOR_PROTO_PATH               = "/yellow_sensor_proto_wrapper";

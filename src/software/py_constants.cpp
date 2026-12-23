@@ -56,7 +56,6 @@ PYBIND11_MODULE(py_constants, m)
     m.attr("DEFENDING_SIDE")            = DEFENDING_SIDE;
     m.attr("SSL_WRAPPER_PATH")          = SSL_WRAPPER_PATH;
     m.attr("SSL_REFEREE_PATH")          = SSL_REFEREE_PATH;
-    m.attr("SSL_REFEREE_ACK_PATH")      = SSL_REFEREE_ACK_PATH;
     m.attr("SENSOR_PROTO_PATH")         = SENSOR_PROTO_PATH;
     m.attr("BLUE_SENSOR_PROTO_PATH")    = BLUE_SENSOR_PROTO_PATH;
     m.attr("YELLOW_SENSOR_PROTO_PATH")  = YELLOW_SENSOR_PROTO_PATH;
