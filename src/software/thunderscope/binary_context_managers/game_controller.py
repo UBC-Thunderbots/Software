@@ -704,13 +704,14 @@ class Gamecontroller:
         if self.automate_referee:
             self.__automate_referee(referee)
 
-        if (
-            len(self.latest_world.friendly_team.team_robots)
-            != referee.blue.max_allowed_bots
-            or len(self.latest_world.enemy_team.team_robots)
-            != referee.yellow.max_allowed_bots
-        ):
-            self.__update_max_allowed_robots(referee)
+        # TODO: uhh fix later, maybe don't want this running during sim tests
+        # if (
+        #     len(self.latest_world.friendly_team.team_robots)
+        #     != referee.blue.max_allowed_bots
+        #     or len(self.latest_world.enemy_team.team_robots)
+        #     != referee.yellow.max_allowed_bots
+        # ):
+        #     self.__update_max_allowed_robots(referee)
 
     def __automate_referee(self, referee: protos.Referee) -> None:
         """Automate referee events by handling possible goals, ball placement failures,
