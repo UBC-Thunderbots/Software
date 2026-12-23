@@ -425,7 +425,7 @@ def test_run_into_enemy_robot_knock_ball_away(
     gameplay_test_runner.run_test(
         setup=setup,
         eventually_validation_sequence_set=eventually_validations,
-        test_timeout_s=15,
+        test_timeout_s=12,
     )
 
 
