@@ -16,6 +16,7 @@ from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 logger = create_logger(__name__)
 
 TICK_DURATION_S = DEFAULT_SIMULATOR_TICK_RATE_SECONDS_PER_TICK
+GC_COMMAND_WAIT_S = 0.5
 
 
 class SimulatedTestRunner(TbotsTestRunner):
@@ -100,6 +101,8 @@ class SimulatedTestRunner(TbotsTestRunner):
                 if delay <= time_elapsed_s:
                     self.gamecontroller.send_gc_command(gc_command=cmd, team=team)
                     gc_cmd_with_delay.remove((delay, cmd, team))
+                    # Not guaranteed determinism, but gamecontroller packets are unpredictable
+                    time.sleep(GC_COMMAND_WAIT_S)
 
             tick = protos.SimulatorTick(
                 milliseconds=TICK_DURATION_S * MILLISECONDS_PER_SECOND
