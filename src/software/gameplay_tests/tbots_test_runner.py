@@ -7,6 +7,7 @@ import proto.import_all_protos as protos
 import pytest
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 
+GC_COMMAND_WAIT_S = 0.5
 PAUSE_AFTER_FAIL_DELAY_S = 3
 PROCESS_BUFFER_DELAY_S = 0.01
 
@@ -69,6 +70,8 @@ class TbotsTestRunner:
             team=team,
             final_ball_placement_point=final_ball_placement_point,
         )
+        # Not guaranteed determinism, but gamecontroller packets are unpredictable
+        time.sleep(GC_COMMAND_WAIT_S)
 
     def set_tactics(
         self,
