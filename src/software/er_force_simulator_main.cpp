@@ -268,29 +268,23 @@ int main(int argc, char** argv)
             {
                 autoref_ssl_wrapper_output.sendProto(packet);
 
-                auto blue_sensor_proto                      = SensorProto();
-                *blue_sensor_proto.mutable_ssl_vision_msg() = packet;
-                for (auto robot_status : er_force_sim->getBlueRobotStatuses())
+                const auto create_sensor_proto = [&](const auto& robot_statuses)
                 {
-                    robot_status.mutable_time_sent()->set_epoch_timestamp_seconds(
-                        packet.detection().t_capture());
-                    *blue_sensor_proto.add_robot_status_msgs() = robot_status;
+                    auto sensor_proto                      = SensorProto();
+                    *sensor_proto.mutable_ssl_vision_msg() = packet;
+                    for (auto robot_status : robot_statuses)
+                    {
+                        robot_status.mutable_time_sent()->set_epoch_timestamp_seconds(
+                            packet.detection().t_capture());
+                        *sensor_proto.add_robot_status_msgs() = robot_status;
+                    }
+                    return sensor_proto;
+                };
 
-                    // blue_robot_status_output.sendProto(robot_status);
-                }
-                blue_sensor_proto_output.sendProto(blue_sensor_proto);
-
-                auto yellow_sensor_proto                      = SensorProto();
-                *yellow_sensor_proto.mutable_ssl_vision_msg() = packet;
-                for (auto robot_status : er_force_sim->getYellowRobotStatuses())
-                {
-                    robot_status.mutable_time_sent()->set_epoch_timestamp_seconds(
-                        packet.detection().t_capture());
-                    *yellow_sensor_proto.add_robot_status_msgs() = robot_status;
-
-                    // yellow_robot_status_output.sendProto(robot_status);
-                }
-                yellow_sensor_proto_output.sendProto(yellow_sensor_proto);
+                blue_sensor_proto_output.sendProto(
+                    create_sensor_proto(er_force_sim->getBlueRobotStatuses()));
+                yellow_sensor_proto_output.sendProto(
+                    create_sensor_proto(er_force_sim->getYellowRobotStatuses()));
             }
 
             simulator_state_output.sendProto(er_force_sim->getSimulatorState());
