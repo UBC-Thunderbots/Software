@@ -1,7 +1,5 @@
 #include "software/backend/unix_simulator_backend.h"
 
-#include <semaphore>
-
 #include "proto/message_translation/ssl_wrapper.h"
 #include "proto/message_translation/tbots_geometry.h"
 #include "proto/message_translation/tbots_protobuf.h"
@@ -13,11 +11,6 @@
 #include "software/logger/logger.h"
 #include "software/multithreading/subject.hpp"
 #include "software/util/generic_factory/generic_factory.hpp"
-
-namespace
-{
-std::binary_semaphore s{0};
-}  // namespace
 
 UnixSimulatorBackend::UnixSimulatorBackend(
     std::string runtime_dir, const std::shared_ptr<ProtoLogger>& proto_logger)
@@ -40,21 +33,11 @@ UnixSimulatorBackend::UnixSimulatorBackend(
     // Protobuf Inputs
     robot_status_input.reset(new ThreadedProtoUnixListener<TbotsProto::RobotStatus>(
         runtime_dir + ROBOT_STATUS_PATH,
-        [&](TbotsProto::RobotStatus& msg)
-        {
-            s.release();
-            receiveRobotStatus(msg);
-        },
-        proto_logger));
+        [&](TbotsProto::RobotStatus& msg) { receiveRobotStatus(msg); }, proto_logger));
 
     ssl_wrapper_input.reset(new ThreadedProtoUnixListener<SSLProto::SSL_WrapperPacket>(
-        runtime_dir + SSL_WRAPPER_PATH,
-        [&](SSLProto::SSL_WrapperPacket& msg)
-        {
-            s.acquire();
-            receiveSSLWrapperPacket(msg);
-        },
-        proto_logger));
+        runtime_dir + SSL_WRAPPER_PATH, [&](SSLProto::SSL_WrapperPacket& msg)
+        { receiveSSLWrapperPacket(msg); }, proto_logger));
 
     ssl_referee_input.reset(new ThreadedProtoUnixListener<SSLProto::Referee>(
         runtime_dir + SSL_REFEREE_PATH,
