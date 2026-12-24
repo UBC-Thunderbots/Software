@@ -222,7 +222,7 @@ class InteractiveCli:
         questionary.Choice(
             title="Simulator",
             value=("as simulator ", LaunchMode.SIM),
-            description="Run Thunderscope against the simulated full system",
+            description="Run Thunderscope with two simulated AI vs AI",
         ),
         questionary.Choice(
             title="Diagnostics",

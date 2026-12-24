@@ -34,7 +34,7 @@ class WifiCommunicationManager:
     """Manages WiFi communication between different modules of the system."""
 
     BROADCAST_HZ = 1.0
-    """The frequency at which to broadcast the full system IP address"""
+    """The frequency at which to broadcast the Fullsystem IP address"""
 
     def __init__(
         self,
@@ -207,7 +207,7 @@ class WifiCommunicationManager:
         )
 
     def __receive_robot_status(self, robot_status: Message) -> None:
-        """Forwards the given robot status to the full system along with the round-trip time
+        """Forwards the given robot status to the Fullsystem along with the round-trip time
 
         :param robot_status: RobotStatus to forward to fullsystem
         """

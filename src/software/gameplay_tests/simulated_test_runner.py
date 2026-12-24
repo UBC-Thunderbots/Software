@@ -37,8 +37,8 @@ class SimulatedTestRunner(TbotsTestRunner):
         :param test_name: The name of the test to run
         :param thunderscope: The Thunderscope to use, None if not used
         :param simulator_proto_unix_io: The simulator proto unix io to use
-        :param blue_full_system_proto_unix_io: The blue full system proto unix io to use
-        :param yellow_full_system_proto_unix_io: The yellow full system proto unix io to use
+        :param blue_full_system_proto_unix_io: The blue Fullsystem proto unix io to use
+        :param yellow_full_system_proto_unix_io: The yellow Fullsystem proto unix io to use
         :param gamecontroller: The gamecontroller context managed instance
         :param ci_mode: Run test as fast as possible
         """
@@ -172,7 +172,7 @@ class SimulatedTestRunner(TbotsTestRunner):
             eventually_validation_proto_set.test_name = self.test_name
             always_validation_proto_set.test_name = self.test_name
 
-            # Send out the validation proto to the full system
+            # Send out the validation proto to Fullsystem
             # for visualization and logging for replays.
             if self.is_yellow_friendly:
                 self.yellow_full_system_proto_unix_io.send_proto(

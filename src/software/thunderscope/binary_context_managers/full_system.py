@@ -37,7 +37,7 @@ from software.thunderscope.proto_unix_io import ProtoUnixIO
 
 
 class Fullsystem:
-    """Full System Binary Context Manager"""
+    """Fullsystem Binary Context Manager"""
 
     def __init__(
         self,
@@ -52,12 +52,12 @@ class Fullsystem:
     ) -> None:
         """Run Fullsystem
 
-        :param path_to_binary: The path of the binary used for this unix full system
+        :param path_to_binary: The path of the binary used for this unix Fullsystem
         :param full_system_runtime_dir: The directory to run the blue full_system in
         :param debug_full_system: Whether to run the full_system in debug mode
         :param friendly_color_yellow: a argument passed into the unix_full_system binary (--friendly_colour_yellow)
         :param should_restart_on_crash: whether or not to restart the program after it has been crashed
-        :param run_sudo: true if we should run full system under sudo
+        :param run_sudo: true if we should run Fullsystem under sudo
         :param running_in_realtime: True if we are running fullsystem in realtime, else False
         :param log_level: Minimum g3log level that will be printed (DEBUG|INFO|WARNING|FATAL)
         """
@@ -138,7 +138,7 @@ class Fullsystem:
                     (
                         f"""
 Run Fullsystem under sudo ==============
-1. Build the full system:
+1. Build Fullsystem:
 
 ./tbots.py build unix_full_system
 
@@ -164,11 +164,11 @@ sudo bazel-bin/{" ".join(self.full_system_cmd)}
                         f"""
 
 Debugging Fullsystem ==============
-1. Build the full system in debug mode:
+1. Build Fullsystem in debug mode:
 
 ./tbots.py -d build unix_full_system
 
-2. Run the following binaries from src to debug full system:
+2. Run the following binaries from src to debug Fullsystem:
 
 gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
 
@@ -190,7 +190,7 @@ gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
         return self
 
     def __restart__(self) -> None:
-        """Restarts full system."""
+        """Restarts Fullsystem."""
         while self.should_restart_on_crash:
             if not is_cmd_running(self.generic_command):
                 self.full_system_proc = Popen(self.full_system_cmd)
@@ -208,7 +208,7 @@ gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
         self.should_restart_on_crash = False
 
         if self.full_system_proc:
-            # It's important to terminate full system instead of killing
+            # It's important to terminate Fullsystem instead of killing
             # it to allow it to clean up its resources.
             self.full_system_proc.terminate()
 
@@ -221,11 +221,11 @@ gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
                 self.full_system_proc.kill()
 
     def setup_proto_unix_io(self, proto_unix_io: ProtoUnixIO) -> None:
-        """Helper to run full system and attach the appropriate unix senders/listeners
+        """Helper to run Fullsystem and attach the appropriate unix senders/listeners
 
         :param proto_unix_io: The unix io to setup for this full_system instance
         """
-        # Setup LOG(VISUALIZE) handling from full system. We set from_log_visualize
+        # Setup LOG(VISUALIZE) handling from Fullsystem. We set from_log_visualize
         # to true to decode from base64.
         for proto_class in [
             protos.PathVisualization,

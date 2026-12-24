@@ -143,17 +143,17 @@ if __name__ == "__main__":
         help="Include logs from the Gamecontroller and Autoref",
     )
 
-    # Run blue or yellow full system over WiFi
+    # Run blue or yellow Fullsystem over WiFi
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
         "--run_blue",
         action="store_true",
-        help="Run full system as the blue team, over WiFi; estop required",
+        help="Run Fullsystem as the blue team, over WiFi; estop required",
     )
     group.add_argument(
         "--run_yellow",
         action="store_true",
-        help="Run full system as the yellow team, over WiFi; estop required",
+        help="Run Fullsystem as the yellow team, over WiFi; estop required",
     )
 
     parser.add_argument(

@@ -248,8 +248,8 @@ class Gamecontroller:
     ) -> None:
         """Setup gamecontroller io
 
-        :param blue_full_system_proto_unix_io: The proto unix io of the blue full system.
-        :param yellow_full_system_proto_unix_io: The proto unix io of the yellow full system.
+        :param blue_full_system_proto_unix_io: The proto unix io of the blue Fullsystem.
+        :param yellow_full_system_proto_unix_io: The proto unix io of the yellow Fullsystem.
         :param autoref_proto_unix_io: The proto unix io for the autoref
         :param simulator_proto_unix_io: The socket for the Gamecontroller to interact with the simulator
         """

@@ -47,7 +47,7 @@ def gameplay_test_runner():
 
 
 def simulated_test_runner(args):
-    """Starts the simulator, blue/yellow full systems, and gamecontroller binaries.
+    """Starts the simulator, blue/yellow Fullsystems, and gamecontroller binaries.
 
     :param args: Parsed command-line arguments.
     :yields: A SimulatedTestRunner.
@@ -132,7 +132,7 @@ def simulated_test_runner(args):
 
 
 def field_test_runner(args):
-    """Starts the friendly full system, gamecontroller, WiFi, and robot communication.
+    """Starts the friendly Fullsystem, gamecontroller, WiFi, and robot communication.
 
     :param args: Parsed command-line arguments.
     :yields: A FieldTestRunner.

@@ -39,7 +39,7 @@ class NetworkService
         // The port to send robot status
         unsigned short robot_status_sender_port;
 
-        // The port to listen for full system IP discovery notification
+        // The port to listen for Fullsystem IP discovery notification
         unsigned short full_system_to_robot_ip_notification_port;
 
         // The port to send robot IP discovery notification
@@ -138,7 +138,7 @@ class NetworkService
     void primitiveCallback(const TbotsProto::Primitive& input);
 
     /**
-     * Handler for received full system IP notification packets
+     * Handler for received Fullsystem IP notification packets
      *
      * @param ip_notification The IP notification packet received
      */

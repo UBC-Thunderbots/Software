@@ -137,8 +137,8 @@ gdb --args bazel-bin/{simulator_command}
         """Setup the proto unix io for the simulator
 
         :param simulator_proto_unix_io: The proto unix io of the simulator.
-        :param blue_full_system_proto_unix_io: The proto unix io of the blue full system.
-        :param yellow_full_system_proto_unix_io: The proto unix io of the yellow full system.
+        :param blue_full_system_proto_unix_io: The proto unix io of the blue Fullsystem.
+        :param yellow_full_system_proto_unix_io: The proto unix io of the yellow Fullsystem.
         :param autoref_proto_unix_io: the proto unix io for the autoref
         """
         # inputs to er_force_simulator_main
@@ -154,7 +154,7 @@ gdb --args bazel-bin/{simulator_command}
             protos.WorldStateReceivedTrigger,
         )
 
-        # setup blue full system unix io
+        # setup blue Fullsystem unix io
         for arg in [
             (BLUE_WORLD_PATH, protos.World),
             (BLUE_PRIMITIVE_SET, protos.PrimitiveSet),
@@ -171,7 +171,7 @@ gdb --args bazel-bin/{simulator_command}
                 self.simulator_runtime_dir, *arg
             )
 
-        # setup yellow full system unix io
+        # setup yellow Fullsystem unix io
         for arg in [
             (YELLOW_WORLD_PATH, protos.World),
             (YELLOW_PRIMITIVE_SET, protos.PrimitiveSet),
@@ -197,7 +197,7 @@ gdb --args bazel-bin/{simulator_command}
         )
         simulator_proto_unix_io.register_observer(SimulatorState, forward_buffer)
 
-        # TODO(#4053): Drop this thread once Simulator has the full-system runtime dirs.
+        # TODO(#4053): Drop this thread once Simulator has the Fullsystem runtime dirs.
         def forward_simulator_state() -> None:
             while True:
                 msg = forward_buffer.get(block=True, return_cached=False)
