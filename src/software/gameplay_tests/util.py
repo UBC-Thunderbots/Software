@@ -27,7 +27,12 @@ def get_runtime_dir():
     import uuid
 
     runtime_dir = os.path.join("/tmp", f"tbots_{uuid.uuid4().hex[:8]}")
-    os.makedirs(runtime_dir, exist_ok=True)
+    try:
+        os.makedirs(runtime_dir)
+    except OSError:
+        # Retry if there is conflict
+        return get_runtime_dir()
+
     return runtime_dir
 
 

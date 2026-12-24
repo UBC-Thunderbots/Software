@@ -1,5 +1,3 @@
-import time
-
 import pytest
 from software.gameplay_tests.field_test_runner import FieldTestRunner
 from software.gameplay_tests.simulated_test_runner import SimulatedTestRunner
@@ -29,8 +27,6 @@ from software.thunderscope.thunderscope_config import (
 from software.thunderscope.wifi_communication_manager import WifiCommunicationManager
 
 logger = create_logger(__name__)
-
-LAUNCH_DELAY_S = 0.1
 
 
 @pytest.fixture
@@ -98,6 +94,11 @@ def simulated_test_runner(args):
                 yellow_full_system_proto_unix_io,
                 ProtoUnixIO(),
             )
+            # Wait for all processes to bind their sockets before anything is sent.
+            simulator.wait_until_ready()
+            blue_fs.wait_until_ready()
+            yellow_fs.wait_until_ready()
+
             gamecontroller.setup_proto_unix_io(
                 blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
                 yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
@@ -115,8 +116,6 @@ def simulated_test_runner(args):
                     ),
                     layout_path=args.layout,
                 )
-
-            time.sleep(LAUNCH_DELAY_S)
 
             runner = SimulatedTestRunner(
                 test_name,
@@ -225,8 +224,6 @@ def field_test_runner(args):
                 + "Keyboard Estop Enabled, robots will start moving automatically when test starts!"
                 + "\x1b[0m"
             )
-
-        time.sleep(LAUNCH_DELAY_S)
 
         runner = FieldTestRunner(
             test_name=test_name,

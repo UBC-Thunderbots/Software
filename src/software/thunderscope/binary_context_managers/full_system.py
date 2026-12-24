@@ -29,8 +29,10 @@ from software.py_constants import (
     WORLD_PATH,
 )
 from software.thunderscope.binary_context_managers.util import (
+    clear_ready_marker,
     is_cmd_running,
     kill_cmd_if_running,
+    wait_for_ready,
 )
 from software.thunderscope.constants import LogLevels
 from software.thunderscope.proto_unix_io import ProtoUnixIO
@@ -109,6 +111,7 @@ class FullSystem:
             os.makedirs(self.full_system_runtime_dir)
         except OSError:
             pass
+        clear_ready_marker(self.full_system_runtime_dir)
 
         supported_flags = self.discover_supported_flags(self.path_to_binary)
 
@@ -219,6 +222,10 @@ gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
                 )
             except TimeoutExpired:
                 self.full_system_proc.kill()
+
+    def wait_until_ready(self) -> None:
+        """Wait until full system has bound all sockets and wired up its observers"""
+        wait_for_ready(self.full_system_runtime_dir)
 
     def setup_proto_unix_io(self, proto_unix_io: ProtoUnixIO) -> None:
         """Helper to run full system and attach the appropriate unix senders/listeners

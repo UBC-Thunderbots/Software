@@ -10,7 +10,6 @@ from software.logger.logger import create_logger
 logger = create_logger(__name__)
 
 WORLD_BUFFER_TIMEOUT = 5.0
-LAUNCH_DELAY_S = 0.1
 
 
 class FieldTestRunner(TbotsTestRunner):
@@ -74,8 +73,6 @@ class FieldTestRunner(TbotsTestRunner):
         test_timeout_s,
         gc_cmd_with_delay,
     ):
-        time.sleep(LAUNCH_DELAY_S)
-
         time_elapsed_s = 0
 
         while time_elapsed_s < test_timeout_s:
