@@ -78,7 +78,7 @@ PYBIND11_MODULE(py_constants, m)
     m.attr("DYNAMIC_PARAMETER_UPDATE_RESPONSE_PATH") =
         DYNAMIC_PARAMETER_UPDATE_RESPONSE_PATH;
     m.attr("WORLD_STATE_RECEIVED_TRIGGER_PATH") = WORLD_STATE_RECEIVED_TRIGGER_PATH;
-    m.attr("READY_MARKER_PATH")                 = BINARY_READY_MARKER_PATH;
+    m.attr("BINARY_READY_MARKER_PATH")          = BINARY_READY_MARKER_PATH;
 
     // Multicast Channels
     m.def("getRobotMulticastChannel",

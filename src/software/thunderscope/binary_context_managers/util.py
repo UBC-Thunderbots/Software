@@ -4,7 +4,7 @@ import time
 from collections.abc import Iterator
 
 import psutil
-from software.py_constants import READY_MARKER_PATH
+from software.py_constants import BINARY_READY_MARKER_PATH
 
 
 def _find_cmd(command: list[str]) -> Iterator[psutil.Process]:
@@ -91,4 +91,4 @@ def _ready_marker_path(runtime_dir: os.PathLike) -> str:
     :param runtime_dir: The runtime directory shared with the process
     :return: The path to the ready marker file
     """
-    return os.path.join(runtime_dir, READY_MARKER_PATH.lstrip("/"))
+    return os.path.join(runtime_dir, BINARY_READY_MARKER_PATH.lstrip("/"))
