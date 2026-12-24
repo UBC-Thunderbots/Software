@@ -66,9 +66,9 @@ def test_offense_play(gameplay_test_runner):
     ]
 
     # Eventually Validation
-    # eventually_validation_sequence_set = [
-    #     [FriendlyTeamEventuallyScored()], # TODO: #3115, will re-enable after pivot kick fixed
-    # ]
+    eventually_validation_sequence_set = [
+        [FriendlyTeamEventuallyScored()],
+    ]
 
     gameplay_test_runner.run_test(
         setup=setup,
