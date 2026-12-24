@@ -1,6 +1,7 @@
 #include "software/ai/stp/tactic/pivot_kick/pivot_kick_fsm.h"
 
 #include "software/ai/stp/tactic/move_primitive.h"
+#include "software/constants.h"
 
 PivotKickFSM::PivotKickFSM(std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr)
     : TacticFSM<PivotKickFSM>(ai_config_ptr)
@@ -46,7 +47,10 @@ bool PivotKickFSM::ballKicked(const Update& event)
 
 bool PivotKickFSM::hasPossession(const Update& event)
 {
-    return event.common.robot.isNearDribbler(event.common.world_ptr->ball().position());
+    return event.common.robot.isNearDribbler(
+        event.common.world_ptr->ball().position(),
+        BALL_TO_FRONT_OF_ROBOT_DISTANCE_WHEN_DRIBBLING +
+            CHICKER_TRAVEL_DISTANCE_TOLERANCE_METERS);
 }
 
 bool PivotKickFSM::alignedToKick(const Update& event)
