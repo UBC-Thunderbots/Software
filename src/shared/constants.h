@@ -171,7 +171,7 @@ static const unsigned int MAX_ROBOT_IDS = MAX_ROBOT_IDS_PER_SIDE * 2;
 static const unsigned int DIV_A_NUM_ROBOTS = 11;
 static const unsigned int DIV_B_NUM_ROBOTS = 6;
 
-// The maximum time in seconds given to Full System to cleanly exit the process.
+// The maximum time in seconds given to Fullsystem to cleanly exit the process.
 static const double MAX_TIME_TO_EXIT_FULL_SYSTEM_SEC = 0.5;
 
 // Battery Constants

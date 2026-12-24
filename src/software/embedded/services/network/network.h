@@ -40,10 +40,10 @@ class NetworkService
         unsigned short robot_status_sender_port;
 
         // The port to listen for Fullsystem IP discovery notification
-        unsigned short full_system_to_robot_ip_notification_port;
+        unsigned short fullsystem_to_robot_ip_notification_port;
 
         // The port to send robot IP discovery notification
-        unsigned short robot_to_full_system_ip_notification_port;
+        unsigned short robot_to_fullsystem_ip_notification_port;
 
         // The network interface to listen and send on
         std::string interface;

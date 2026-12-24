@@ -76,7 +76,7 @@ class LoggerSingleton
     {
         logWorker = g3::LogWorker::createLogWorker();
         // Default locations
-        // Full system: bazel-out/k8-fastbuild/bin/software/full_system.runfiles/__main__/
+        // Full system: bazel-out/k8-fastbuild/bin/software/fullsystem.runfiles/__main__/
         // Robot diagnostics:
         // bazel-out/k8-fastbuild/bin/software/gui/robot_diagnostics/robot_diagnostics_main.runfiles/__main__/
         // Standalone Simulator:

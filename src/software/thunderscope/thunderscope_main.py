@@ -25,7 +25,7 @@ from software.py_constants import (
     getRobotMulticastChannel,
 )
 from software.stats.loggers.stats_logger import StatsLogger
-from software.thunderscope.binary_context_managers.full_system import Fullsystem
+from software.thunderscope.binary_context_managers.fullsystem import Fullsystem
 from software.thunderscope.binary_context_managers.game_controller import Gamecontroller
 from software.thunderscope.binary_context_managers.runtime_manager import (
     runtime_manager_instance,
@@ -83,30 +83,30 @@ if __name__ == "__main__":
         default="/tmp/tbots/sim",
     )
     parser.add_argument(
-        "--blue_full_system_runtime_dir",
+        "--blue_fullsystem_runtime_dir",
         type=str,
-        help="blue full_system runtime directory",
+        help="blue fullsystem runtime directory",
         default="/tmp/tbots/blue",
     )
     parser.add_argument(
-        "--yellow_full_system_runtime_dir",
+        "--yellow_fullsystem_runtime_dir",
         type=str,
-        help="yellow full_system runtime directory",
+        help="yellow fullsystem runtime directory",
         default="/tmp/tbots/yellow",
     )
 
     # Debugging
     parser.add_argument(
-        "--debug_blue_full_system",
+        "--debug_blue_fullsystem",
         action="store_true",
         default=False,
-        help="Debug blue full_system",
+        help="Debug blue fullsystem",
     )
     parser.add_argument(
-        "--debug_yellow_full_system",
+        "--debug_yellow_fullsystem",
         action="store_true",
         default=False,
-        help="Debug yellow full_system",
+        help="Debug yellow fullsystem",
     )
     parser.add_argument(
         "--debug_simulator",
@@ -117,7 +117,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--log_level",
         action="store",
-        help="Minimum g3log level for full_system logs",
+        help="Minimum g3log level for fullsystem logs",
         choices=[level for level in LogLevels],
         default=LogLevels.DEBUG,
         type=LogLevels,
@@ -125,14 +125,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--blue_log",
         action="store",
-        help="Replay folder for the blue full_system",
+        help="Replay folder for the blue fullsystem",
         default=None,
         type=os.path.abspath,
     )
     parser.add_argument(
         "--yellow_log",
         action="store",
-        help="Replay folder for the yellow full_system",
+        help="Replay folder for the yellow fullsystem",
         default=None,
     )
 
@@ -299,13 +299,13 @@ if __name__ == "__main__":
         runtime_config = runtime_manager_instance.fetch_runtime_config()
 
         if args.run_blue:
-            runtime_dir = args.blue_full_system_runtime_dir
+            runtime_dir = args.blue_fullsystem_runtime_dir
             friendly_colour_yellow = False
-            debug = args.debug_blue_full_system
+            debug = args.debug_blue_fullsystem
         elif args.run_yellow:
-            runtime_dir = args.yellow_full_system_runtime_dir
+            runtime_dir = args.yellow_fullsystem_runtime_dir
             friendly_colour_yellow = True
-            debug = args.debug_yellow_full_system
+            debug = args.debug_yellow_fullsystem
 
         # this will be the current fullsystem proto (blue or yellow)
         # if fullsystem is loaded
@@ -328,7 +328,7 @@ if __name__ == "__main__":
             WifiCommunicationManager(
                 current_proto_unix_io=current_proto_unix_io,
                 multicast_channel=getRobotMulticastChannel(args.channel),
-                should_setup_full_system=(args.run_blue or args.run_yellow),
+                should_setup_fullsystem=(args.run_blue or args.run_yellow),
                 interface=args.interface,
                 referee_port=gamecontroller.get_referee_port()
                 if gamecontroller
@@ -353,14 +353,14 @@ if __name__ == "__main__":
             if args.run_blue or args.run_yellow:
                 with Fullsystem(
                     path_to_binary=runtime_config.get_blue_runtime_path(),
-                    full_system_runtime_dir=runtime_dir,
-                    debug_full_system=debug,
+                    fullsystem_runtime_dir=runtime_dir,
+                    debug_fullsystem=debug,
                     friendly_colour_yellow=friendly_colour_yellow,
                     should_restart_on_crash=True,
                     run_sudo=args.sudo,
                     log_level=args.log_level,
-                ) as full_system:
-                    full_system.setup_proto_unix_io(current_proto_unix_io)
+                ) as fullsystem:
+                    fullsystem.setup_proto_unix_io(current_proto_unix_io)
 
                     tscope.show()
             else:
@@ -437,8 +437,8 @@ if __name__ == "__main__":
             ) as simulator,
             Fullsystem(
                 path_to_binary=runtime_config.get_blue_runtime_path(),
-                full_system_runtime_dir=args.blue_full_system_runtime_dir,
-                debug_full_system=args.debug_blue_full_system,
+                fullsystem_runtime_dir=args.blue_fullsystem_runtime_dir,
+                debug_fullsystem=args.debug_blue_fullsystem,
                 friendly_colour_yellow=False,
                 should_restart_on_crash=False,
                 run_sudo=args.sudo,
@@ -447,8 +447,8 @@ if __name__ == "__main__":
             ) as blue_fs,
             Fullsystem(
                 path_to_binary=runtime_config.get_yellow_runtime_path(),
-                full_system_runtime_dir=args.yellow_full_system_runtime_dir,
-                debug_full_system=args.debug_yellow_full_system,
+                fullsystem_runtime_dir=args.yellow_fullsystem_runtime_dir,
+                debug_fullsystem=args.debug_yellow_fullsystem,
                 friendly_colour_yellow=True,
                 should_restart_on_crash=False,
                 run_sudo=args.sudo,
@@ -512,10 +512,10 @@ if __name__ == "__main__":
                 autoref_proto_unix_io,
             )
             gamecontroller.setup_proto_unix_io(
-                blue_full_system_proto_unix_io=tscope.proto_unix_io_map[
+                blue_fullsystem_proto_unix_io=tscope.proto_unix_io_map[
                     ProtoUnixIOTypes.BLUE
                 ],
-                yellow_full_system_proto_unix_io=tscope.proto_unix_io_map[
+                yellow_fullsystem_proto_unix_io=tscope.proto_unix_io_map[
                     ProtoUnixIOTypes.YELLOW
                 ],
                 autoref_proto_unix_io=autoref_proto_unix_io,

@@ -55,9 +55,9 @@ py_library(
 )
 
 py_library(
-    name = "full_system",
+    name = "fullsystem",
     srcs = [
-        "full_system.py",
+        "fullsystem.py",
         "util.py",
     ],
     data = [

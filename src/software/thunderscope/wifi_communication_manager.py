@@ -40,7 +40,7 @@ class WifiCommunicationManager:
         self,
         current_proto_unix_io: ProtoUnixIO,
         multicast_channel: str,
-        should_setup_full_system: bool = False,
+        should_setup_fullsystem: bool = False,
         interface: str | None = None,
         referee_port: int = SSL_REFEREE_PORT,
     ):
@@ -101,9 +101,9 @@ class WifiCommunicationManager:
             self.__setup_robot_communication(interface)
         self.referee_port = referee_port
 
-        self.should_setup_full_system = should_setup_full_system
-        if interface and should_setup_full_system:
-            self.__setup_full_system(
+        self.should_setup_fullsystem = should_setup_fullsystem
+        if interface and should_setup_fullsystem:
+            self.__setup_fullsystem(
                 referee_interface=interface, vision_interface=interface
             )
 
@@ -223,7 +223,7 @@ class WifiCommunicationManager:
         )
         self.__forward_to_proto_unix_io(protos.RobotStatus, robot_status)
 
-    def __setup_full_system(
+    def __setup_fullsystem(
         self, referee_interface: str, vision_interface: str
     ) -> None:
         """Connect to the SSL Referee and SSL Vision interfaces.
@@ -395,8 +395,8 @@ class WifiCommunicationManager:
         if network_config is not None and self.accept_next_network_config:
             logging.info("Updating network configuration")
 
-            if self.should_setup_full_system:
-                self.__setup_full_system(
+            if self.should_setup_fullsystem:
+                self.__setup_fullsystem(
                     network_config.referee_interface, network_config.vision_interface
                 )
             self.__setup_robot_communication(

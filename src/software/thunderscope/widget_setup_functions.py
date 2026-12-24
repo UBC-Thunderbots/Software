@@ -59,7 +59,7 @@ DockLabel.updateStyle = dock_style.updateDockLabelStylePatched
 
 def setup_gl_widget(
     sim_proto_unix_io: ProtoUnixIO,
-    full_system_proto_unix_io: ProtoUnixIO,
+    fullsystem_proto_unix_io: ProtoUnixIO,
     friendly_colour_yellow: bool,
     visualization_buffer_size: int,
     sandbox_mode: bool = False,
@@ -71,7 +71,7 @@ def setup_gl_widget(
     """Setup the GLWidget with its constituent layers
 
     :param sim_proto_unix_io: The proto unix io object for the simulator
-    :param full_system_proto_unix_io: The proto unix io object for the Fullsystem
+    :param fullsystem_proto_unix_io: The proto unix io object for the Fullsystem
     :param friendly_colour_yellow: Whether the friendly colour is yellow
     :param visualization_buffer_size: How many packets to buffer while rendering
     :param sandbox_mode: if sandbox mode should be enabled
@@ -85,14 +85,14 @@ def setup_gl_widget(
     # Create ProtoPlayer if replay is enabled. Hold playback until the layer
     # buffers below are registered, otherwise a short log is consumed first.
     player = (
-        ProtoPlayer(replay_log, full_system_proto_unix_io, autoplay=False)
+        ProtoPlayer(replay_log, fullsystem_proto_unix_io, autoplay=False)
         if replay
         else None
     )
 
     # Create widget
     gl_widget = GLWidget(
-        proto_unix_io=full_system_proto_unix_io,
+        proto_unix_io=fullsystem_proto_unix_io,
         friendly_color_yellow=friendly_colour_yellow,
         frame_swap_counter=frame_swap_counter,
         player=player,
@@ -136,7 +136,7 @@ def setup_gl_widget(
         )
     )
     field_movement_layer = gl_movement_field_test_layer.GLMovementFieldTestLayer(
-        "Field Movement Layer", full_system_proto_unix_io
+        "Field Movement Layer", fullsystem_proto_unix_io
     )
     simulator_layer = gl_simulator_layer.GLSimulatorLayer(
         "Simulator", friendly_colour_yellow, visualization_buffer_size
@@ -151,7 +151,7 @@ def setup_gl_widget(
     )
 
     draw_obstacle_layer = GLDrawPolygonObstacleLayer(
-        "Draw Obstacle Layer", full_system_proto_unix_io
+        "Draw Obstacle Layer", fullsystem_proto_unix_io
     )
 
     gl_widget.add_layer(world_layer)
@@ -225,7 +225,7 @@ def setup_gl_widget(
         (protos.BallPlacementVisualization, referee_layer.ball_placement_vis_buffer),
         (protos.World, referee_layer.world_buffer),
     ]:
-        full_system_proto_unix_io.register_observer(*arg)
+        fullsystem_proto_unix_io.register_observer(*arg)
 
     if player is not None:
         player.play()

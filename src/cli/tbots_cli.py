@@ -195,9 +195,9 @@ def create_command(config: BuildConfig, extra_args: list[str]) -> list[str]:
         if DebugBinary.sim in config.select_debug_binaries:
             runtime_args.append("--debug_simulator")
         if DebugBinary.blue in config.select_debug_binaries:
-            runtime_args.append("--debug_blue_full_system")
+            runtime_args.append("--debug_blue_fullsystem")
         if DebugBinary.yellow in config.select_debug_binaries:
-            runtime_args.append("--debug_yellow_full_system")
+            runtime_args.append("--debug_yellow_fullsystem")
 
     command += [target]
 
@@ -231,8 +231,8 @@ def create_command(config: BuildConfig, extra_args: list[str]) -> list[str]:
         if any(
             x in runtime_args
             for x in [
-                "--debug_blue_full_system",
-                "--debug_yellow_full_system",
+                "--debug_blue_fullsystem",
+                "--debug_yellow_fullsystem",
                 "--debug_simulator",
             ]
         ):
