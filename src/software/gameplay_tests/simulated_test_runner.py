@@ -15,7 +15,6 @@ from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 logger = create_logger(__name__)
 
 TICK_DURATION_S = DEFAULT_SIMULATOR_TICK_RATE_SECONDS_PER_TICK
-GC_COMMAND_WAIT_S = 0.5
 
 
 class SimulatedTestRunner(TbotsTestRunner):
