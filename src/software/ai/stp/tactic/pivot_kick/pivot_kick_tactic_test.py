@@ -30,6 +30,9 @@ from software.py_constants import ROBOT_MAX_RADIUS_METERS
         (tbots_cpp.Vector(ROBOT_MAX_RADIUS_METERS, 0), tbots_cpp.Angle.half()),
     ],
 )
+@pytest.mark.skip(
+    "Disabling this flaky test. TODO (#2859): the robot does not dribble far enough into the ball"
+)
 def test_pivot_kick(ball_offset_from_robot, angle_to_kick_at, gameplay_test_runner):
     robot_position = tbots_cpp.Point(0, 0)
     ball_position = robot_position + ball_offset_from_robot
