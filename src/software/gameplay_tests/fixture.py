@@ -145,12 +145,12 @@ def field_test_runner(args):
     test_name = get_pytest_name()
     test_path_name = get_pytest_path_name()
 
-    debug_full_sys = args.debug_blue_fullsystem
+    debug_fullsystem = args.debug_blue_fullsystem
     runtime_dir = f"{args.blue_fullsystem_runtime_dir}/test/{test_path_name}"
     friendly_proto_unix_io = blue_fullsystem_proto_unix_io
 
     if args.run_yellow:
-        debug_full_sys = args.debug_yellow_fullsystem
+        debug_fullsystem = args.debug_yellow_fullsystem
         runtime_dir = f"{args.yellow_fullsystem_runtime_dir}/test/{test_path_name}"
         friendly_proto_unix_io = yellow_fullsystem_proto_unix_io
 
@@ -163,7 +163,7 @@ def field_test_runner(args):
         Fullsystem(
             RuntimeManagerConstants.DEFAULT_BINARY_PATH,
             fullsystem_runtime_dir=runtime_dir,
-            debug_fullsystem=debug_full_sys,
+            debug_fullsystem=debug_fullsystem,
             friendly_colour_yellow=args.run_yellow,
             should_restart_on_crash=False,
         ) as friendly_fs,

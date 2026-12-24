@@ -26,7 +26,7 @@ class NetworkSink
 
     /**
      * Replaces the underlying UDP sender with a new one. Intended to be used when a new
-     * Full-System node is connected.
+     * Fullsystem node is connected.
      *
      * @param new_sender the new UDP sender to use
      */

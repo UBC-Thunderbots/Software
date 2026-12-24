@@ -195,7 +195,7 @@ class RobotCommunication:
         while self.running:
             self.communication_manager.poll()
 
-            # map of robot id to diagnostics/fullsystem primitive map
+            # map of robot id to diagnostics/Fullsystem primitive map
             robot_primitives_map = {}
 
             # get the most recent diagnostics primitive
@@ -218,19 +218,19 @@ class RobotCommunication:
                     )
                 )
 
-            # get the most recent fullsystem primitives
+            # get the most recent Fullsystem primitives
             fullsystem_primitive_set = self.fullsystem_primitive_set_buffer.get(
                 block=True, timeout=ROBOT_COMMUNICATIONS_TIMEOUT_S
             )
 
-            # filter for fullsystem controlled robots
+            # filter for Fullsystem controlled robots
             fullsystem_robots = list(
                 robot_id
                 for robot_id, mode in self.robot_control_mode_map.items()
                 if mode == IndividualRobotMode.AI
             )
 
-            # set fullsystem primitives for fullsystem robots
+            # set Fullsystem primitives for Fullsystem robots
             for robot_id in fullsystem_robots:
                 robot_primitives_map[robot_id] = (
                     fullsystem_primitive_set.robot_primitives[robot_id]
@@ -274,7 +274,7 @@ class RobotCommunication:
 
             self.sequence_number += 1
 
-            # sleep if not running fullsystem
+            # sleep if not running Fullsystem
             if IndividualRobotMode.AI not in self.robot_control_mode_map.values():
                 time.sleep(ROBOT_COMMUNICATIONS_TIMEOUT_S)
 

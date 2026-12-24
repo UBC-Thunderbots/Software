@@ -85,13 +85,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--blue_fullsystem_runtime_dir",
         type=str,
-        help="blue fullsystem runtime directory",
+        help="blue Fullsystem runtime directory",
         default="/tmp/tbots/blue",
     )
     parser.add_argument(
         "--yellow_fullsystem_runtime_dir",
         type=str,
-        help="yellow fullsystem runtime directory",
+        help="yellow Fullsystem runtime directory",
         default="/tmp/tbots/yellow",
     )
 
@@ -100,13 +100,13 @@ if __name__ == "__main__":
         "--debug_blue_fullsystem",
         action="store_true",
         default=False,
-        help="Debug blue fullsystem",
+        help="Debug blue Fullsystem",
     )
     parser.add_argument(
         "--debug_yellow_fullsystem",
         action="store_true",
         default=False,
-        help="Debug yellow fullsystem",
+        help="Debug yellow Fullsystem",
     )
     parser.add_argument(
         "--debug_simulator",
@@ -117,7 +117,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--log_level",
         action="store",
-        help="Minimum g3log level for fullsystem logs",
+        help="Minimum g3log level for Fullsystem logs",
         choices=[level for level in LogLevels],
         default=LogLevels.DEBUG,
         type=LogLevels,
@@ -125,14 +125,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--blue_log",
         action="store",
-        help="Replay folder for the blue fullsystem",
+        help="Replay folder for the blue Fullsystem",
         default=None,
         type=os.path.abspath,
     )
     parser.add_argument(
         "--yellow_log",
         action="store",
-        help="Replay folder for the yellow fullsystem",
+        help="Replay folder for the yellow Fullsystem",
         default=None,
     )
 
@@ -257,7 +257,7 @@ if __name__ == "__main__":
         action="store",
         type=int,
         default=0,
-        help="Record stats about fullsystem performance (during AI vs AI) for a set amount of time in minutes",
+        help="Record stats about Fullsystem performance (during AI vs AI) for a set amount of time in minutes",
     )
 
     args = parser.parse_args()
@@ -307,8 +307,8 @@ if __name__ == "__main__":
             friendly_colour_yellow = True
             debug = args.debug_yellow_fullsystem
 
-        # this will be the current fullsystem proto (blue or yellow)
-        # if fullsystem is loaded
+        # this will be the current Fullsystem proto (blue or yellow)
+        # if Fullsystem is loaded
         # else, it will be the diagnostics proto
         current_proto_unix_io = tscope.proto_unix_io_map[ProtoUnixIOTypes.CURRENT]
 

@@ -245,7 +245,7 @@ def configure_base_diagnostics(
     along with any extra widgets passed in
 
     :param diagnostics_proto_unix_io: the proto unix io for diagnostics
-    :param current_proto_unix_io: the current fullsystem proto unix io if it is running
+    :param current_proto_unix_io: the current Fullsystem proto unix io if it is running
     :param extra_widgets: a list of additional widget data to append
     :return: list of widget data for Diagnostics
     """
@@ -389,8 +389,8 @@ def configure_simulated_test_view(
     And 1 Gamecontroller tab
 
     :param simulator_proto_unix_io: the proto unix io for the simulator
-    :param blue_fullsystem_proto_unix_io: the proto unix io for the blue fullsystem
-    :param yellow_fullsystem_proto_unix_io: the proto unix io for the yellow fullsystem
+    :param blue_fullsystem_proto_unix_io: the proto unix io for the blue Fullsystem
+    :param yellow_fullsystem_proto_unix_io: the proto unix io for the yellow Fullsystem
     :param visualization_buffer_size: The size of the visualization buffer.
             Increasing this will increase smoothness but will be less realtime.
     :return: the Thunderscope Config for this view
@@ -441,8 +441,8 @@ def configure_field_test_view(
     And 1 Gamecontroller tab
 
     :param simulator_proto_unix_io: the proto unix io for the simulator
-    :param blue_fullsystem_proto_unix_io: the proto unix io for the blue fullsystem
-    :param yellow_fullsystem_proto_unix_io: the proto unix io for the yellow fullsystem
+    :param blue_fullsystem_proto_unix_io: the proto unix io for the blue Fullsystem
+    :param yellow_fullsystem_proto_unix_io: the proto unix io for the yellow Fullsystem
     :param visualization_buffer_size: The size of the visualization buffer.
             Increasing this will increase smoothness but will be less realtime.
     :return: the Thunderscope Config for this view
@@ -574,8 +574,8 @@ def configure_ai_or_diagnostics(
     In any case, one of the tabs will include a RobotView widget for
     viewing and controlling the status of the connected robots.
 
-    :param load_blue: if blue fullsystem should be loaded
-    :param load_yellow: if yellow fullsystem should be loaded
+    :param load_blue: if blue Fullsystem should be loaded
+    :param load_yellow: if yellow Fullsystem should be loaded
     :param load_diagnostics: if diagnostics should be loaded
     :param visualization_buffer_size: The size of the visualization buffer.
             Increasing this will increase smoothness but will be less realtime.

@@ -117,7 +117,7 @@ gdb --args bazel-bin/{simulator_command}
         return self
 
     def __exit__(self, type, value, traceback) -> None:
-        """Exit the fullsystem context manager.
+        """Exit the Fullsystem context manager.
 
         :param type: The type of exception that was raised
         :param value: The exception that was raised

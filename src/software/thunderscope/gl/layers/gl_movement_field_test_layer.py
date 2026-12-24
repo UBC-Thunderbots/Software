@@ -29,7 +29,7 @@ class GLMovementFieldTestLayer(GLLayer):
 
         :param name:            The displayed name of the layer
         :param buffer_size:     The buffer size we have
-        :param fullsystem_io:   The fullsystem protounix io
+        :param fullsystem_io:   The Fullsystem protounix io
         """
         super().__init__(name)
 

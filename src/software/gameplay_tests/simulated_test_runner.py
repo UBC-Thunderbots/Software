@@ -133,7 +133,7 @@ class SimulatedTestRunner(TbotsTestRunner):
 
                     break
                 except queue.Empty:
-                    # If we timeout, that means fullsystem missed the last
+                    # If we timeout, that means Fullsystem missed the last
                     # wrapper and robot status, lets resend it.
                     logger.warning("Fullsystem missed last wrapper, resending ...")
 

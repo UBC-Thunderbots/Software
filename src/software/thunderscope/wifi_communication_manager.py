@@ -209,7 +209,7 @@ class WifiCommunicationManager:
     def __receive_robot_status(self, robot_status: Message) -> None:
         """Forwards the given robot status to the Fullsystem along with the round-trip time
 
-        :param robot_status: RobotStatus to forward to fullsystem
+        :param robot_status: RobotStatus to forward to Fullsystem
         """
         round_trip_time_seconds = time.time() - (
             robot_status.adjusted_time_sent.epoch_timestamp_seconds

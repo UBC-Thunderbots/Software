@@ -77,6 +77,6 @@ class Thunderloop
     int loop_hz_;
 
     // This robot status message is updated by each service and then sent
-    // to fullsystem over the network.
+    // to Fullsystem over the network.
     TbotsProto::RobotStatus robot_status_;
 };

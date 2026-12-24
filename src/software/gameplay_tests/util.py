@@ -87,13 +87,13 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
     general_group.add_argument(
         "--blue_fullsystem_runtime_dir",
         type=str,
-        help="Blue fullsystem runtime directory",
+        help="Blue Fullsystem runtime directory",
         default=os.path.join(RUNTIME_DIR, "blue"),
     )
     general_group.add_argument(
         "--yellow_fullsystem_runtime_dir",
         type=str,
-        help="Yellow fullsystem runtime directory",
+        help="Yellow Fullsystem runtime directory",
         default=os.path.join(RUNTIME_DIR, "yellow"),
     )
     general_group.add_argument(
@@ -105,13 +105,13 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
         "--debug_blue_fullsystem",
         action="store_true",
         default=False,
-        help="Debug blue fullsystem",
+        help="Debug blue Fullsystem",
     )
     general_group.add_argument(
         "--debug_yellow_fullsystem",
         action="store_true",
         default=False,
-        help="Debug yellow fullsystem",
+        help="Debug yellow Fullsystem",
     )
     general_group.add_argument(
         "--show_gamecontroller_logs",

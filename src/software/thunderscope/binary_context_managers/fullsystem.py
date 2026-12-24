@@ -53,12 +53,12 @@ class Fullsystem:
         """Run Fullsystem
 
         :param path_to_binary: The path of the binary used for this unix Fullsystem
-        :param fullsystem_runtime_dir: The directory to run the blue fullsystem in
-        :param debug_fullsystem: Whether to run the fullsystem in debug mode
+        :param fullsystem_runtime_dir: The directory to run the blue Fullsystem in
+        :param debug_fullsystem: Whether to run the Fullsystem in debug mode
         :param friendly_color_yellow: a argument passed into the fullsystem_main binary (--friendly_colour_yellow)
         :param should_restart_on_crash: whether or not to restart the program after it has been crashed
         :param run_sudo: true if we should run Fullsystem under sudo
-        :param running_in_realtime: True if we are running fullsystem in realtime, else False
+        :param running_in_realtime: True if we are running Fullsystem in realtime, else False
         :param log_level: Minimum g3log level that will be printed (DEBUG|INFO|WARNING|FATAL)
         """
         self.path_to_binary = path_to_binary
@@ -66,7 +66,7 @@ class Fullsystem:
         self.generic_command = [
             # We keep the path relative to match processes that might have been
             # started in different working directories, but keep the runtime dir
-            # the same as this one so we don't kill other fullsystems
+            # the same as this one so we don't kill other Fullsystems
             self.path_to_binary,
             "--runtime_dir={}".format(self.fullsystem_runtime_dir),
         ]
@@ -95,13 +95,13 @@ class Fullsystem:
             return set()
 
     def __enter__(self) -> Fullsystem:
-        """Enter the fullsystem context manager.
+        """Enter the Fullsystem context manager.
 
         If the debug mode is enabled then the binary is _not_ run and the
         command to debug under gdb is printed. The  context manager will then
         wait for the binary to be launched before continuing.
 
-        :return: fullsystem context managed instance
+        :return: Fullsystem context managed instance
 
         """
         # Setup unix socket directory
@@ -146,7 +146,7 @@ Run Fullsystem under sudo ==============
 
 sudo bazel-bin/{" ".join(self.fullsystem_cmd)}
 
-3. Rerun this binary once the fullsystem is running
+3. Rerun this binary once the Fullsystem is running
 """
                     )
                 )
@@ -199,7 +199,7 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
             time.sleep(1)
 
     def __exit__(self, type, value, traceback) -> None:
-        """Exit the fullsystem context manager.
+        """Exit the Fullsystem context manager.
 
         :param type: The type of exception that was raised
         :param value: The exception that was raised
@@ -223,7 +223,7 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
     def setup_proto_unix_io(self, proto_unix_io: ProtoUnixIO) -> None:
         """Helper to run Fullsystem and attach the appropriate unix senders/listeners
 
-        :param proto_unix_io: The unix io to setup for this fullsystem instance
+        :param proto_unix_io: The unix io to setup for this Fullsystem instance
         """
         # Setup LOG(VISUALIZE) handling from Fullsystem. We set from_log_visualize
         # to true to decode from base64.
@@ -248,7 +248,7 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
             self.fullsystem_runtime_dir, "/log", protos.RobotLog
         )
 
-        # Outputs from fullsystem
+        # Outputs from Fullsystem
         proto_unix_io.attach_unix_receiver(
             self.fullsystem_runtime_dir, WORLD_PATH, protos.World
         )
@@ -256,7 +256,7 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
             self.fullsystem_runtime_dir, PRIMITIVE_PATH, protos.PrimitiveSet
         )
 
-        # Inputs to fullsystem
+        # Inputs to Fullsystem
         for arg in [
             (ROBOT_STATUS_PATH, protos.RobotStatus),
             (SSL_WRAPPER_PATH, protos.SSL_WrapperPacket),

@@ -32,7 +32,7 @@ cc_binary(
 
 pkg_tar(
     name = "fullsystem_tar_gen",
-    srcs = [":fullsystem"],
+    srcs = [":fullsystem_main"],
     extension = "tar.gz",
     mode = "0755",
 )

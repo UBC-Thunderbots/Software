@@ -16,8 +16,8 @@
 #include "software/world/robot_state.h"
 
 /**
- * A service that handles communication with fullsystem over the network.
- * We receive primitives from fullsystem and send back the robot status.
+ * A service that handles communication with Fullsystem over the network.
+ * We receive primitives from Fullsystem and send back the robot status.
  */
 class NetworkService
 {
@@ -57,7 +57,7 @@ class NetworkService
     explicit NetworkService(const NetworkConfig& config);
 
     /**
-     * Polls the network service: sends the robot status to fullsystem, and,
+     * Polls the network service: sends the robot status to Fullsystem, and,
      * if a new primitive has been received, returns it.
      *
      * Note that each received primitive is returned at most once by this method;
@@ -161,7 +161,7 @@ class NetworkService
     // Timeout after a failed ping request
     static constexpr int PING_RETRY_DELAY_S = 1;
 
-    // Mutex protects the fullsystem IP address
+    // Mutex protects the Fullsystem IP address
     std::mutex fullsystem_ip_mutex;
     std::optional<std::string> fullsystem_ip;
 
