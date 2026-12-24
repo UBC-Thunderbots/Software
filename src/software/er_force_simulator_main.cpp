@@ -142,8 +142,11 @@ int main(int argc, char** argv)
     struct SyncState
     {
         std::condition_variable cv;
-        bool blue_world{true}, blue_primitive{true}, yellow_world{true},
-            yellow_primitive{true};
+        // Initialize all variables as true, so we can process the first simulator tick
+        bool blue_world{true};
+        bool blue_primitive{true};
+        bool yellow_world{true};
+        bool yellow_primitive{true};
     } sync_state;
 
 
