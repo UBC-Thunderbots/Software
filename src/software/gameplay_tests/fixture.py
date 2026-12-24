@@ -17,7 +17,7 @@ from software.py_constants import (
 from software.thunderscope.binary_context_managers.full_system import Fullsystem
 from software.thunderscope.binary_context_managers.game_controller import Gamecontroller
 from software.thunderscope.binary_context_managers.simulator import Simulator
-from software.thunderscope.constants import EstopMode, IndividualRobotMode
+from software.thunderscope.constants import EstopMode, IndividualRobotMode, RuntimeManagerConstants
 from software.thunderscope.estop_helpers import get_estop_config
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.robot_communication import RobotCommunication
@@ -70,7 +70,7 @@ def simulated_test_runner(args):
             args.enable_realism,
         ) as simulator,
         Fullsystem(
-            "software/unix_full_system",
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
             f"{args.blue_full_system_runtime_dir}/test/{test_path_name}",
             args.debug_blue_full_system,
             False,
@@ -78,7 +78,7 @@ def simulated_test_runner(args):
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
         ) as blue_fs,
         Fullsystem(
-            "software/unix_full_system",
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
             f"{args.yellow_full_system_runtime_dir}/test/{test_path_name}",
             args.debug_yellow_full_system,
             True,
@@ -161,7 +161,7 @@ def field_test_runner(args):
     # Launch all binaries
     with (
         Fullsystem(
-            "software/unix_full_system",
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
             full_system_runtime_dir=runtime_dir,
             debug_full_system=debug_full_sys,
             friendly_colour_yellow=args.run_yellow,

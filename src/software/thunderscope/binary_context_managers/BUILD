@@ -61,7 +61,7 @@ py_library(
         "util.py",
     ],
     data = [
-        "//software:unix_full_system",
+        "//software:fullsystem_main",
     ],
     deps = [
         requirement("psutil"),

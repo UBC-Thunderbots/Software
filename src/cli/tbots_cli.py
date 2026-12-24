@@ -147,7 +147,7 @@ def create_command(config: BuildConfig, extra_args: list[str]) -> list[str]:
     if config.test_suite and config.action == ActionArgument.test:
         target = """-- //...                              \\
                       -//software/gameplay_tests/...      \\
-                      -//software:unix_full_system_tar_gen"""
+                      -//software:fullsystem_tar_gen"""
     elif config.exact_match_only:
         target = config.search_query
     elif config.action == ActionArgument.build:

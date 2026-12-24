@@ -409,7 +409,7 @@ class RuntimeManagerConstants:
 
     RUNTIME_CONFIG_BLUE_KEY = "blue_runtime_name"
     RUNTIME_CONFIG_YELLOW_KEY = "yellow_runtime_name"
-    DEFAULT_BINARY_PATH = "software/unix_full_system"
+    DEFAULT_BINARY_PATH = "software/fullsystem_main"
     DEFAULT_BINARY_NAME = "Current Fullsystem"
     EXTERNAL_RUNTIMES_PATH = f"{_user_data_dir()}/external_runtimes"
     RUNTIME_CONFIG_PATH = f"{EXTERNAL_RUNTIMES_PATH}/runtime_config.toml"

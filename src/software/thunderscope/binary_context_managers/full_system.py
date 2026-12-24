@@ -55,7 +55,7 @@ class Fullsystem:
         :param path_to_binary: The path of the binary used for this unix Fullsystem
         :param full_system_runtime_dir: The directory to run the blue full_system in
         :param debug_full_system: Whether to run the full_system in debug mode
-        :param friendly_color_yellow: a argument passed into the unix_full_system binary (--friendly_colour_yellow)
+        :param friendly_color_yellow: a argument passed into the fullsystem_main binary (--friendly_colour_yellow)
         :param should_restart_on_crash: whether or not to restart the program after it has been crashed
         :param run_sudo: true if we should run Fullsystem under sudo
         :param running_in_realtime: True if we are running fullsystem in realtime, else False
@@ -140,7 +140,7 @@ class Fullsystem:
 Run Fullsystem under sudo ==============
 1. Build Fullsystem:
 
-./tbots.py build unix_full_system
+./tbots.py build fullsystem_main
 
 2. Run the following binaries from src to run under sudo:
 
@@ -166,7 +166,7 @@ sudo bazel-bin/{" ".join(self.full_system_cmd)}
 Debugging Fullsystem ==============
 1. Build Fullsystem in debug mode:
 
-./tbots.py -d build unix_full_system
+./tbots.py -d build fullsystem_main
 
 2. Run the following binaries from src to debug Fullsystem:
 

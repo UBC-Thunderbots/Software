@@ -143,11 +143,11 @@ jobs:
           TAG="${{ needs.prepare_release.outputs.tag }}"
 
           bazel build --show_timestamps --copt=-O3 --verbose_failures \
-          -- //software:unix_full_system_tar_gen                      \
+          -- //software:fullsystem_tar_gen                            \
              //software/thunderscope/packaging:thunderscope_tar_gen
 
-          FULL_SYSTEM_ARTIFACT="unix_full_system_${TAG}_${{ matrix.platform }}.tar.gz"
-          mv "bazel-bin/software/unix_full_system_tar_gen.tar.gz" "${{ runner.temp }}/$FULL_SYSTEM_ARTIFACT" 
+          FULL_SYSTEM_ARTIFACT="fullsystem_${TAG}_${{ matrix.platform }}.tar.gz"
+          mv "bazel-bin/software/fullsystem_tar_gen.tar.gz" "${{ runner.temp }}/$FULL_SYSTEM_ARTIFACT" 
           gh release upload "$TAG" "${{ runner.temp }}/$FULL_SYSTEM_ARTIFACT"
 
           THUNDERSCOPE_ARTIFACT="thunderscope_${TAG}_${{ matrix.platform }}.tar.gz"

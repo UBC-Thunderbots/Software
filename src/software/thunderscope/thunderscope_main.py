@@ -221,7 +221,7 @@ if __name__ == "__main__":
         "--sudo",
         action="store_true",
         default=False,
-        help="Run unix_full_system under sudo",
+        help="Run fullsystem_main under sudo",
     )
 
     estop_group = parser.add_mutually_exclusive_group()
