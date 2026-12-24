@@ -25,7 +25,7 @@ from software.py_constants import (
     getRobotMulticastChannel,
 )
 from software.stats.loggers.stats_logger import StatsLogger
-from software.thunderscope.binary_context_managers.full_system import FullSystem
+from software.thunderscope.binary_context_managers.full_system import Fullsystem
 from software.thunderscope.binary_context_managers.game_controller import Gamecontroller
 from software.thunderscope.binary_context_managers.runtime_manager import (
     runtime_manager_instance,
@@ -351,7 +351,7 @@ if __name__ == "__main__":
             )
 
             if args.run_blue or args.run_yellow:
-                with FullSystem(
+                with Fullsystem(
                     path_to_binary=runtime_config.get_blue_runtime_path(),
                     full_system_runtime_dir=runtime_dir,
                     debug_full_system=debug,
@@ -435,7 +435,7 @@ if __name__ == "__main__":
             Simulator(
                 args.simulator_runtime_dir, args.debug_simulator, args.enable_realism
             ) as simulator,
-            FullSystem(
+            Fullsystem(
                 path_to_binary=runtime_config.get_blue_runtime_path(),
                 full_system_runtime_dir=args.blue_full_system_runtime_dir,
                 debug_full_system=args.debug_blue_full_system,
@@ -445,7 +445,7 @@ if __name__ == "__main__":
                 running_in_realtime=(not args.ci_mode),
                 log_level=args.log_level,
             ) as blue_fs,
-            FullSystem(
+            Fullsystem(
                 path_to_binary=runtime_config.get_yellow_runtime_path(),
                 full_system_runtime_dir=args.yellow_full_system_runtime_dir,
                 debug_full_system=args.debug_yellow_full_system,

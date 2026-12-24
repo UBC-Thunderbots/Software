@@ -64,7 +64,7 @@ Thunderscope.app/Contents/
     Thunderscope.icns             # Thunderscope icon
     python3 -> Thunderscope.runfiles/.../bin/python3
     Thunderscope.runfiles/
-      _main/software/...          # Python sources, FullSystem, Game Controller
+      _main/software/...          # Python sources, Fullsystem, Game Controller
       rules_python++python+...    # interpreter + stdlib
       rules_python++pip+...       # pip wheels, including PyQt6/Qt6
       rules_java++toolchains+...  # JDK 21

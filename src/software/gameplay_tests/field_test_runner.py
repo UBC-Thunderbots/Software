@@ -91,7 +91,7 @@ class FieldTestRunner(TbotsTestRunner):
                     gc_cmd_with_delay.remove((delay, cmd, team))
 
             # Try to get the world; if can't receive for timeout,
-            # something went wrong with either FullSystem or SSL Vision
+            # something went wrong with either Fullsystem or SSL Vision
             try:
                 world = self.world_buffer.get(block=True, timeout=WORLD_BUFFER_TIMEOUT)
             except queue.Empty:

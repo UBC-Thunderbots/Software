@@ -36,7 +36,7 @@ from software.thunderscope.constants import LogLevels
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 
 
-class FullSystem:
+class Fullsystem:
     """Full System Binary Context Manager"""
 
     def __init__(
@@ -50,7 +50,7 @@ class FullSystem:
         running_in_realtime: bool = True,
         log_level: LogLevels = LogLevels.DEBUG,
     ) -> None:
-        """Run FullSystem
+        """Run Fullsystem
 
         :param path_to_binary: The path of the binary used for this unix full system
         :param full_system_runtime_dir: The directory to run the blue full_system in
@@ -94,7 +94,7 @@ class FullSystem:
         except (subprocess.TimeoutExpired, FileNotFoundError, PermissionError):
             return set()
 
-    def __enter__(self) -> FullSystem:
+    def __enter__(self) -> Fullsystem:
         """Enter the full_system context manager.
 
         If the debug mode is enabled then the binary is _not_ run and the
@@ -194,7 +194,7 @@ gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
         while self.should_restart_on_crash:
             if not is_cmd_running(self.generic_command):
                 self.full_system_proc = Popen(self.full_system_cmd)
-                logging.info("FullSystem has restarted.")
+                logging.info("Fullsystem has restarted.")
 
             time.sleep(1)
 

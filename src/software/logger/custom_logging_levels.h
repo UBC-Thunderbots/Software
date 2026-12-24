@@ -6,7 +6,7 @@
 
 // A custom level used to specify messages that contain robot statuses, including various
 // diagnostic information like battery voltage and wheel encoder errors. These messages
-// are separate because they are shown separately in the FullSystemGUI.
+// are separate because they are shown separately in the FullsystemGUI.
 // over radio
 const LEVELS CSV{INFO.value + 1, {"CSV"}};
 const LEVELS VISUALIZE{INFO.value + 2, {"VISUALIZE"}};

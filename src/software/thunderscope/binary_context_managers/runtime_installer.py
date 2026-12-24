@@ -72,7 +72,7 @@ class RuntimeInstaller:
 
             dest = target_dir / f"{extracted_binary_name}_{version}"
 
-            # Our release assets for FullSystem are always tar.gz files
+            # Our release assets for Fullsystem are always tar.gz files
             with tarfile.open(tmp_path, "r:*") as tar:
                 tar.extractall(tmp_dir)
                 shutil.move(tmp_dir / extracted_binary_name, dest)

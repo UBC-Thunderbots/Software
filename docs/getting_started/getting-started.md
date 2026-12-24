@@ -197,8 +197,8 @@ Now that you're setup, if you can run it on the command line, you can run it in 
     - [Thunderscope](./software-architecture-and-design.md#thunderscope-gui) is the software that coordinates and visualizes our AI, Simulator, and RobotDiagnostics.
     - After launching Thunderscope, we can see what the AI is currently "seeing" and interact with it through dynamic parameters. 
     - If we want to run with simulated AI vs AI:
-        - `./tbots.py run thunderscope_main --enable_autoref` will start Thunderscope with a Simulator, a blue FullSystem, yellow FullSystem and a headless Autoref.
-        - Each FullSystem contains the respective AI for each side. The command will start Thunderscope and set up communication between the Simulator, Gamecontroller, FullSystems and Autoref.
+        - `./tbots.py run thunderscope_main --enable_autoref` will start Thunderscope with a Simulator, a blue Fullsystem, yellow Fullsystem and a headless Autoref.
+        - Each Fullsystem contains the respective AI for each side. The command will start Thunderscope and set up communication between the Simulator, Gamecontroller, Fullsystems and Autoref.
         - We use ER Force's Simulator to simulate how our robots would behave on the field. This simulator is powerful because it includes vision noise, allowing us to further stress test our gameplay.
         - The Simulator outputs SSL Vision packets, which contain position information of all robots and the ball.
         - The Autoref sends RefereeCommands to both AIs, so that the AIs can respond to game events. If you want to manually send RefereeCommands using the Gamecontroller, omit the `--enable_autoref` flag. If you run `thunderscope_main` with `--enable_autoref --show_autoref_gui` flags, an additional TigersAutoref window shows information about Tigers's filtered vision, obstacles that could result in rules violations and ball speed history.
@@ -210,9 +210,9 @@ Now that you're setup, if you can run it on the command line, you can run it in 
     
     - If we want to run with one AI and / or Diagnostics
       - `./tbots.py run thunderscope_main [--run_blue | --run_yellow] [--run_diagnostics]` will start Thunderscope
-        - `[--run_blue | --run_yellow]` indicate which FullSystem to run
+        - `[--run_blue | --run_yellow]` indicate which Fullsystem to run
         - `[--run_diagnostics]` indicates if diagnostics should be loaded as well
-      - If FullSystem is running, the robots receive input from the AI
+      - If Fullsystem is running, the robots receive input from the AI
       - If Diagnostics is enabled, the robots can also receive input from Manual controls or Xbox controls
       - This mode allows us to test and debug the robots by setting each robot's input to be either AI, Manual Control or Xbox Control
       - Control mode for each robot can be set with each one's drop down menu in the Robot View widget
@@ -249,7 +249,7 @@ Now that you're setup, if you can run it on the command line, you can run it in 
     - The Mechanical and Electrical sub-teams use Robot Diagnostics to test specific parts of the Robot.
     - If we want to run with one AI and Diagnostics
         - `./tbots.py run thunderscope_main [--run_blue | --run_yellow] --run_diagnostics --interface=[interface_here]` will start Thunderscope
-            - `[--run_blue | --run_yellow]` indicate which FullSystem to run
+            - `[--run_blue | --run_yellow]` indicate which Fullsystem to run
             - `--run_diagnostics` indicates if diagnostics should be loaded as well
         - Initially, the robots are all connected to the AI and only receive input from it
         - To change the input source for the robot, use the drop-down menu of that robot to change it between None, AI, and Manual
@@ -321,7 +321,7 @@ To run Tracy:
 
     1. For `Thunderloop`: `./tbots.py build thunderloop_main --tracy`
 
-    2. For `FullSystem`: `./tbots.py run thunderscope_main --tracy`
+    2. For `Fullsystem`: `./tbots.py run thunderscope_main --tracy`
 
 Unlike [Callgrind](Callgrind), we can run (and encouraged to run) Tracy with the binary compiled with any and full compiler optimizations. It can provide us a better understanding of the real-time performance of the code.
 

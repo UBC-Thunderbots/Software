@@ -14,7 +14,7 @@ from software.py_constants import (
     SSL_REFEREE_PORT,
     getRobotMulticastChannel,
 )
-from software.thunderscope.binary_context_managers.full_system import FullSystem
+from software.thunderscope.binary_context_managers.full_system import Fullsystem
 from software.thunderscope.binary_context_managers.game_controller import Gamecontroller
 from software.thunderscope.binary_context_managers.simulator import Simulator
 from software.thunderscope.constants import EstopMode, IndividualRobotMode
@@ -69,7 +69,7 @@ def simulated_test_runner(args):
             args.debug_simulator,
             args.enable_realism,
         ) as simulator,
-        FullSystem(
+        Fullsystem(
             "software/unix_full_system",
             f"{args.blue_full_system_runtime_dir}/test/{test_path_name}",
             args.debug_blue_full_system,
@@ -77,7 +77,7 @@ def simulated_test_runner(args):
             should_restart_on_crash=False,
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
         ) as blue_fs,
-        FullSystem(
+        Fullsystem(
             "software/unix_full_system",
             f"{args.yellow_full_system_runtime_dir}/test/{test_path_name}",
             args.debug_yellow_full_system,
@@ -160,7 +160,7 @@ def field_test_runner(args):
 
     # Launch all binaries
     with (
-        FullSystem(
+        Fullsystem(
             "software/unix_full_system",
             full_system_runtime_dir=runtime_dir,
             debug_full_system=debug_full_sys,

@@ -142,7 +142,7 @@ class NetworkService
      *
      * @param ip_notification The IP notification packet received
      */
-    void onFullSystemIpNotification(const TbotsProto::IpNotification& ip_notification);
+    void onFullsystemIpNotification(const TbotsProto::IpNotification& ip_notification);
 
     /**
      * Send a robot status message over the network

@@ -51,8 +51,8 @@ def async_sim_ticker(
     """Tick simulation as fast as possible, waiting for the Blue and Yellow AIs to process the vision packet before ticking next.
 
     :param tick_rate_ms:            the interval between consequent ticks (ms)
-    :param blue_proto_unix_io:      ProtoUnixIO for the Blue FullSystem
-    :param yellow_proto_unix_io:    ProtoUnixIO for the Yellow FullSystem
+    :param blue_proto_unix_io:      ProtoUnixIO for the Blue Fullsystem
+    :param yellow_proto_unix_io:    ProtoUnixIO for the Yellow Fullsystem
     :param sim_proto_unix_io:       ProtoUnixIO for the Simulation
     :param tscope:                  Thunderscope instance that is tied to the simulation ticking
     :param buffer_timeout_s:        How long to wait for a response from the AI before assuming that the AI missed the

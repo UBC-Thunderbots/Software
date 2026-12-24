@@ -396,7 +396,7 @@ class ProtoPlayerFlags(Enum):
 
 
 class LogLevels(StrEnum):
-    """Log levels for FullSystem to indicate minimum logged level"""
+    """Log levels for Fullsystem to indicate minimum logged level"""
 
     DEBUG = "DEBUG"
     INFO = "INFO"
