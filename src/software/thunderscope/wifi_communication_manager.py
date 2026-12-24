@@ -9,13 +9,13 @@ from colorama import Fore, Style
 from google.protobuf.message import Message
 from software.logger.logger import create_logger
 from software.py_constants import (
-    FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
+    FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
     MAX_ROBOT_IDS_PER_SIDE,
     PRIMITIVE_PORT,
     ROBOT_CRASH_PORT,
     ROBOT_LOGS_PORT,
     ROBOT_STATUS_PORT,
-    ROBOT_TO_FULL_SYSTEM_IP_NOTIFICATION_PORT,
+    ROBOT_TO_FULLSYSTEM_IP_NOTIFICATION_PORT,
     SSL_REFEREE_ADDRESS,
     SSL_REFEREE_PORT,
     SSL_VISION_ADDRESS,
@@ -329,7 +329,7 @@ class WifiCommunicationManager:
         self.robot_ip_listener = setup_network_resource(
             lambda: tbots_cpp.RobotIpNotificationProtoListener(
                 self.multicast_channel,
-                ROBOT_TO_FULL_SYSTEM_IP_NOTIFICATION_PORT,
+                ROBOT_TO_FULLSYSTEM_IP_NOTIFICATION_PORT,
                 robot_communication_interface,
                 self.__update_robot_ip,
                 True,
@@ -339,7 +339,7 @@ class WifiCommunicationManager:
         fullsystem_ip_broadcaster = setup_network_resource(
             lambda: tbots_cpp.FullsystemIpBroadcastProtoUdpSender(
                 self.multicast_channel,
-                FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
+                FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
                 robot_communication_interface,
                 True,
             )

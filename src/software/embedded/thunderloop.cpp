@@ -116,9 +116,9 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
         .primitive_listener_port  = PRIMITIVE_PORT,
         .robot_status_sender_port = ROBOT_STATUS_PORT,
         .fullsystem_to_robot_ip_notification_port =
-            FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
+            FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
         .robot_to_fullsystem_ip_notification_port =
-            ROBOT_TO_FULL_SYSTEM_IP_NOTIFICATION_PORT,
+            ROBOT_TO_FULLSYSTEM_IP_NOTIFICATION_PORT,
         .interface = network_interface,
     };
 

@@ -146,9 +146,9 @@ jobs:
           -- //software:fullsystem_tar_gen                            \
              //software/thunderscope/packaging:thunderscope_tar_gen
 
-          FULL_SYSTEM_ARTIFACT="fullsystem_${TAG}_${{ matrix.platform }}.tar.gz"
-          mv "bazel-bin/software/fullsystem_tar_gen.tar.gz" "${{ runner.temp }}/$FULL_SYSTEM_ARTIFACT" 
-          gh release upload "$TAG" "${{ runner.temp }}/$FULL_SYSTEM_ARTIFACT"
+          FULLSYSTEM_ARTIFACT="fullsystem_${TAG}_${{ matrix.platform }}.tar.gz"
+          mv "bazel-bin/software/fullsystem_tar_gen.tar.gz" "${{ runner.temp }}/$FULLSYSTEM_ARTIFACT" 
+          gh release upload "$TAG" "${{ runner.temp }}/$FULLSYSTEM_ARTIFACT"
 
           THUNDERSCOPE_ARTIFACT="thunderscope_${TAG}_${{ matrix.platform }}.tar.gz"
           mv "bazel-bin/software/thunderscope/packaging/thunderscope-${{ matrix.platform }}.tar.gz" "${{ runner.temp }}/$THUNDERSCOPE_ARTIFACT" 

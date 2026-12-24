@@ -52,8 +52,8 @@ static constexpr short unsigned int ROBOT_STATUS_PORT                         = 
 static constexpr short unsigned int ROBOT_LOGS_PORT                           = 42072;
 static constexpr short unsigned int ROBOT_CRASH_PORT                          = 42074;
 static constexpr short unsigned int NETWORK_COMM_TEST_PORT                    = 42075;
-static constexpr short unsigned int ROBOT_TO_FULL_SYSTEM_IP_NOTIFICATION_PORT = 42073;
-static constexpr short unsigned int FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT = 42076;
+static constexpr short unsigned int ROBOT_TO_FULLSYSTEM_IP_NOTIFICATION_PORT = 42073;
+static constexpr short unsigned int FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT = 42076;
 
 // maximum transfer unit of the network interface
 // this is an int to avoid Wconversion with lwip
@@ -172,7 +172,7 @@ static const unsigned int DIV_A_NUM_ROBOTS = 11;
 static const unsigned int DIV_B_NUM_ROBOTS = 6;
 
 // The maximum time in seconds given to Fullsystem to cleanly exit the process.
-static const double MAX_TIME_TO_EXIT_FULL_SYSTEM_SEC = 0.5;
+static const double MAX_TIME_TO_EXIT_FULLSYSTEM_SEC = 0.5;
 
 // Battery Constants
 static const unsigned NUM_CELLS_IN_BATTERY    = 3;

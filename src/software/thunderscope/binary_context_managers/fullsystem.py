@@ -12,7 +12,7 @@ import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 from software.py_constants import (
     DYNAMIC_PARAMETER_UPDATE_REQUEST_PATH,
-    MAX_TIME_TO_EXIT_FULL_SYSTEM_SEC,
+    MAX_TIME_TO_EXIT_FULLSYSTEM_SEC,
     PLAY_OVERRIDE_PATH,
     PRIMITIVE_PATH,
     REPLAY_BOOKMARK_PATH,
@@ -215,7 +215,7 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
             # Kill the process if it doesn't exit in the given time plus some buffer.
             try:
                 self.fullsystem_proc.wait(
-                    timeout=MAX_TIME_TO_EXIT_FULL_SYSTEM_SEC + 0.1
+                    timeout=MAX_TIME_TO_EXIT_FULLSYSTEM_SEC + 0.1
                 )
             except TimeoutExpired:
                 self.fullsystem_proc.kill()
