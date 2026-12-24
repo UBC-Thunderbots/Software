@@ -224,10 +224,7 @@ gdb --args bazel-bin/{" ".join(self.full_system_cmd)}
                 self.full_system_proc.kill()
 
     def wait_until_ready(self) -> None:
-        """Wait until full system has bound all sockets and wired up its observers
-
-        :param timeout_s: How long to wait before giving up
-        """
+        """Wait until full system has bound all sockets and wired up its observers"""
         wait_for_ready(self.full_system_runtime_dir)
 
     def setup_proto_unix_io(self, proto_unix_io: ProtoUnixIO) -> None:
