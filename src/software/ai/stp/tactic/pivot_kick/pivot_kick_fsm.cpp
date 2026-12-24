@@ -61,12 +61,7 @@ bool PivotKickFSM::alignedToKick(const Update& event)
                                .final_destination_close_threshold_deg()));
 }
 
-bool PivotKickFSM::shouldRecover(const Update& event)
-{
-    return !ballKicked(event) && (!hasPossession(event) || !alignedToKick(event));
-}
-
 bool PivotKickFSM::canKick(const Update& event)
 {
-    return !ballKicked(event) && hasPossession(event) && alignedToKick(event);
+    return hasPossession(event) && alignedToKick(event);
 }
