@@ -9,6 +9,9 @@ from software.gameplay_tests.validation.ball_enters_region import (
 from software.gameplay_tests.validation.excessive_dribbling import (
     NeverExcessivelyDribbles,
 )
+from software.gameplay_tests.validation.friendly_team_scored import (
+    FriendlyTeamEventuallyScored,
+)
 
 
 def test_offense_play(gameplay_test_runner):
