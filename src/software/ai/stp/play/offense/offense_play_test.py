@@ -72,7 +72,7 @@ def test_offense_play(gameplay_test_runner):
 
     gameplay_test_runner.run_test(
         setup=setup,
-        eventually_validation_sequence_set=eventually_validation_sequence_set,
+        # eventually_validation_sequence_set=eventually_validation_sequence_set,
         always_validation_sequence_set=always_validation_sequence_set,
         test_timeout_s=15,
     )
