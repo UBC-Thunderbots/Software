@@ -493,10 +493,7 @@ if __name__ == "__main__":
         ):
             tscope.register_refresh_function(gamecontroller.refresh)
 
-            autoref_proto_unix_io = ProtoUnixIO()
-
             blue_fs.setup_proto_unix_io(tscope.proto_unix_io_map[ProtoUnixIOTypes.BLUE])
-
             yellow_fs.setup_proto_unix_io(
                 tscope.proto_unix_io_map[ProtoUnixIOTypes.YELLOW]
             )
@@ -504,6 +501,14 @@ if __name__ == "__main__":
             if args.record_stats and blue_stats_logger and yellow_stats_logger:
                 tscope.register_refresh_function(blue_stats_logger.refresh)
                 tscope.register_refresh_function(yellow_stats_logger.refresh)
+
+            if autoref is not None:
+                autoref_proto_unix_io = ProtoUnixIO()
+                autoref.setup_ssl_wrapper_packets(
+                    autoref_proto_unix_io,
+                )
+            else:
+                autoref_proto_unix_io = None
 
             simulator.setup_proto_unix_io(
                 tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM],
@@ -521,10 +526,6 @@ if __name__ == "__main__":
                 autoref_proto_unix_io=autoref_proto_unix_io,
                 simulator_proto_unix_io=tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM],
             )
-            if args.enable_autoref:
-                autoref.setup_ssl_wrapper_packets(
-                    autoref_proto_unix_io,
-                )
 
             # Start the simulator
             sim_ticker_thread = threading.Thread(
