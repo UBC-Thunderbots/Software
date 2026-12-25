@@ -527,6 +527,10 @@ if __name__ == "__main__":
                 simulator_proto_unix_io=tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM],
             )
 
+            blue_fs.wait_until_ready()
+            yellow_fs.wait_until_ready()
+            simulator.wait_until_ready()
+
             # Start the simulator
             sim_ticker_thread = threading.Thread(
                 target=__ticker,
