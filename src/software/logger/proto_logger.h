@@ -122,13 +122,7 @@ class ProtoLogger
     /**
      * The loop which will be continuously logging the protobufs
      */
-    void logProtobufs();
-
-    /**
-     * Helper function to determine if the logging thread should stop
-     * @return True if the logging thread should stop, false otherwise
-     */
-    bool shouldStopLogging() const;
+    void logProtobufs(std::stop_token st);
 
     std::string log_folder_;
     std::function<double()> time_provider_;
@@ -136,11 +130,9 @@ class ProtoLogger
     bool friendly_colour_yellow_;
     unsigned int failed_logs_frequency_counter_ = 0;
 
-    std::thread log_thread_;
-    std::atomic<bool> stop_logging_;
-    double destructor_called_time_sec_;
-
     ThreadSafeBuffer<SerializedProtoLog> buffer_;
+
+    std::jthread log_thread_;
 
     const Duration BUFFER_BLOCK_TIMEOUT                = Duration::fromSeconds(0.1);
     const std::string REPLAY_FILE_PREFIX               = "proto_";
