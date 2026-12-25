@@ -19,15 +19,7 @@ from software.embedded.constants.py_constants import (
 from software.embedded.robot_diagnostics_cli.embedded_communication import (
     EmbeddedCommunication,
 )
-from software.py_constants import (
-    ROBOT_CHIP_PULSE_WIDTH_CONFIG_KEY,
-    ROBOT_ID_CONFIG_KEY,
-    ROBOT_KICK_CONSTANT_CONFIG_KEY,
-    ROBOT_KICK_EXP_COEFF_CONFIG_KEY,
-    ROBOT_MULTICAST_CHANNEL_CONFIG_KEY,
-    ROBOT_NETWORK_INTERFACE_CONFIG_KEY,
-    WHEEL_ROTATION_MAX_SPEED_M_PER_S,
-)
+from software.py_constants import WHEEL_ROTATION_MAX_SPEED_M_PER_S
 from typer.main import get_command
 from typer_shell import make_typer_shell
 from typing_extensions import Annotated
@@ -147,8 +139,10 @@ class RobotDiagnosticsCLI:
         ):
             status = "[green]ONLINE"
 
+        robot_config = self.embedded_data.get_robot_config()
+
         table.add_row(
-            self.embedded_data.get_robot_id(),
+            str(robot_config.robot_id),
             f"{self.embedded_data.battery_voltage}",
             status,
             f"{self.embedded_data.epoch_timestamp_seconds}",
@@ -159,43 +153,34 @@ class RobotDiagnosticsCLI:
         """Make a new table with embedded_data TOML config value information."""
         table = Table(show_header=True, header_style="bold blue")
         table.add_column("Config Value Name")
-        table.add_column("Key", style="dim")
         table.add_column("Value")
 
+        robot_config = self.embedded_data.get_robot_config()
+
         table.add_row(
-            "Robot ID", f"{ROBOT_ID_CONFIG_KEY}", self.embedded_data.get_robot_id()
+            "Robot ID",
+            str(robot_config.robot_id),
         )
         table.add_row(
             "Channel ID",
-            f"{ROBOT_MULTICAST_CHANNEL_CONFIG_KEY}",
-            self.embedded_data.get_channel_id(),
+            str(robot_config.channel_id),
         )
         table.add_row(
             "Network Interface",
-            f"{ROBOT_NETWORK_INTERFACE_CONFIG_KEY}",
-            self.embedded_data.get_network_interface(),
+            robot_config.network_interface,
         )
         table.add_row(
             "Kick Constant",
-            f"{ROBOT_KICK_CONSTANT_CONFIG_KEY}",
-            self.embedded_data.get_kick_constant(),
+            str(robot_config.kick_constant),
         )
         table.add_row(
             "Kick Coefficient",
-            f"{ROBOT_KICK_EXP_COEFF_CONFIG_KEY}",
-            self.embedded_data.get_kick_coeff(),
+            str(robot_config.kick_coeff),
         )
         table.add_row(
             "Chip Pulse Width",
-            f"{ROBOT_CHIP_PULSE_WIDTH_CONFIG_KEY}",
-            self.embedded_data.get_chip_pulse_width(),
+            str(robot_config.chip_pulse_width),
         )
-        # TODO: #3809
-        # table.add_row(
-        #     "Capacitor Voltage",
-        #     f"{ROBOT_CAPACITOR_VOLTAGE_CONFIG_KEY}",
-        #     self.embedded_data.get_cap_volt(),
-        # )
         return table
 
     def stats(self) -> None:

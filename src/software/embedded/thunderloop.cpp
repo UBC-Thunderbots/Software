@@ -82,15 +82,9 @@ extern "C" void tbotsExit(const int signal_num)
 
 Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
                          const bool enable_log_merging, const int loop_hz)
-    : toml_config_client_(std::make_unique<TomlConfigClient>(TOML_CONFIG_FILE_PATH)),
-      loop_hz_(loop_hz)
+    : loop_hz_(loop_hz)
 {
-    const RobotId robot_id =
-        static_cast<RobotId>(std::stoi(toml_config_client_->get(ROBOT_ID_CONFIG_KEY)));
-    const int channel_id =
-        std::stoi(toml_config_client_->get(ROBOT_MULTICAST_CHANNEL_CONFIG_KEY));
-    const std::string network_interface =
-        toml_config_client_->get(ROBOT_NETWORK_INTERFACE_CONFIG_KEY);
+    const RobotConfig robot_config = loadRobotConfig(getDefaultRobotConfigFilePath());
 
     g3::overrideSetupSignals({});
 
@@ -103,33 +97,32 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
 
     // Initialize the crash context used by the signal handler
     crash_context.robot_status      = &robot_status_;
-    crash_context.channel_id        = channel_id;
-    crash_context.network_interface = network_interface;
-    crash_context.robot_id          = robot_id;
+    crash_context.channel_id        = robot_config.channel_id;
+    crash_context.network_interface = robot_config.network_interface;
+    crash_context.robot_id          = robot_config.robot_id;
 
-    NetworkLoggerSingleton::initializeLogger(robot_id, enable_log_merging,
-                                             network_interface);
+    NetworkLoggerSingleton::initializeLogger(robot_config.robot_id, enable_log_merging,
+                                             robot_config.network_interface);
 
     const NetworkService::NetworkConfig network_config{
-        .robot_id                 = static_cast<RobotId>(robot_id),
-        .multicast_ip             = std::string(ROBOT_MULTICAST_CHANNELS.at(channel_id)),
+        .robot_id     = robot_config.robot_id,
+        .multicast_ip = std::string(ROBOT_MULTICAST_CHANNELS.at(robot_config.channel_id)),
         .primitive_listener_port  = PRIMITIVE_PORT,
         .robot_status_sender_port = ROBOT_STATUS_PORT,
         .fullsystem_to_robot_ip_notification_port =
             FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
         .robot_to_fullsystem_ip_notification_port =
             ROBOT_TO_FULLSYSTEM_IP_NOTIFICATION_PORT,
-        .interface = network_interface,
+        .interface = robot_config.network_interface,
     };
 
     network_service_ = std::make_unique<NetworkService>(network_config);
     LOG(INFO) << "THUNDERLOOP: Network Service initialized!";
 
 #ifndef DISABLE_POWER_SERVICE
-    power_service_ = std::make_unique<PowerService>(
-        std::stod(toml_config_client_->get(ROBOT_KICK_EXP_COEFF_CONFIG_KEY)),
-        std::stoi(toml_config_client_->get(ROBOT_KICK_CONSTANT_CONFIG_KEY)),
-        std::stoi(toml_config_client_->get(ROBOT_CHIP_PULSE_WIDTH_CONFIG_KEY)));
+    power_service_ = std::make_unique<PowerService>(robot_config.kick_coeff,
+                                                    robot_config.kick_constant,
+                                                    robot_config.chip_pulse_width);
     LOG(INFO) << "THUNDERLOOP: Power Service initialized!";
 #else
     LOG(INFO) << "THUNDERLOOP: Power Service DISABLED!";
@@ -151,7 +144,8 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
     robot_localizer_ = std::make_unique<RobotLocalizer>();
     LOG(INFO) << "THUNDERLOOP: Robot Localizer initialized!";
 
-    primitive_executor_ = std::make_unique<PrimitiveExecutor>(robot_constants, robot_id);
+    primitive_executor_ =
+        std::make_unique<PrimitiveExecutor>(robot_constants, robot_config.robot_id);
     LOG(INFO) << "THUNDERLOOP: Primitive Executor initialized!";
 
     // Initial version setup
@@ -163,13 +157,13 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
     hashFile.close();
     dateFile.close();
 
-    robot_status_.set_robot_id(robot_id);
+    robot_status_.set_robot_id(robot_config.robot_id);
     robot_status_.set_thunderloop_version(thunderloop_hash);
     robot_status_.set_thunderloop_date_flashed(thunderloop_date_flashed);
 
-    LOG(INFO) << "THUNDERLOOP: finished initialization with ROBOT ID: " << robot_id
-              << ", CHANNEL ID: " << channel_id
-              << ", and NETWORK INTERFACE: " << network_interface;
+    LOG(INFO) << "THUNDERLOOP: finished initialization with ROBOT ID: "
+              << robot_config.robot_id << ", CHANNEL ID: " << robot_config.channel_id
+              << ", and NETWORK INTERFACE: " << robot_config.network_interface;
     LOG(INFO)
         << "THUNDERLOOP: to update Thunderloop configuration, edit TOML config file and restart Thunderloop";
 }

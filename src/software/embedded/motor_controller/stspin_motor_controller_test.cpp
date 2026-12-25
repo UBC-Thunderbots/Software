@@ -8,7 +8,7 @@
 
 #include "shared/constants.h"
 #include "software/constants.h"
-#include "software/embedded/toml_config/toml_config_client.h"
+#include "software/embedded/robot_config/robot_config.h"
 #include "software/logger/logger.h"
 #include "software/logger/network_logger.h"
 
@@ -199,14 +199,10 @@ static std::unordered_set<MotorIndex> parseEnabledMotors(
 
 int main(int argc, char** argv)
 {
-    TomlConfigClient toml_client(TOML_CONFIG_FILE_PATH);
+    const RobotConfig robot_config = loadRobotConfig(getDefaultRobotConfigFilePath());
 
-    const RobotId robot_id =
-        static_cast<const RobotId>(std::stoul(toml_client.get(ROBOT_ID_CONFIG_KEY)));
-    const std::string network_interface =
-        toml_client.get(ROBOT_NETWORK_INTERFACE_CONFIG_KEY);
-
-    NetworkLoggerSingleton::initializeLogger(robot_id, true, network_interface);
+    NetworkLoggerSingleton::initializeLogger(robot_config.robot_id, true,
+                                             robot_config.network_interface);
 
     StSpinMotorControllerTest::CommandLineArgs args;
 

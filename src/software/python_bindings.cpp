@@ -5,6 +5,7 @@
 #include <pybind11/operators.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/stl/filesystem.h>
 #pragma GCC diagnostic pop
 
 #include <sstream>
@@ -30,6 +31,7 @@
 #include "software/ai/passing/pass_with_rating.h"
 #include "software/ai/passing/receiver_position_generator.hpp"
 #include "software/constants.h"
+#include "software/embedded/robot_config/robot_config.h"
 #include "software/estop/threaded_estop_reader.h"
 #include "software/geom/algorithms/contains.h"
 #include "software/geom/algorithms/intersection.h"
@@ -313,6 +315,21 @@ PYBIND11_MODULE(python_bindings, m)
         .def_readwrite("robot_max_ang_speed_rad_per_s",
                        &robot_constants::RobotConstants::robot_max_ang_speed_rad_per_s);
     m.def("createRobotConstants", &robot_constants::createRobotConstants);
+
+    py::class_<RobotConfig>(m, "RobotConfig")
+        .def(py::init<>())
+        .def_readwrite("robot_id", &RobotConfig::robot_id)
+        .def_readwrite("channel_id", &RobotConfig::channel_id)
+        .def_readwrite("network_interface", &RobotConfig::network_interface)
+        .def_readwrite("kick_coeff", &RobotConfig::kick_coeff)
+        .def_readwrite("kick_constant", &RobotConfig::kick_constant)
+        .def_readwrite("chip_pulse_width", &RobotConfig::chip_pulse_width);
+
+    m.def("loadRobotConfig", &loadRobotConfig, py::arg("config_file_path"));
+    m.def("writeRobotConfig", &writeRobotConfig, py::arg("config_file_path"),
+          py::arg("robot_config"));
+    m.def("getDefaultRobotConfigFilePath", &getDefaultRobotConfigFilePath);
+    m.def("getDefaultRobotConfig", &getDefaultRobotConfig);
 
     m.def("createPoint", &createPoint);
     m.def("createPolygon", &createPolygon);

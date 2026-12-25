@@ -4,12 +4,12 @@
 
 #include "shared/robot_constants.h"
 #include "software/embedded/primitive_executor.h"
+#include "software/embedded/robot_config/robot_config.h"
 #include "software/embedded/robot_localizer/robot_localizer.h"
 #include "software/embedded/services/imu.h"
 #include "software/embedded/services/motor.h"
 #include "software/embedded/services/network/network.h"
 #include "software/embedded/services/power.h"
-#include "software/embedded/toml_config/toml_config_client.h"
 
 class Thunderloop
 {
@@ -66,7 +66,6 @@ class Thunderloop
      */
     void updateRobotLocalizer(const TbotsProto::RobotStatus& robot_status);
 
-    std::unique_ptr<TomlConfigClient> toml_config_client_;
     std::unique_ptr<MotorService> motor_service_;
     std::unique_ptr<NetworkService> network_service_;
     std::unique_ptr<PowerService> power_service_;

@@ -28,8 +28,9 @@ class EmbeddedCommunication:
         self.primitive_sender: tbots_cpp.PrimitiveSender | None = None
         self.receive_robot_status: tbots_cpp.RobotStatusProtolistener | None = None
         self.embedded_data = EmbeddedData()
-        self.channel_id = int(self.embedded_data.get_channel_id())
-        self.robot_id = int(self.embedded_data.get_robot_id())
+        robot_config = self.embedded_data.get_robot_config()
+        self.channel_id = robot_config.channel_id
+        self.robot_id = robot_config.robot_id
 
         self.sequence_number = 0
         self.command_duration_seconds = 2.0
@@ -37,9 +38,9 @@ class EmbeddedCommunication:
 
         # Localhost IP Broadcaster
         self.fullsystem_ip_broadcaster = tbots_cpp.FullsystemIpBroadcastProtoUdpSender(
-            getRobotMulticastChannel(int(self.embedded_data.get_channel_id())),
+            getRobotMulticastChannel(robot_config.channel_id),
             FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
-            self.embedded_data.get_network_interface(),
+            robot_config.network_interface,
             True,
         )
 
@@ -162,7 +163,7 @@ class EmbeddedCommunication:
         self.primitive_sender = tbots_cpp.PrimitiveProtoUdpSender(
             EmbeddedCommunication.LOCALHOST_IP,
             PRIMITIVE_PORT,
-            self.embedded_data.get_network_interface(),
+            self.embedded_data.get_robot_config().network_interface,
             False,
         )
         return self

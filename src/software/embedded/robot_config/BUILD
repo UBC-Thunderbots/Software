@@ -4,20 +4,21 @@ load("@rules_cc//cc:cc_test.bzl", "cc_test")
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
-    name = "toml_config",
-    srcs = ["toml_config_client.cpp"],
-    hdrs = ["toml_config_client.h"],
+    name = "robot_config",
+    srcs = ["robot_config.cpp"],
+    hdrs = ["robot_config.h"],
     deps = [
         "//software/logger",
+        "//software/world:robot_state",
         "@tomlplusplus",
     ],
 )
 
 cc_test(
-    name = "toml_config_client_test",
-    srcs = ["toml_config_client_test.cpp"],
+    name = "robot_config_test",
+    srcs = ["robot_config_test.cpp"],
     deps = [
-        ":toml_config",
+        ":robot_config",
         "//shared/test_util:tbots_gtest_main",
     ],
 )

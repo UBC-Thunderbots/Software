@@ -71,12 +71,12 @@ cc_library(
     deps = [
         ":primitive_executor",
         "//proto:tbots_cc_proto",
+        "//software/embedded/robot_config",
         "//software/embedded/robot_localizer",
         "//software/embedded/services:imu",
         "//software/embedded/services:motor",
         "//software/embedded/services:power",
         "//software/embedded/services/network",
-        "//software/embedded/toml_config",
         "//software/logger:network_logger",
         "//software/physics:velocity_conversion_util",
         "//software/tracy:tracy_constants",
