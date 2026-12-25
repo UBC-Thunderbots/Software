@@ -134,10 +134,9 @@ class ProtoLogger
 
     std::jthread log_thread_;
 
-    const Duration BUFFER_BLOCK_TIMEOUT                = Duration::fromSeconds(0.1);
-    const std::string REPLAY_FILE_PREFIX               = "proto_";
-    const std::string REPLAY_FILE_TIME_FORMAT          = "%Y_%m_%d_%H_%M_%S";
-    static constexpr unsigned int PROTOBUF_BUFFER_SIZE = 1000;
+    const std::string REPLAY_FILE_PREFIX                      = "proto_";
+    const std::string REPLAY_FILE_TIME_FORMAT                 = "%Y_%m_%d_%H_%M_%S";
+    static constexpr unsigned int PROTOBUF_BUFFER_SIZE        = 1000;
     static constexpr unsigned int REPLAY_MAX_CHUNK_SIZE_BYTES = 1024 * 1024;  // 1 MB
     static constexpr unsigned int FAILED_LOG_PRINT_FREQUENCY  = 100;
 };

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stop_token>
+
 #include "shared/constants.h"
 #include "software/multithreading/thread_safe_buffer.hpp"
 
@@ -49,13 +51,12 @@ class Observer
      * - the given amount of time is exceeded
      * - the destructor of this class is called
      *
-     * @param max_wait_time The maximum duration to wait for a new value before
-     *                      returning
+     * @param st A stop token used to signal return immediately
      *
      * @return The value most recently added to the buffer or std::nullopt if none is
      *         available
      */
-    virtual std::optional<T> popMostRecentlyReceivedValue(Duration max_wait_time) final;
+    virtual std::optional<T> popMostRecentlyReceivedValue(std::stop_token st) final;
 
     /**
      * Pops the least recently received value and returns it
@@ -65,13 +66,12 @@ class Observer
      * - the given amount of time is exceeded
      * - the destructor of this class is called
      *
-     * @param max_wait_time The maximum duration to wait for a new value before
-     *                      returning
+     * @param st A stop token used to signal return immediately
      *
      * @return The value least recently added to the buffer or std::nullopt if none is
      *         available
      */
-    virtual std::optional<T> popLeastRecentlyReceivedValue(Duration max_wait_time) final;
+    virtual std::optional<T> popLeastRecentlyReceivedValue(std::stop_token st) final;
 
     static constexpr size_t DEFAULT_BUFFER_SIZE = 1;
 
@@ -95,15 +95,15 @@ void Observer<T, Clock>::receiveValue(T val)
 }
 
 template <typename T, typename Clock>
-std::optional<T> Observer<T, Clock>::popMostRecentlyReceivedValue(Duration max_wait_time)
+std::optional<T> Observer<T, Clock>::popMostRecentlyReceivedValue(std::stop_token st)
 {
-    return buffer.popMostRecentlyAddedValue(max_wait_time);
+    return buffer.popMostRecentlyAddedValue(st);
 }
 
 template <typename T, typename Clock>
-std::optional<T> Observer<T, Clock>::popLeastRecentlyReceivedValue(Duration max_wait_time)
+std::optional<T> Observer<T, Clock>::popLeastRecentlyReceivedValue(std::stop_token st)
 {
-    return buffer.popLeastRecentlyAddedValue(max_wait_time);
+    return buffer.popLeastRecentlyAddedValue(st);
 }
 
 template <typename T, typename Clock>

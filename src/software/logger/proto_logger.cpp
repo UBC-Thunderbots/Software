@@ -3,7 +3,6 @@
 #include <google/protobuf/message.h>
 #include <zlib.h>
 
-#include <chrono>
 #include <ctime>
 #include <filesystem>
 #include <format>
@@ -85,8 +84,7 @@ void ProtoLogger::logProtobufs(std::stop_token st)
 
         while (!st.stop_requested())
         {
-            const auto serialized_proto_opt =
-                buffer_.popLeastRecentlyAddedValue(BUFFER_BLOCK_TIMEOUT);
+            const auto serialized_proto_opt = buffer_.popLeastRecentlyAddedValue(st);
             if (!serialized_proto_opt.has_value())
             {
                 // Timed out without getting a new value
