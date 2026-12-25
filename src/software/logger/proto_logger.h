@@ -130,7 +130,6 @@ class ProtoLogger
      */
     bool shouldStopLogging() const;
 
-    std::string log_path_;
     std::string log_folder_;
     std::function<double()> time_provider_;
     double start_time_;
