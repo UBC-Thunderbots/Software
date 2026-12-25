@@ -13,7 +13,7 @@ from software.py_constants import (
     BLUE_ROBOT_STATUS_PATH,
     BLUE_SENSOR_PROTO_PATH,
     BLUE_WORLD_PATH,
-    SIMULATION_TICK_PATH,
+    SIMULATOR_TICK_PATH,
     SIMULATOR_STATE_PATH,
     SSL_WRAPPER_PATH,
     WORLD_STATE_PATH,
@@ -150,7 +150,7 @@ gdb --args bazel-bin/{simulator_command}
         """
         # inputs to er_force_simulator_main
         for arg in [
-            (SIMULATION_TICK_PATH, protos.SimulatorTick),
+            (SIMULATOR_TICK_PATH, protos.SimulatorTick),
             (WORLD_STATE_PATH, protos.WorldState),
         ]:
             simulator_proto_unix_io.attach_unix_sender(self.simulator_runtime_dir, *arg)

@@ -243,7 +243,7 @@ int main(int argc, char** argv)
 
     // Simulator Tick Input
     const auto simulator_tick = ThreadedProtoUnixListener<TbotsProto::SimulatorTick>(
-        runtime_dir + SIMULATION_TICK_PATH,
+        runtime_dir + SIMULATOR_TICK_PATH,
         [&](TbotsProto::SimulatorTick input)
         {
             std::unique_lock lock(simulator_mutex);
