@@ -40,7 +40,10 @@ class ThreadSafeBuffer:
         self.full_exception = queue.Full
 
     def get(
-        self, block: bool = False, timeout: float = None, return_cached: bool = True
+        self,
+        block: bool = False,
+        timeout: float | None = None,
+        return_cached: bool = True,
     ) -> Optional[Message]:
         """Get data from the buffer.
 

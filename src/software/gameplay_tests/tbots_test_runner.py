@@ -7,6 +7,7 @@ import proto.import_all_protos as protos
 import pytest
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 
+GC_COMMAND_WAIT_S = 0.5
 PAUSE_AFTER_FAIL_DELAY_S = 3
 PROCESS_BUFFER_DELAY_S = 0.01
 
@@ -38,39 +39,18 @@ class TbotsTestRunner:
         self.yellow_fullsystem_proto_unix_io = yellow_fullsystem_proto_unix_io
         self.gamecontroller = gamecontroller
         self.is_yellow_friendly = is_yellow_friendly
-        self.world_buffer = ThreadSafeBuffer(buffer_size=20, protobuf_type=protos.World)
-        self.primitive_set_buffer = ThreadSafeBuffer(
-            buffer_size=1, protobuf_type=protos.PrimitiveSet
-        )
+
+        self.world_buffer = ThreadSafeBuffer(buffer_size=1, protobuf_type=protos.World)
         self.last_exception = None
 
-        self.ssl_wrapper_buffer = ThreadSafeBuffer(
-            buffer_size=1, protobuf_type=protos.SSL_WrapperPacket
-        )
-        self.robot_status_buffer = ThreadSafeBuffer(
-            buffer_size=1, protobuf_type=protos.RobotStatus
-        )
-
-        self.blue_fullsystem_proto_unix_io.register_observer(
-            protos.SSL_WrapperPacket, self.ssl_wrapper_buffer
-        )
-        self.blue_fullsystem_proto_unix_io.register_observer(
-            protos.RobotStatus, self.robot_status_buffer
-        )
+        # We'll only use validations with friendly sensor-fused world.
         if self.is_yellow_friendly:
             self.yellow_fullsystem_proto_unix_io.register_observer(
                 protos.World, self.world_buffer
             )
-            self.yellow_fullsystem_proto_unix_io.register_observer(
-                protos.PrimitiveSet, self.primitive_set_buffer
-            )
-        # Only validate on the blue worlds
         else:
             self.blue_fullsystem_proto_unix_io.register_observer(
                 protos.World, self.world_buffer
-            )
-            self.blue_fullsystem_proto_unix_io.register_observer(
-                protos.PrimitiveSet, self.primitive_set_buffer
             )
 
     def send_gamecontroller_command(
@@ -90,6 +70,8 @@ class TbotsTestRunner:
             team=team,
             final_ball_placement_point=final_ball_placement_point,
         )
+        # Not guaranteed determinism, but gamecontroller packets are unpredictable
+        time.sleep(GC_COMMAND_WAIT_S)
 
     def set_tactics(
         self,

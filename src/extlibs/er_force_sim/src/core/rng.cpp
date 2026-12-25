@@ -20,8 +20,6 @@
 
 #include "rng.h"
 
-#include <sys/time.h>
-
 #include <cmath>
 #include <cstdlib>
 
@@ -47,13 +45,6 @@ static inline uint32_t TAUSWORTHE(uint32_t s, int a, int b, uint32_t c, int d)
  */
 RNG::RNG(uint32_t s)
 {
-    if (s == 0)
-    {
-        timeval tv;
-        gettimeofday(&tv, NULL);
-        s = tv.tv_sec * 1000 * 1000 + tv.tv_usec;
-    }
-
     seed(s);
 }
 
