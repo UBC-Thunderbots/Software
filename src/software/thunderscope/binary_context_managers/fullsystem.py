@@ -111,7 +111,7 @@ class Fullsystem:
             os.makedirs(self.fullsystem_runtime_dir)
         except OSError:
             pass
-        clear_ready_marker(self.full_system_runtime_dir)
+        clear_ready_marker(self.fullsystem_runtime_dir)
 
         supported_flags = self.discover_supported_flags(self.path_to_binary)
 
@@ -223,7 +223,7 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
 
     def wait_until_ready(self) -> None:
         """Wait until full system has bound all sockets and wired up its observers"""
-        wait_for_ready(self.full_system_runtime_dir)
+        wait_for_ready(self.fullsystem_runtime_dir)
 
     def setup_proto_unix_io(self, proto_unix_io: ProtoUnixIO) -> None:
         """Helper to run Fullsystem and attach the appropriate unix senders/listeners
