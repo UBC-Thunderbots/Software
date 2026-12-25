@@ -121,6 +121,8 @@ class ProtoLogger
    private:
     /**
      * The loop which will be continuously logging the protobufs
+     *
+     * @param st A stop token used to signal return immediately
      */
     void logProtobufs(std::stop_token st);
 

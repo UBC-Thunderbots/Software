@@ -150,9 +150,6 @@ void ProtoLogger::updateTimeProvider(std::function<double()> time_provider)
 
 void ProtoLogger::flushAndStopLogging()
 {
-    using namespace std::chrono_literals;
-
-    std::this_thread::sleep_for(0.5s);
     log_thread_.request_stop();
 
     // In blue, print the command to run to watch the replay
