@@ -80,11 +80,11 @@ jobs:
         run: |
           cd src
           bazel build --show_timestamps --copt=-O3 --verbose_failures --keep_going \
-            -- //... -//software:unix_full_system   \
+            -- //... -//software:fullsystem_main   \
             -//software/gameplay_tests/...         \
             -//software/ai/stp/...                   \
             -//software/embedded/...                \
-            -//software:unix_full_system_tar_gen
+            -//software:fullsystem_tar_gen
 
       - name: Raspberry Pi Build Test
         run: |
@@ -135,11 +135,11 @@ jobs:
         run: |
           cd src
           bazel test --copt=-O3 --show_timestamps --verbose_failures --keep_going \
-            -- //... -//software:unix_full_system \
+            -- //... -//software:fullsystem_main \
             -//software/gameplay_tests/...  \
             -//software/ai/stp/...            \
             -//software/ai/navigator/...     \
-            -//software:unix_full_system_tar_gen \
+            -//software:fullsystem_tar_gen \
             -//software/power:powerloop_tar
 
   robot-tests: # cross compile test
@@ -185,7 +185,7 @@ jobs:
           bazel test //software/gameplay_tests:requirements.test
           bazel test --copt=-O3 --flaky_test_attempts=3 --show_timestamps \
             --test_arg="--ci_mode"                                        \
-            -- //software:unix_full_system                                \
+            -- //software:fullsystem_main                                 \
             -//software/gameplay_tests:requirements.test                  \
             //software/ai/stp/...                                         \
             //software/ai/navigator/...                                   \

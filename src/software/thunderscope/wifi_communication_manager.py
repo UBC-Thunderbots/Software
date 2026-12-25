@@ -9,13 +9,13 @@ from colorama import Fore, Style
 from google.protobuf.message import Message
 from software.logger.logger import create_logger
 from software.py_constants import (
-    FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
+    FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
     MAX_ROBOT_IDS_PER_SIDE,
     PRIMITIVE_PORT,
     ROBOT_CRASH_PORT,
     ROBOT_LOGS_PORT,
     ROBOT_STATUS_PORT,
-    ROBOT_TO_FULL_SYSTEM_IP_NOTIFICATION_PORT,
+    ROBOT_TO_FULLSYSTEM_IP_NOTIFICATION_PORT,
     SSL_REFEREE_ADDRESS,
     SSL_REFEREE_PORT,
     SSL_VISION_ADDRESS,
@@ -34,13 +34,13 @@ class WifiCommunicationManager:
     """Manages WiFi communication between different modules of the system."""
 
     BROADCAST_HZ = 1.0
-    """The frequency at which to broadcast the full system IP address"""
+    """The frequency at which to broadcast the Fullsystem IP address"""
 
     def __init__(
         self,
         current_proto_unix_io: ProtoUnixIO,
         multicast_channel: str,
-        should_setup_full_system: bool = False,
+        should_setup_fullsystem: bool = False,
         interface: str | None = None,
         referee_port: int = SSL_REFEREE_PORT,
     ):
@@ -101,9 +101,9 @@ class WifiCommunicationManager:
             self.__setup_robot_communication(interface)
         self.referee_port = referee_port
 
-        self.should_setup_full_system = should_setup_full_system
-        if interface and should_setup_full_system:
-            self.__setup_full_system(
+        self.should_setup_fullsystem = should_setup_fullsystem
+        if interface and should_setup_fullsystem:
+            self.__setup_fullsystem(
                 referee_interface=interface, vision_interface=interface
             )
 
@@ -207,9 +207,9 @@ class WifiCommunicationManager:
         )
 
     def __receive_robot_status(self, robot_status: Message) -> None:
-        """Forwards the given robot status to the full system along with the round-trip time
+        """Forwards the given robot status to the Fullsystem along with the round-trip time
 
-        :param robot_status: RobotStatus to forward to fullsystem
+        :param robot_status: RobotStatus to forward to Fullsystem
         """
         round_trip_time_seconds = time.time() - (
             robot_status.adjusted_time_sent.epoch_timestamp_seconds
@@ -223,9 +223,7 @@ class WifiCommunicationManager:
         )
         self.__forward_to_proto_unix_io(protos.RobotStatus, robot_status)
 
-    def __setup_full_system(
-        self, referee_interface: str, vision_interface: str
-    ) -> None:
+    def __setup_fullsystem(self, referee_interface: str, vision_interface: str) -> None:
         """Connect to the SSL Referee and SSL Vision interfaces.
 
         :param referee_interface: the interface to listen for SSL Referee data
@@ -329,7 +327,7 @@ class WifiCommunicationManager:
         self.robot_ip_listener = setup_network_resource(
             lambda: tbots_cpp.RobotIpNotificationProtoListener(
                 self.multicast_channel,
-                ROBOT_TO_FULL_SYSTEM_IP_NOTIFICATION_PORT,
+                ROBOT_TO_FULLSYSTEM_IP_NOTIFICATION_PORT,
                 robot_communication_interface,
                 self.__update_robot_ip,
                 True,
@@ -339,7 +337,7 @@ class WifiCommunicationManager:
         fullsystem_ip_broadcaster = setup_network_resource(
             lambda: tbots_cpp.FullsystemIpBroadcastProtoUdpSender(
                 self.multicast_channel,
-                FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
+                FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
                 robot_communication_interface,
                 True,
             )
@@ -395,8 +393,8 @@ class WifiCommunicationManager:
         if network_config is not None and self.accept_next_network_config:
             logging.info("Updating network configuration")
 
-            if self.should_setup_full_system:
-                self.__setup_full_system(
+            if self.should_setup_fullsystem:
+                self.__setup_fullsystem(
                     network_config.referee_interface, network_config.vision_interface
                 )
             self.__setup_robot_communication(

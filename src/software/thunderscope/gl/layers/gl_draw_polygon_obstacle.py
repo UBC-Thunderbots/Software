@@ -86,8 +86,8 @@ class GLDrawPolygonObstacleLayer(GLLayer):
         self.__send_to_fullsystem()
 
     def __send_to_fullsystem(self) -> None:
-        """Sending a list of virtual obstacles to full system"""
-        # only send to full system when the points form a valid polygon
+        """Sending a list of virtual obstacles to Fullsystem"""
+        # only send to Fullsystem when the points form a valid polygon
         if len(self.points) >= 3:
             obstacles = self.obstacles.copy()
 

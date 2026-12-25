@@ -188,7 +188,7 @@ int main(int argc, char** argv)
     backend->Subject<TbotsProto::VirtualObstacles>::registerObserver(sensor_fusion);
 
     // Handle some of the signals that we manually send when we want to shut down full
-    // system cleanly. SIGTERM is sent by Thunderscope to stop full system
+    // system cleanly. SIGTERM is sent by Thunderscope to stop Fullsystem
     std::signal(SIGTERM, cleanup);
     // SIGINT is sent by the user when they Ctrl+C in the terminal
     std::signal(SIGINT, cleanup);

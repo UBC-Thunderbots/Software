@@ -241,15 +241,15 @@ class Gamecontroller:
 
     def setup_proto_unix_io(
         self,
-        blue_full_system_proto_unix_io: ProtoUnixIO,
-        yellow_full_system_proto_unix_io: ProtoUnixIO,
+        blue_fullsystem_proto_unix_io: ProtoUnixIO,
+        yellow_fullsystem_proto_unix_io: ProtoUnixIO,
         autoref_proto_unix_io: ProtoUnixIO = None,
         simulator_proto_unix_io: ProtoUnixIO = None,
     ) -> None:
         """Setup gamecontroller io
 
-        :param blue_full_system_proto_unix_io: The proto unix io of the blue full system.
-        :param yellow_full_system_proto_unix_io: The proto unix io of the yellow full system.
+        :param blue_fullsystem_proto_unix_io: The proto unix io of the blue Fullsystem.
+        :param yellow_fullsystem_proto_unix_io: The proto unix io of the yellow Fullsystem.
         :param autoref_proto_unix_io: The proto unix io for the autoref
         :param simulator_proto_unix_io: The socket for the Gamecontroller to interact with the simulator
         """
@@ -261,8 +261,8 @@ class Gamecontroller:
             :param data: The referee command to send
             """
             self.__handle_referee(data)
-            blue_full_system_proto_unix_io.send_proto(protos.Referee, data)
-            yellow_full_system_proto_unix_io.send_proto(protos.Referee, data)
+            blue_fullsystem_proto_unix_io.send_proto(protos.Referee, data)
+            yellow_fullsystem_proto_unix_io.send_proto(protos.Referee, data)
             if autoref_proto_unix_io is not None:
                 autoref_proto_unix_io.send_proto(protos.Referee, data)
 
@@ -274,13 +274,13 @@ class Gamecontroller:
             True,
         )
 
-        blue_full_system_proto_unix_io.register_observer(
+        blue_fullsystem_proto_unix_io.register_observer(
             protos.ManualGCCommand, self.command_override_buffer
         )
-        yellow_full_system_proto_unix_io.register_observer(
+        yellow_fullsystem_proto_unix_io.register_observer(
             protos.ManualGCCommand, self.command_override_buffer
         )
-        blue_full_system_proto_unix_io.register_observer(
+        blue_fullsystem_proto_unix_io.register_observer(
             protos.World, self.blue_team_world_buffer
         )
         self.simulator_proto_unix_io = simulator_proto_unix_io

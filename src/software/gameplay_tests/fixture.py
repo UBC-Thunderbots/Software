@@ -12,10 +12,14 @@ from software.py_constants import (
     SSL_REFEREE_PORT,
     getRobotMulticastChannel,
 )
-from software.thunderscope.binary_context_managers.full_system import FullSystem
+from software.thunderscope.binary_context_managers.fullsystem import Fullsystem
 from software.thunderscope.binary_context_managers.game_controller import Gamecontroller
 from software.thunderscope.binary_context_managers.simulator import Simulator
-from software.thunderscope.constants import EstopMode, IndividualRobotMode
+from software.thunderscope.constants import (
+    EstopMode,
+    IndividualRobotMode,
+    RuntimeManagerConstants,
+)
 from software.thunderscope.estop_helpers import get_estop_config
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.robot_communication import RobotCommunication
@@ -43,7 +47,7 @@ def gameplay_test_runner():
 
 
 def simulated_test_runner(args):
-    """Starts the simulator, blue/yellow full systems, and gamecontroller binaries.
+    """Starts the simulator, blue/yellow Fullsystems, and gamecontroller binaries.
 
     :param args: Parsed command-line arguments.
     :yields: A SimulatedTestRunner.
@@ -51,8 +55,8 @@ def simulated_test_runner(args):
     tscope = None
 
     simulator_proto_unix_io = ProtoUnixIO()
-    yellow_full_system_proto_unix_io = ProtoUnixIO()
-    blue_full_system_proto_unix_io = ProtoUnixIO()
+    yellow_fullsystem_proto_unix_io = ProtoUnixIO()
+    blue_fullsystem_proto_unix_io = ProtoUnixIO()
 
     # Grab the current test name to store the proto log for the test case
     test_name = get_pytest_name()
@@ -65,18 +69,18 @@ def simulated_test_runner(args):
             args.debug_simulator,
             args.enable_realism,
         ) as simulator,
-        FullSystem(
-            "software/unix_full_system",
-            f"{args.blue_full_system_runtime_dir}/test/{test_path_name}",
-            args.debug_blue_full_system,
+        Fullsystem(
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
+            f"{args.blue_fullsystem_runtime_dir}/test/{test_path_name}",
+            args.debug_blue_fullsystem,
             False,
             should_restart_on_crash=False,
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
         ) as blue_fs,
-        FullSystem(
-            "software/unix_full_system",
-            f"{args.yellow_full_system_runtime_dir}/test/{test_path_name}",
-            args.debug_yellow_full_system,
+        Fullsystem(
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
+            f"{args.yellow_fullsystem_runtime_dir}/test/{test_path_name}",
+            args.debug_yellow_fullsystem,
             True,
             should_restart_on_crash=False,
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
@@ -86,12 +90,12 @@ def simulated_test_runner(args):
             suppress_logs=(not args.show_gamecontroller_logs),
             parallelized=True,
         ) as gamecontroller:
-            blue_fs.setup_proto_unix_io(blue_full_system_proto_unix_io)
-            yellow_fs.setup_proto_unix_io(yellow_full_system_proto_unix_io)
+            blue_fs.setup_proto_unix_io(blue_fullsystem_proto_unix_io)
+            yellow_fs.setup_proto_unix_io(yellow_fullsystem_proto_unix_io)
             simulator.setup_proto_unix_io(
                 simulator_proto_unix_io,
-                blue_full_system_proto_unix_io,
-                yellow_full_system_proto_unix_io,
+                blue_fullsystem_proto_unix_io,
+                yellow_fullsystem_proto_unix_io,
                 ProtoUnixIO(),
             )
             # Wait for all processes to bind their sockets before anything is sent.
@@ -100,8 +104,8 @@ def simulated_test_runner(args):
             yellow_fs.wait_until_ready()
 
             gamecontroller.setup_proto_unix_io(
-                blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-                yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+                blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+                yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
                 simulator_proto_unix_io=simulator_proto_unix_io,
             )
 
@@ -110,8 +114,8 @@ def simulated_test_runner(args):
             if args.enable_thunderscope:
                 tscope = Thunderscope(
                     configure_simulated_test_view(
-                        blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-                        yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+                        blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+                        yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
                         simulator_proto_unix_io=simulator_proto_unix_io,
                     ),
                     layout_path=args.layout,
@@ -121,8 +125,8 @@ def simulated_test_runner(args):
                 test_name,
                 tscope,
                 simulator_proto_unix_io,
-                blue_full_system_proto_unix_io,
-                yellow_full_system_proto_unix_io,
+                blue_fullsystem_proto_unix_io,
+                yellow_fullsystem_proto_unix_io,
                 gamecontroller,
                 args.ci_mode,
             )
@@ -131,27 +135,27 @@ def simulated_test_runner(args):
 
 
 def field_test_runner(args):
-    """Starts the friendly full system, gamecontroller, WiFi, and robot communication.
+    """Starts the friendly Fullsystem, gamecontroller, WiFi, and robot communication.
 
     :param args: Parsed command-line arguments.
     :yields: A FieldTestRunner.
     """
     simulator_proto_unix_io = ProtoUnixIO()
-    yellow_full_system_proto_unix_io = ProtoUnixIO()
-    blue_full_system_proto_unix_io = ProtoUnixIO()
+    yellow_fullsystem_proto_unix_io = ProtoUnixIO()
+    blue_fullsystem_proto_unix_io = ProtoUnixIO()
 
     # Grab the current test name to store the proto log for the test case
     test_name = get_pytest_name()
     test_path_name = get_pytest_path_name()
 
-    debug_full_sys = args.debug_blue_full_system
-    runtime_dir = f"{args.blue_full_system_runtime_dir}/test/{test_path_name}"
-    friendly_proto_unix_io = blue_full_system_proto_unix_io
+    debug_fullsystem = args.debug_blue_fullsystem
+    runtime_dir = f"{args.blue_fullsystem_runtime_dir}/test/{test_path_name}"
+    friendly_proto_unix_io = blue_fullsystem_proto_unix_io
 
     if args.run_yellow:
-        debug_full_sys = args.debug_yellow_full_system
-        runtime_dir = f"{args.yellow_full_system_runtime_dir}/test/{test_path_name}"
-        friendly_proto_unix_io = yellow_full_system_proto_unix_io
+        debug_fullsystem = args.debug_yellow_fullsystem
+        runtime_dir = f"{args.yellow_fullsystem_runtime_dir}/test/{test_path_name}"
+        friendly_proto_unix_io = yellow_fullsystem_proto_unix_io
 
     estop_mode, estop_path = get_estop_config(
         args.keyboard_estop, args.disable_communication
@@ -159,10 +163,10 @@ def field_test_runner(args):
 
     # Launch all binaries
     with (
-        FullSystem(
-            "software/unix_full_system",
-            full_system_runtime_dir=runtime_dir,
-            debug_full_system=debug_full_sys,
+        Fullsystem(
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
+            fullsystem_runtime_dir=runtime_dir,
+            debug_fullsystem=debug_fullsystem,
             friendly_colour_yellow=args.run_yellow,
             should_restart_on_crash=False,
         ) as friendly_fs,
@@ -174,7 +178,7 @@ def field_test_runner(args):
         WifiCommunicationManager(
             current_proto_unix_io=friendly_proto_unix_io,
             multicast_channel=getRobotMulticastChannel(args.channel),
-            should_setup_full_system=True,
+            should_setup_fullsystem=True,
             interface=args.interface,
             referee_port=gamecontroller.get_referee_port()
             if gamecontroller
@@ -190,16 +194,16 @@ def field_test_runner(args):
         friendly_fs.setup_proto_unix_io(friendly_proto_unix_io)
 
         gamecontroller.setup_proto_unix_io(
-            blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=simulator_proto_unix_io,
         )
         # Inject the proto unix ios into thunderscope and start the test
         tscope = Thunderscope(
             configure_field_test_view(
                 simulator_proto_unix_io=simulator_proto_unix_io,
-                blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-                yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+                blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+                yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
                 yellow_is_friendly=args.run_yellow,
             ),
             layout_path=None,
@@ -227,8 +231,8 @@ def field_test_runner(args):
 
         runner = FieldTestRunner(
             test_name=test_name,
-            blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             gamecontroller=gamecontroller,
             thunderscope=tscope,
             robot_communication=rc_friendly,

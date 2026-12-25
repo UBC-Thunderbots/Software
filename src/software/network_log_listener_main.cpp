@@ -11,7 +11,7 @@
 #include "software/networking/udp/threaded_proto_udp_sender.hpp"
 #include "software/world/robot_state.h"
 
-static constexpr int FULL_SYSTEM_IP_NOTIFICATION_HZ = 1;
+static constexpr int FULLSYSTEM_IP_NOTIFICATION_HZ = 1;
 
 /*
  * This standalone program listens for RobotLog protos on the specified ip address
@@ -129,14 +129,14 @@ int main(int argc, char** argv)
 
     ThreadedProtoUdpSender<TbotsProto::IpNotification> fullsystem_ip_notification_sender(
         ROBOT_MULTICAST_CHANNELS.at(args.channel),
-        FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT, args.interface, true);
+        FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT, args.interface, true);
     TbotsProto::IpNotification ip_notification;
     ip_notification.set_ip_address(*local_ip);
     while (true)
     {
         fullsystem_ip_notification_sender.sendProto(ip_notification);
         std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(
-            1.0 / FULL_SYSTEM_IP_NOTIFICATION_HZ * SECONDS_PER_MILLISECOND)));
+            1.0 / FULLSYSTEM_IP_NOTIFICATION_HZ * SECONDS_PER_MILLISECOND)));
     }
 
     return 0;

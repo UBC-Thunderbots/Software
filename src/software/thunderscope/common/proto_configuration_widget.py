@@ -133,7 +133,7 @@ class ProtoConfigurationWidget(QtWidgets.QWidget):
             )
 
     def send_proto_to_fullsystem(self) -> None:
-        """Sending the default configuration protobufs to unix_full_system at startup.
+        """Sending the default configuration protobufs to Fullsystem at startup.
         Also updates the widget at the same time.
         """
         self.update_proto_from_file(self.path_to_file)
@@ -186,7 +186,7 @@ class ProtoConfigurationWidget(QtWidgets.QWidget):
             self.update_proto_from_file(path_to_file)
 
             self.update_widget()
-            # this callback send the proto to unix full system
+            # this callback send the proto to unix Fullsystem
             self.on_change_callback(None, None, self.proto_to_configure)
         except Exception as e:
             logging.warning(

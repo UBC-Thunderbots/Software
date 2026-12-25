@@ -30,7 +30,7 @@ class StatsLogger:
         buffer_size: int = 5,
         record_enemy_stats: bool = False,
     ):
-        """Initializes the FullSystem Stats Tracker
+        """Initializes the Fullsystem Stats Tracker
 
         :param friendly_colour_yellow: if the friendly colour is yellow
         :param out_file_name: name of file to write stats to.

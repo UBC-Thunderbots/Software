@@ -90,15 +90,15 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
         + "See https://docs.pytest.org/en/latest/how-to/usage.html#specifying-tests-selecting-tests",
     )
     general_group.add_argument(
-        "--blue_full_system_runtime_dir",
+        "--blue_fullsystem_runtime_dir",
         type=str,
-        help="Blue full_system runtime directory",
+        help="Blue Fullsystem runtime directory",
         default=os.path.join(RUNTIME_DIR, "blue"),
     )
     general_group.add_argument(
-        "--yellow_full_system_runtime_dir",
+        "--yellow_fullsystem_runtime_dir",
         type=str,
-        help="Yellow full_system runtime directory",
+        help="Yellow Fullsystem runtime directory",
         default=os.path.join(RUNTIME_DIR, "yellow"),
     )
     general_group.add_argument(
@@ -107,16 +107,16 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
         help="Which layout to run, if not specified the last layout will run",
     )
     general_group.add_argument(
-        "--debug_blue_full_system",
+        "--debug_blue_fullsystem",
         action="store_true",
         default=False,
-        help="Debug blue full_system",
+        help="Debug blue Fullsystem",
     )
     general_group.add_argument(
-        "--debug_yellow_full_system",
+        "--debug_yellow_fullsystem",
         action="store_true",
         default=False,
-        help="Debug yellow full_system",
+        help="Debug yellow Fullsystem",
     )
     general_group.add_argument(
         "--show_gamecontroller_logs",

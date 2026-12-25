@@ -55,13 +55,13 @@ py_library(
 )
 
 py_library(
-    name = "full_system",
+    name = "fullsystem",
     srcs = [
-        "full_system.py",
+        "fullsystem.py",
         "util.py",
     ],
     data = [
-        "//software:unix_full_system",
+        "//software:fullsystem_main",
     ],
     deps = [
         requirement("psutil"),

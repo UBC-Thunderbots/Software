@@ -120,7 +120,7 @@ def configure_estop(proto_unix_io):
 
 
 def configure_base_fullsystem(
-    full_system_proto_unix_io: ProtoUnixIO,
+    fullsystem_proto_unix_io: ProtoUnixIO,
     sim_proto_unix_io: ProtoUnixIO,
     friendly_colour_yellow: bool,
     sandbox_mode: bool = False,
@@ -131,12 +131,12 @@ def configure_base_fullsystem(
     frame_swap_counter: FrameTimeCounter = None,
     refresh_counter: FrameTimeCounter = None,
 ) -> list:
-    """Returns a list of widget data for a FullSystem tab
+    """Returns a list of widget data for a Fullsystem tab
     along with any extra widgets passed in
 
-    :param full_system_proto_unix_io: the proto unix io to configure widgets with
+    :param fullsystem_proto_unix_io: the proto unix io to configure widgets with
     :param sim_proto_unix_io: the proto unix io for the simulator
-    :param friendly_colour_yellow: if this is Yellow FullSystem (True) or Blue (False)
+    :param friendly_colour_yellow: if this is Yellow Fullsystem (True) or Blue (False)
     :param sandbox_mode: if sandbox mode should be enabled
     :param replay: True if in replay mode, False if not
     :param replay_log: the file path of the replay protos
@@ -146,7 +146,7 @@ def configure_base_fullsystem(
     :param frame_swap_counter: a FrameTimeCounter for the GLWidget to track
                                the time between frame swaps
     :param refresh_counter: a FrameTimeCounter for the refresh function
-    :return: list of widget data for FullSystem
+    :return: list of widget data for Fullsystem
     """
     return [
         TScopeWidget(
@@ -155,7 +155,7 @@ def configure_base_fullsystem(
                 sandbox_mode=sandbox_mode,
                 replay=replay,
                 replay_log=replay_log,
-                full_system_proto_unix_io=full_system_proto_unix_io,
+                fullsystem_proto_unix_io=fullsystem_proto_unix_io,
                 sim_proto_unix_io=sim_proto_unix_io,
                 friendly_colour_yellow=friendly_colour_yellow,
                 visualization_buffer_size=visualization_buffer_size,
@@ -165,7 +165,7 @@ def configure_base_fullsystem(
         TScopeWidget(
             name="Parameters",
             widget=setup_parameter_widget(
-                proto_unix_io=full_system_proto_unix_io,
+                proto_unix_io=fullsystem_proto_unix_io,
                 friendly_colour_yellow=friendly_colour_yellow,
             ),
             anchor="Field",
@@ -176,7 +176,7 @@ def configure_base_fullsystem(
         TScopeWidget(
             name="Error Log",
             widget=setup_robot_error_log_view_widget(
-                proto_unix_io=full_system_proto_unix_io,
+                proto_unix_io=fullsystem_proto_unix_io,
             ),
             anchor="Parameters",
             position=WidgetPosition.ABOVE,
@@ -184,21 +184,21 @@ def configure_base_fullsystem(
         ),
         TScopeWidget(
             name="Logs",
-            widget=setup_log_widget(proto_unix_io=full_system_proto_unix_io),
+            widget=setup_log_widget(proto_unix_io=fullsystem_proto_unix_io),
             anchor="Parameters",
             position=WidgetPosition.ABOVE,
             stretch=WidgetStretchData(x=5),
         ),
         TScopeWidget(
             name="Referee Info",
-            widget=setup_referee_info(proto_unix_io=full_system_proto_unix_io),
+            widget=setup_referee_info(proto_unix_io=fullsystem_proto_unix_io),
             anchor="Field",
             position=WidgetPosition.BOTTOM,
             stretch=WidgetStretchData(y=4),
         ),
         TScopeWidget(
             name="Ball Speed",
-            widget=setup_ball_speed_plot(proto_unix_io=full_system_proto_unix_io),
+            widget=setup_ball_speed_plot(proto_unix_io=fullsystem_proto_unix_io),
             # this is because this widget specifically has to be added like so:
             # dock.addWidget(widget.win) instead of dock.addWidget(widget)
             # otherwise, it opens in a new window
@@ -210,7 +210,7 @@ def configure_base_fullsystem(
         ),
         TScopeWidget(
             name="Performance",
-            widget=setup_performance_plot(proto_unix_io=full_system_proto_unix_io),
+            widget=setup_performance_plot(proto_unix_io=fullsystem_proto_unix_io),
             in_window=True,
             anchor="Ball Speed",
             position=WidgetPosition.BELOW,
@@ -228,7 +228,7 @@ def configure_base_fullsystem(
         ),
         TScopeWidget(
             name="Play Info",
-            widget=setup_play_info(proto_unix_io=full_system_proto_unix_io),
+            widget=setup_play_info(proto_unix_io=fullsystem_proto_unix_io),
             anchor="Referee Info",
             position=WidgetPosition.ABOVE,
             stretch=WidgetStretchData(y=4),
@@ -245,7 +245,7 @@ def configure_base_diagnostics(
     along with any extra widgets passed in
 
     :param diagnostics_proto_unix_io: the proto unix io for diagnostics
-    :param current_proto_unix_io: the current fullsystem proto unix io if it is running
+    :param current_proto_unix_io: the current Fullsystem proto unix io if it is running
     :param extra_widgets: a list of additional widget data to append
     :return: list of widget data for Diagnostics
     """
@@ -272,43 +272,43 @@ def configure_base_diagnostics(
 
 
 def configure_base_simulated_test(
-    full_system_proto_unix_io: ProtoUnixIO,
+    fullsystem_proto_unix_io: ProtoUnixIO,
     sim_proto_unix_io: ProtoUnixIO,
     friendly_colour_yellow: bool,
 ) -> list:
-    """Returns a list of widget data for a FullSystem tab
+    """Returns a list of widget data for a Fullsystem tab
     along with any extra widgets passed in
 
-    :param full_system_proto_unix_io: the proto unix io to configure widgets with
+    :param fullsystem_proto_unix_io: the proto unix io to configure widgets with
     :param sim_proto_unix_io: the proto unix io for the simulator
-    :param friendly_colour_yellow: if this is Yellow FullSystem (True) or Blue (False)
+    :param friendly_colour_yellow: if this is Yellow Fullsystem (True) or Blue (False)
     :param visualization_buffer_size: The size of the visualization buffer.
             Increasing this will increase smoothness but will be less realtime.
     :param frame_swap_counter: a FrameTimeCounter for the GLWidget to track
                                the time between frame swaps
     :param refresh_counter: a FrameTimeCounter for the refresh function
-    :return: list of widget data for FullSystem when running simulated tests
+    :return: list of widget data for Fullsystem when running simulated tests
     """
     return [
         TScopeWidget(
             name="Field",
             widget=setup_gl_widget(
                 sim_proto_unix_io=sim_proto_unix_io,
-                full_system_proto_unix_io=full_system_proto_unix_io,
+                fullsystem_proto_unix_io=fullsystem_proto_unix_io,
                 friendly_colour_yellow=friendly_colour_yellow,
                 visualization_buffer_size=5,
             ),
         ),
         TScopeWidget(
             name="Logs",
-            widget=setup_log_widget(proto_unix_io=full_system_proto_unix_io),
+            widget=setup_log_widget(proto_unix_io=fullsystem_proto_unix_io),
             anchor="Field",
             position=WidgetPosition.LEFT,
             stretch=WidgetStretchData(x=3),
         ),
         TScopeWidget(
             name="Play Info",
-            widget=setup_play_info(proto_unix_io=full_system_proto_unix_io),
+            widget=setup_play_info(proto_unix_io=fullsystem_proto_unix_io),
             anchor="Field",
             position=WidgetPosition.BOTTOM,
             stretch=WidgetStretchData(y=3),
@@ -319,7 +319,7 @@ def configure_base_simulated_test(
 def configure_two_ai_gamecontroller_view(
     visualization_buffer_size: int = 5,
 ) -> TScopeConfig:
-    """Constructs the Thunderscope Config for a view with 2 FullSystem tabs (Blue and Yellow)
+    """Constructs the Thunderscope Config for a view with 2 Fullsystem tabs (Blue and Yellow)
     And 1 Gamecontroller tab
 
     :param visualization_buffer_size: The size of the visualization buffer.
@@ -346,9 +346,9 @@ def configure_two_ai_gamecontroller_view(
         proto_unix_io_map=proto_unix_io_map,
         tabs=[
             TScopeTab(
-                name="Blue FullSystem",
+                name="Blue Fullsystem",
                 widgets=configure_base_fullsystem(
-                    full_system_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=False,
                     visualization_buffer_size=visualization_buffer_size,
@@ -360,11 +360,9 @@ def configure_two_ai_gamecontroller_view(
                 refresh_counter=blue_refresh_func_frametime_counter,
             ),
             TScopeTab(
-                name="Yellow FullSystem",
+                name="Yellow Fullsystem",
                 widgets=configure_base_fullsystem(
-                    full_system_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                     visualization_buffer_size=visualization_buffer_size,
@@ -381,23 +379,23 @@ def configure_two_ai_gamecontroller_view(
 
 def configure_simulated_test_view(
     simulator_proto_unix_io: ProtoUnixIO,
-    blue_full_system_proto_unix_io: ProtoUnixIO,
-    yellow_full_system_proto_unix_io: ProtoUnixIO,
+    blue_fullsystem_proto_unix_io: ProtoUnixIO,
+    yellow_fullsystem_proto_unix_io: ProtoUnixIO,
 ) -> TScopeConfig:
     """Constructs the Thunderscope Config for simulated tests
-    A view with 2 FullSystem tabs (Blue and Yellow)
+    A view with 2 Fullsystem tabs (Blue and Yellow)
     And 1 Gamecontroller tab
 
     :param simulator_proto_unix_io: the proto unix io for the simulator
-    :param blue_full_system_proto_unix_io: the proto unix io for the blue fullsystem
-    :param yellow_full_system_proto_unix_io: the proto unix io for the yellow fullsystem
+    :param blue_fullsystem_proto_unix_io: the proto unix io for the blue Fullsystem
+    :param yellow_fullsystem_proto_unix_io: the proto unix io for the yellow Fullsystem
     :param visualization_buffer_size: The size of the visualization buffer.
             Increasing this will increase smoothness but will be less realtime.
     :return: the Thunderscope Config for this view
     """
     proto_unix_io_map = {
-        ProtoUnixIOTypes.BLUE: blue_full_system_proto_unix_io,
-        ProtoUnixIOTypes.YELLOW: yellow_full_system_proto_unix_io,
+        ProtoUnixIOTypes.BLUE: blue_fullsystem_proto_unix_io,
+        ProtoUnixIOTypes.YELLOW: yellow_fullsystem_proto_unix_io,
         ProtoUnixIOTypes.SIM: simulator_proto_unix_io,
     }
 
@@ -408,19 +406,17 @@ def configure_simulated_test_view(
         proto_unix_io_map=proto_unix_io_map,
         tabs=[
             TScopeTab(
-                name="Blue FullSystem",
+                name="Blue Fullsystem",
                 widgets=configure_base_simulated_test(
-                    full_system_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=False,
                 ),
             ),
             TScopeTab(
-                name="Yellow FullSystem",
+                name="Yellow Fullsystem",
                 widgets=configure_base_simulated_test(
-                    full_system_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                 ),
@@ -431,25 +427,25 @@ def configure_simulated_test_view(
 
 def configure_field_test_view(
     simulator_proto_unix_io: ProtoUnixIO,
-    blue_full_system_proto_unix_io: ProtoUnixIO,
-    yellow_full_system_proto_unix_io: ProtoUnixIO,
+    blue_fullsystem_proto_unix_io: ProtoUnixIO,
+    yellow_fullsystem_proto_unix_io: ProtoUnixIO,
     visualization_buffer_size: int = 5,
     yellow_is_friendly: bool = False,
 ) -> TScopeConfig:
     """Constructs the Thunderscope Config for field tests
-    A view with 2 FullSystem tabs (Blue and Yellow)
+    A view with 2 Fullsystem tabs (Blue and Yellow)
     And 1 Gamecontroller tab
 
     :param simulator_proto_unix_io: the proto unix io for the simulator
-    :param blue_full_system_proto_unix_io: the proto unix io for the blue fullsystem
-    :param yellow_full_system_proto_unix_io: the proto unix io for the yellow fullsystem
+    :param blue_fullsystem_proto_unix_io: the proto unix io for the blue Fullsystem
+    :param yellow_fullsystem_proto_unix_io: the proto unix io for the yellow Fullsystem
     :param visualization_buffer_size: The size of the visualization buffer.
             Increasing this will increase smoothness but will be less realtime.
     :return: the Thunderscope Config for this view
     """
     proto_unix_io_map = {
-        ProtoUnixIOTypes.BLUE: blue_full_system_proto_unix_io,
-        ProtoUnixIOTypes.YELLOW: yellow_full_system_proto_unix_io,
+        ProtoUnixIOTypes.BLUE: blue_fullsystem_proto_unix_io,
+        ProtoUnixIOTypes.YELLOW: yellow_fullsystem_proto_unix_io,
         ProtoUnixIOTypes.SIM: simulator_proto_unix_io,
     }
 
@@ -461,11 +457,9 @@ def configure_field_test_view(
     if yellow_is_friendly:
         tabs = [
             TScopeTab(
-                name="Yellow FullSystem",
+                name="Yellow Fullsystem",
                 widgets=configure_base_fullsystem(
-                    full_system_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                     visualization_buffer_size=visualization_buffer_size,
@@ -476,9 +470,9 @@ def configure_field_test_view(
     else:
         tabs = [
             TScopeTab(
-                name="Blue FullSystem",
+                name="Blue Fullsystem",
                 widgets=configure_base_fullsystem(
-                    full_system_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=False,
                     visualization_buffer_size=visualization_buffer_size,
@@ -496,7 +490,7 @@ def configure_replay_view(
     visualization_buffer_size: int = 5,
 ) -> TScopeConfig:
     """Constructs the Thunderscope Config for a replay view
-    Can have 1 or 2 FullSystem tabs but no GameController tab
+    Can have 1 or 2 Fullsystem tabs but no GameController tab
     GLWidget will now have Player controls
 
     :param blue_replay_log: the file path for the blue replay log
@@ -516,9 +510,9 @@ def configure_replay_view(
         proto_unix_io_map[ProtoUnixIOTypes.BLUE] = ProtoUnixIO()
         tabs.append(
             TScopeTab(
-                name="Blue FullSystem",
+                name="Blue Fullsystem",
                 widgets=configure_base_fullsystem(
-                    full_system_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=False,
                     replay=True,
@@ -537,11 +531,9 @@ def configure_replay_view(
         proto_unix_io_map[ProtoUnixIOTypes.YELLOW] = ProtoUnixIO()
         tabs.append(
             TScopeTab(
-                name="Yellow FullSystem",
+                name="Yellow Fullsystem",
                 widgets=configure_base_fullsystem(
-                    full_system_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                     replay=True,
@@ -574,8 +566,8 @@ def configure_ai_or_diagnostics(
     In any case, one of the tabs will include a RobotView widget for
     viewing and controlling the status of the connected robots.
 
-    :param load_blue: if blue fullsystem should be loaded
-    :param load_yellow: if yellow fullsystem should be loaded
+    :param load_blue: if blue Fullsystem should be loaded
+    :param load_yellow: if yellow Fullsystem should be loaded
     :param load_diagnostics: if diagnostics should be loaded
     :param visualization_buffer_size: The size of the visualization buffer.
             Increasing this will increase smoothness but will be less realtime.
@@ -611,7 +603,7 @@ def configure_ai_or_diagnostics(
             TScopeTab(
                 name="Blue Fullsystem",
                 widgets=configure_base_fullsystem(
-                    full_system_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.BLUE],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=False,
                     visualization_buffer_size=visualization_buffer_size,
@@ -630,9 +622,7 @@ def configure_ai_or_diagnostics(
             TScopeTab(
                 name="Yellow Fullsystem",
                 widgets=configure_base_fullsystem(
-                    full_system_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                     visualization_buffer_size=visualization_buffer_size,

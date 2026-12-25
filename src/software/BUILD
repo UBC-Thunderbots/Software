@@ -7,8 +7,8 @@ load("@rules_python//python:defs.bzl", "py_library")
 package(default_visibility = ["//visibility:public"])
 
 cc_binary(
-    name = "unix_full_system",
-    srcs = ["unix_full_system_main.cpp"],
+    name = "fullsystem_main",
+    srcs = ["fullsystem_main.cpp"],
     deps = [
         "//extlibs/er_force_sim/src/protobuf:protobuf_cc_lib",
         "//proto:tbots_cc_proto",
@@ -31,8 +31,8 @@ cc_binary(
 )
 
 pkg_tar(
-    name = "unix_full_system_tar_gen",
-    srcs = [":unix_full_system"],
+    name = "fullsystem_tar_gen",
+    srcs = [":fullsystem_main"],
     extension = "tar.gz",
     mode = "0755",
 )

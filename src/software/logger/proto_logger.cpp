@@ -164,7 +164,7 @@ bool ProtoLogger::shouldStopLogging() const
         std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch())
             .count();
     return buffer_.empty() || (curr_time_sec - destructor_called_time_sec_) >
-                                  MAX_TIME_TO_EXIT_FULL_SYSTEM_SEC;
+                                  MAX_TIME_TO_EXIT_FULLSYSTEM_SEC;
 }
 
 void ProtoLogger::flushAndStopLogging()
