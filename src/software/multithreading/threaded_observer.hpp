@@ -57,38 +57,32 @@ class ThreadedObserver : public Observer<T>
      * them.
      * This is intended to be run in a separate thread.
      */
-    void continuouslyPullValuesFromBuffer();
+    void continuouslyPullValuesFromBuffer(std::stop_token st);
 
     /**
      * This function will return the next value from the internal buffer.
      *
-     * @param max_wait_time The maximum wait time for getting the value
+     * @param st A stop token used to signal return immediately
      *
-     * @return the next value if found before max_wait_time
+     * @return the next value if found before stop is requested
      */
-    virtual std::optional<T> getNextValue(const Duration& max_wait_time);
+    virtual std::optional<T> getNextValue(std::stop_token st);
 
     // This indicates if the destructor of this class has been called
     std::mutex in_destructor_mutex;
     bool in_destructor;
 
-    // The period for checking whether or not the destructor for this class has
-    // been called
-    const Duration IN_DESTRUCTOR_CHECK_PERIOD;
-
     // This is the thread that will continuously pull values from the buffer
     // and pass them into the `onValueReceived`
-    std::thread pull_from_buffer_thread;
+    std::jthread pull_from_buffer_thread;
 };
 
 template <typename T>
 ThreadedObserver<T>::ThreadedObserver(size_t buffer_size, bool log_buffer_full)
-    : Observer<T>(buffer_size, log_buffer_full),
-      in_destructor(false),
-      IN_DESTRUCTOR_CHECK_PERIOD(Duration::fromSeconds(0.1))
+    : Observer<T>(buffer_size, log_buffer_full), in_destructor(false)
 {
     pull_from_buffer_thread =
-        std::thread(std::bind(&ThreadedObserver::continuouslyPullValuesFromBuffer, this));
+        std::jthread([this](auto st) { continuouslyPullValuesFromBuffer(st); });
 }
 
 template <typename T>
@@ -99,7 +93,7 @@ void ThreadedObserver<T>::onValueReceived(T val)
 }
 
 template <typename T>
-void ThreadedObserver<T>::continuouslyPullValuesFromBuffer()
+void ThreadedObserver<T>::continuouslyPullValuesFromBuffer(std::stop_token st)
 {
     // Lock the mutex for the first iteration of the loop. The lock/unlock cycle
     // within the loop ensures we always hold the mutex when checking
@@ -111,7 +105,7 @@ void ThreadedObserver<T>::continuouslyPullValuesFromBuffer()
         in_destructor_mutex.unlock();
         std::optional<T> new_val;
 
-        new_val = this->getNextValue(IN_DESTRUCTOR_CHECK_PERIOD);
+        new_val = this->getNextValue(st);
 
         if (new_val)
         {
@@ -130,14 +124,10 @@ ThreadedObserver<T>::~ThreadedObserver()
     in_destructor_mutex.lock();
     in_destructor = true;
     in_destructor_mutex.unlock();
-
-    // We must wait for the thread to stop, as if we destroy it while it's still
-    // running we will segfault
-    pull_from_buffer_thread.join();
 }
 
 template <typename T>
-std::optional<T> ThreadedObserver<T>::getNextValue(const Duration& max_wait_time)
+std::optional<T> ThreadedObserver<T>::getNextValue(std::stop_token st)
 {
     // Do nothing, this function should be overridden to enable custom behavior on
     // message reception.
