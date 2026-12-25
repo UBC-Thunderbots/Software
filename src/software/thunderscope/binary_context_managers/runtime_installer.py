@@ -59,9 +59,7 @@ class RuntimeInstaller:
         filename = Path(url).name
         target_dir = Path(RuntimeManagerConstants.EXTERNAL_RUNTIMES_PATH)
         target_dir.mkdir(parents=True, exist_ok=True)
-        extracted_binary_name = (
-            "unix_full_system" if "unix_full_system" in url else "fullsystem_main"
-        )
+        extracted_binary_name = "fullsystem_main"
 
         with tempfile.TemporaryDirectory(prefix="tbots-runtime-") as tmp_dir_name:
             tmp_dir = Path(tmp_dir_name)
