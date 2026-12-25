@@ -10,6 +10,8 @@
 #include <iomanip>
 #include <iterator>
 #include <optional>
+#include <stop_token>
+#include <thread>
 
 #include "base64.h"
 #include "shared/constants.h"
@@ -19,7 +21,6 @@ ProtoLogger::ProtoLogger(const std::string& log_path,
                          const bool friendly_colour_yellow)
     : time_provider_(time_provider),
       friendly_colour_yellow_(friendly_colour_yellow),
-      stop_logging_(false),
       buffer_(PROTOBUF_BUFFER_SIZE, true)
 {
     start_time_ = time_provider_();
@@ -33,7 +34,7 @@ ProtoLogger::ProtoLogger(const std::string& log_path,
     std::filesystem::create_directories(log_folder_);
 
     // Start logging in a separate thread
-    log_thread_ = std::thread(&ProtoLogger::logProtobufs, this);
+    log_thread_ = std::jthread([this](auto st) { logProtobufs(st); });
 }
 
 ProtoLogger::~ProtoLogger()
@@ -51,11 +52,11 @@ void ProtoLogger::saveSerializedProto(const std::string& protobuf_type_full_name
     });
 }
 
-void ProtoLogger::logProtobufs()
+void ProtoLogger::logProtobufs(std::stop_token st)
 {
     unsigned int replay_index = 0;
 
-    while (!shouldStopLogging())
+    while (!st.stop_requested())
     {
         const auto log_file_path =
             std::format("{}{}.{}", log_folder_, replay_index, REPLAY_FILE_EXTENSION);
@@ -82,7 +83,7 @@ void ProtoLogger::logProtobufs()
                       << log_file_path << std::endl;
         }
 
-        while (!shouldStopLogging())
+        while (!st.stop_requested())
         {
             const auto serialized_proto_opt =
                 buffer_.popLeastRecentlyAddedValue(BUFFER_BLOCK_TIMEOUT);
@@ -149,33 +150,12 @@ void ProtoLogger::updateTimeProvider(std::function<double()> time_provider)
     time_provider_ = time_provider;
 }
 
-bool ProtoLogger::shouldStopLogging() const
-{
-    if (!stop_logging_.load())
-    {
-        return false;
-    }
-
-    // If stop_logging_ is true, empty the buffer for up to 0.5 seconds to ensure all
-    // logs are written
-    double curr_time_sec =
-        std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch())
-            .count();
-    return buffer_.empty() || (curr_time_sec - destructor_called_time_sec_) >
-                                  MAX_TIME_TO_EXIT_FULLSYSTEM_SEC;
-}
-
 void ProtoLogger::flushAndStopLogging()
 {
-    destructor_called_time_sec_ =
-        std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch())
-            .count();
-    stop_logging_.store(true);
+    using namespace std::chrono_literals;
 
-    if (log_thread_.joinable())
-    {
-        log_thread_.join();
-    }
+    std::this_thread::sleep_for(0.5s);
+    log_thread_.request_stop();
 
     // In blue, print the command to run to watch the replay
     if (friendly_colour_yellow_)
