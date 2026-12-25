@@ -223,9 +223,7 @@ class WifiCommunicationManager:
         )
         self.__forward_to_proto_unix_io(protos.RobotStatus, robot_status)
 
-    def __setup_fullsystem(
-        self, referee_interface: str, vision_interface: str
-    ) -> None:
+    def __setup_fullsystem(self, referee_interface: str, vision_interface: str) -> None:
         """Connect to the SSL Referee and SSL Vision interfaces.
 
         :param referee_interface: the interface to listen for SSL Referee data

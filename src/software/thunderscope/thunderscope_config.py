@@ -362,9 +362,7 @@ def configure_two_ai_gamecontroller_view(
             TScopeTab(
                 name="Yellow Fullsystem",
                 widgets=configure_base_fullsystem(
-                    fullsystem_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                     visualization_buffer_size=visualization_buffer_size,
@@ -418,9 +416,7 @@ def configure_simulated_test_view(
             TScopeTab(
                 name="Yellow Fullsystem",
                 widgets=configure_base_simulated_test(
-                    fullsystem_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                 ),
@@ -463,9 +459,7 @@ def configure_field_test_view(
             TScopeTab(
                 name="Yellow Fullsystem",
                 widgets=configure_base_fullsystem(
-                    fullsystem_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                     visualization_buffer_size=visualization_buffer_size,
@@ -539,9 +533,7 @@ def configure_replay_view(
             TScopeTab(
                 name="Yellow Fullsystem",
                 widgets=configure_base_fullsystem(
-                    fullsystem_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                     replay=True,
@@ -630,9 +622,7 @@ def configure_ai_or_diagnostics(
             TScopeTab(
                 name="Yellow Fullsystem",
                 widgets=configure_base_fullsystem(
-                    fullsystem_proto_unix_io=proto_unix_io_map[
-                        ProtoUnixIOTypes.YELLOW
-                    ],
+                    fullsystem_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
                     sim_proto_unix_io=proto_unix_io_map[ProtoUnixIOTypes.SIM],
                     friendly_colour_yellow=True,
                     visualization_buffer_size=visualization_buffer_size,

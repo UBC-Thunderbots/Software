@@ -217,9 +217,7 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
 
             # Kill the process if it doesn't exit in the given time plus some buffer.
             try:
-                self.fullsystem_proc.wait(
-                    timeout=MAX_TIME_TO_EXIT_FULLSYSTEM_SEC + 0.1
-                )
+                self.fullsystem_proc.wait(timeout=MAX_TIME_TO_EXIT_FULLSYSTEM_SEC + 0.1)
             except TimeoutExpired:
                 self.fullsystem_proc.kill()
 
