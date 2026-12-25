@@ -139,7 +139,7 @@ gdb --args bazel-bin/{simulator_command}
         simulator_proto_unix_io: ProtoUnixIO,
         blue_fullsystem_proto_unix_io: ProtoUnixIO,
         yellow_fullsystem_proto_unix_io: ProtoUnixIO,
-        autoref_proto_unix_io: ProtoUnixIO = None,
+        autoref_proto_unix_io: ProtoUnixIO | None = None,
     ) -> None:
         """Setup the proto unix io for the simulator
 
@@ -213,6 +213,7 @@ gdb --args bazel-bin/{simulator_command}
 
         Thread(target=forward_simulator_state, daemon=True).start()
 
-        autoref_proto_unix_io.attach_unix_receiver(
-            self.simulator_runtime_dir, SSL_WRAPPER_PATH, protos.SSL_WrapperPacket
-        )
+        if autoref_proto_unix_io is not None:
+            autoref_proto_unix_io.attach_unix_receiver(
+                self.simulator_runtime_dir, SSL_WRAPPER_PATH, protos.SSL_WrapperPacket
+            )
