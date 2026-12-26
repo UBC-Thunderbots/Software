@@ -34,8 +34,8 @@ class ThreadSafeBuffer
     explicit ThreadSafeBuffer(std::size_t buffer_size, bool log_buffer_full = true);
 
     // Copying this class is not permitted
-    ThreadSafeBuffer(const ThreadSafeBuffer&) = delete;
-    void operator=(const ThreadSafeBuffer&)   = delete;
+    ThreadSafeBuffer(const ThreadSafeBuffer&)            = delete;
+    ThreadSafeBuffer& operator=(const ThreadSafeBuffer&) = delete;
 
     ~ThreadSafeBuffer();
 
