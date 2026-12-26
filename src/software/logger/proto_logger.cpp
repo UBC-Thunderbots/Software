@@ -10,6 +10,7 @@
 #include <iterator>
 #include <optional>
 #include <stop_token>
+#include <string>
 #include <thread>
 
 #include "base64.h"
