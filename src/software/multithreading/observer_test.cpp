@@ -83,12 +83,7 @@ TEST(Observer, receiveValue_value_not_yet_available)
     std::optional<int> result = std::nullopt;
     std::jthread receive_value_thread(
         [&](std::stop_token st)
-        {
-            while (!result && !st.stop_requested())
-            {
-                result = test_observer.getMostRecentValueFromBufferWrapper(st);
-            }
-        });
+        { result = test_observer.getMostRecentValueFromBufferWrapper(st); });
 
     receive_value_thread.request_stop();
 
@@ -109,13 +104,7 @@ TEST(Observer, receiveValue_stopped)
     // Create a separate thread to grab the value for us
     std::optional<int> result = std::nullopt;
     std::thread receive_value_thread(
-        [&]()
-        {
-            while (!result)
-            {
-                result = test_observer.getMostRecentValueFromBufferWrapper();
-            }
-        });
+        [&]() { result = test_observer.getMostRecentValueFromBufferWrapper(); });
 
     // Send the value over
     test_observer.receiveValue(202);
