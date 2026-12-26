@@ -65,7 +65,7 @@ class RobotLocalizer
      * Runs one prediction step over the given elapsed time.
      *
      * @param target_velocity The global-frame linear velocity the robot is currently
-     * being commanded to achieve
+     * being commanded to achieve. Currently not applied to the estimate.
      * @param delta_time The elapsed time since the previous step
      */
     void predict(const Vector& target_velocity, const Duration& delta_time);
@@ -151,12 +151,6 @@ class RobotLocalizer
      * Computes the process model function, its Jacobian, the process covariance, and
      * the control model for the given elapsed time, and writes them into the filter.
      * Does not run the predict step itself.
-     *
-     * The control model also depends on the filter's current orientation estimate
-     * (used to rotate the global-frame control input into the local frame that
-     * velocity is estimated in), so this must be called with the filter's state
-     * estimate set to what it was immediately before the predict step being
-     * (re)computed.
      *
      * @param delta_time_seconds The elapsed time to generate the prediction
      * matrices for
