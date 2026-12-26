@@ -8,8 +8,8 @@ if TYPE_CHECKING:
 import time
 
 import proto.import_all_protos as protos
-from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 import software.python_bindings as tbots_cpp
+from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 from proto.message_translation import tbots_protobuf
 from pyqtgraph.Qt import QtGui
 from software.py_constants import (
