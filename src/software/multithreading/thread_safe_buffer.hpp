@@ -24,7 +24,9 @@ class ThreadSafeBuffer
 {
    public:
     /**
-     * Creates a new ThreadSafeBuffer
+     * Creates a new ThreadSafeBuffer.
+     *
+     * @note The owner of ThreadSafeBuffer must request a stop before it is destroyed.
      *
      * @param buffer_size size of the buffer
      * @param log_buffer_full whether or not to log when the buffer is full
@@ -44,8 +46,7 @@ class ThreadSafeBuffer
      *
      * If the buffer is empty, this function will *block* until:
      * - a value becomes available
-     * - the given amount of time is exceeded
-     * - the destructor of this class is called
+     * - stop is requested on the given stop token
      *
      * @param st A stop token used to signal return immediately
      *
@@ -61,8 +62,7 @@ class ThreadSafeBuffer
      *
      * If the buffer is empty, this function will *block* until:
      * - a value becomes available
-     * - the given amount of time is exceeded
-     * - the destructor of this class is called
+     * - stop is requested on the given stop token
      *
      * @param st A stop token used to signal return immediately
      *
@@ -95,24 +95,18 @@ class ThreadSafeBuffer
 
     std::condition_variable_any received_new_value;
 
-    std::mutex destructor_called_mutex;
     bool log_buffer_full;
-    bool destructor_called;
 };
 
 template <typename T>
 ThreadSafeBuffer<T>::ThreadSafeBuffer(std::size_t buffer_size, bool log_buffer_full)
-    : buffer(buffer_size), log_buffer_full(log_buffer_full), destructor_called(false)
+    : buffer(buffer_size), log_buffer_full(log_buffer_full)
 {
 }
 
 template <typename T>
 ThreadSafeBuffer<T>::~ThreadSafeBuffer()
 {
-    destructor_called_mutex.lock();
-    destructor_called = true;
-    destructor_called_mutex.unlock();
-
     received_new_value.notify_all();
 }
 
@@ -165,13 +159,7 @@ std::unique_lock<std::mutex> ThreadSafeBuffer<T>::waitForBufferToHaveAValue(
     std::stop_token st)
 {
     std::unique_lock buffer_lock(buffer_mutex);
-    received_new_value.wait(
-        buffer_lock, st,
-        [this]
-        {
-            std::scoped_lock destructor_called_lock(destructor_called_mutex);
-            return !buffer.empty() || destructor_called;
-        });
+    received_new_value.wait(buffer_lock, st, [this] { return !buffer.empty(); });
 
     // NOTE: We need to return this in order to prevent it being destructed so
     //       the lock is maintained until the value is read
