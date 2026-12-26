@@ -6,6 +6,7 @@
 #include <ctime>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <iomanip>
 #include <iterator>
 #include <optional>
