@@ -80,7 +80,7 @@ struct PivotKickFSM : TacticFSM<PivotKickFSM>
      *
      * @param event PivotKickFSM::Update event
      *
-     * @return if the robot has possession, is aligned, and has not kicked the ball
+     * @return if the robot has possession, and is aligned to kick the ball
      */
     bool canKick(const Update& event);
 
