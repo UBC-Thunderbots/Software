@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <stop_token>
 #include <thread>
 
 #include "software/test_util/fake_clock.h"
@@ -9,9 +10,10 @@
 class TestObserver : public Observer<int, FakeClock>
 {
    public:
-    std::optional<int> getMostRecentValueFromBufferWrapper()
+    std::optional<int> getMostRecentValueFromBufferWrapper(
+        std::stop_token st = std::stop_token{})
     {
-        return popMostRecentlyReceivedValue(Duration::fromSeconds(5));
+        return popMostRecentlyReceivedValue(st);
     }
 };
 
@@ -74,6 +76,33 @@ TEST(Observer, receiveValue_value_already_available)
 }
 
 TEST(Observer, receiveValue_value_not_yet_available)
+{
+    TestObserver test_observer;
+
+    // Create a separate thread to grab the value for us
+    std::optional<int> result = std::nullopt;
+    std::jthread receive_value_thread(
+        [&](std::stop_token st)
+        {
+            while (!result && !st.stop_requested())
+            {
+                result = test_observer.getMostRecentValueFromBufferWrapper(st);
+            }
+        });
+
+    receive_value_thread.request_stop();
+
+    // Send the value over
+    test_observer.receiveValue(202);
+
+    // Wait for the thread to successfully get the value
+    receive_value_thread.join();
+
+    ASSERT_FALSE(result);
+    EXPECT_EQ(std::nullopt, result);
+}
+
+TEST(Observer, receiveValue_stopped)
 {
     TestObserver test_observer;
 
