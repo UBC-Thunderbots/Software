@@ -222,6 +222,19 @@ if __name__ == "__main__":
         help="Run fullsystem_main under sudo",
     )
 
+    parser.add_argument(
+        "--test_mode",
+        action="store_true",
+        default=False,
+        help="Launch Thunderscope with a widget for selecting and running gameplay tests",
+    )
+    parser.add_argument(
+        "--run_field_test",
+        action="store_true",
+        default=False,
+        help="When launching with --test_mode, run field tests instead of simulated tests",
+    )
+
     estop_group = parser.add_mutually_exclusive_group()
     estop_group.add_argument(
         "--keyboard_estop",
@@ -265,6 +278,18 @@ if __name__ == "__main__":
         parser.error(
             "--launch_gc has to be ran with --run_blue or --run_yellow argument"
         )
+
+    if not args.test_mode and args.run_field_test:
+        parser.error("--run_field_test has to be ran with --test_mode")
+
+    ###########################################################################
+    #                              Test Mode                                  #
+    ###########################################################################
+    #
+    # Launch Thunderscope with the gameplay-test binaries running, plus a
+    # widget to select and run gameplay tests within Thunderscope.
+    elif args.test_mode:
+        print("TRYING TO RUN TEST MODE :D")
 
     ###########################################################################
     #              AI + Robot Communication + Robot Diagnostics               #
