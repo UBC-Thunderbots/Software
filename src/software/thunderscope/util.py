@@ -1,11 +1,10 @@
 import logging
 import platform
-from typing import TYPE_CHECKING, Callable, NoReturn
+from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
     from software.thunderscope.thunderscope import Thunderscope
 
-import queue
 import time
 
 import proto.import_all_protos as protos
@@ -18,7 +17,6 @@ from software.py_constants import (
     SECONDS_PER_MILLISECOND,
 )
 from software.thunderscope.constants import ProtoUnixIOTypes
-from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 from software.thunderscope.time_provider import time_provider_instance
 
@@ -27,7 +25,7 @@ def exit_poller(
     exit_duration_s: float,
     on_exit: Callable[[], None],
     poll_duration_s: float = 0.5,
-) -> NoReturn:
+) -> None:
     """Calls the on_exit callback once the elapsed exit_duration has passed from the start of this function call,
     polling every poll_duration using system time
 
@@ -43,17 +41,18 @@ def exit_poller(
 
 
 def sim_ticker(
-    tick_rate_ms: int,
-    sim_proto_unix_io: ProtoUnixIO,
     tscope: "Thunderscope",
+    tick_rate_ms: int,
     ci_mode: bool,
 ) -> None:
     """Tick simulation in real-time. Requires Thunderscope to be open.
 
-    :param tick_rate_ms:        the interval between consequent ticks (ms) and delay between sending Vision messages
-    :param sim_proto_unix_io:   ProtoUnixIO for the Simulation
-    :param tscope:              Thunderscope instance that is tied to the simulation ticking
+    :param tscope: Thunderscope instance that is tied to the simulation ticking.
+    :param tick_rate_ms: The duration of each simulator tick.
+    :param ci_mode: If true, run simulation ticks as quick as possible.
     """
+    sim_proto_unix_io = tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM]
+
     simulation_state_buffer = ThreadSafeBuffer(5, protos.SimulationState)
     sim_proto_unix_io.register_observer(protos.SimulationState, simulation_state_buffer)
 
@@ -105,10 +104,6 @@ def sync_simulation(
 
     sim_proto_unix_io.send_proto(protos.WorldState, world_state)
     world_state_received_buffer.get(block=True, return_cached=False)
-
-    # Wait for Thunderscope to launch
-    while not tscope.is_open():
-        time.sleep(timeout_s)
 
 
 def color_from_gradient(

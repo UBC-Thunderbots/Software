@@ -402,24 +402,6 @@ if __name__ == "__main__":
             args.enable_autogc = True
             args.enable_autoref = True
 
-        def __ticker(tick_rate_ms: int) -> None:
-            """Setup the world and tick simulation forever
-
-            :param tick_rate_ms: The tick rate of the simulation
-
-            """
-            sync_simulation(
-                tscope,
-                0 if args.empty else DIV_B_NUM_ROBOTS,
-            )
-
-            sim_ticker(
-                tick_rate_ms,
-                tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM],
-                tscope,
-                ci_mode=args.ci_mode,
-            )
-
         # Fetch the AI runtime/backends
         runtime_config = runtime_manager_instance.fetch_runtime_config()
 
@@ -527,12 +509,27 @@ if __name__ == "__main__":
             yellow_fs.wait_until_ready()
             simulator.wait_until_ready()
 
+            def ticker():
+                # Send initial simulation state to simulator
+                sync_simulation(tscope, 0 if args.empty else DIV_B_NUM_ROBOTS)
+
+                # Wait until thunderscope is open
+                while not tscope.is_open():
+                    pass
+
+                # Continuously send simulator ticks
+                sim_ticker(
+                    tscope,
+                    DEFAULT_SIMULATOR_TICK_RATE_MILLISECONDS_PER_TICK,
+                    ci_mode=args.ci_mode,
+                )
+
             # Start the simulator
             sim_ticker_thread = threading.Thread(
-                target=__ticker,
-                args=(DEFAULT_SIMULATOR_TICK_RATE_MILLISECONDS_PER_TICK,),
-                daemon=True,
+                target=ticker,
             )
+
+            sim_ticker_thread.start()
 
             if args.enable_autoref and args.ci_mode:
                 # In CI mode, we want AI vs AI to end automatically after a given time (CI_DURATION_S). The exiter
@@ -550,19 +547,8 @@ if __name__ == "__main__":
                     daemon=True,
                 )
 
-                exiter_thread.start()  # start the exit countdown
-                sim_ticker_thread.start()  # start the simulation ticking
+                # start the exit countdown
+                exiter_thread.start()
 
-                tscope.show()  # blocking!
-
-                # these resource cleanups occur after tscope.close() is called by the exiter_thread
-                exiter_thread.join()
-                sim_ticker_thread.join()
-
-                sys.exit(0)
-            else:
-                sim_ticker_thread.start()  # start the simulation ticking
-                tscope.show()  # blocking!
-
-                # resource cleanup occurs after Thunderscope is closed by the user
-                sim_ticker_thread.join()
+            tscope.show()  # blocking!
+            sim_ticker_thread.join()
