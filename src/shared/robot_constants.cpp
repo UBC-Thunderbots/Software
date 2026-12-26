@@ -62,10 +62,13 @@ RobotConstants createRobotConstants()
                         (4.0 * 14.4222 / 1000.0 * M_PI / 180.0),
 
         // Dynamics parameters for the dynamic current feedforward.
-        // TODO: these are first estimates and must be identified on the robot.
-        .robot_mass_kg = 2.5f,
+        // Measured
+        .robot_mass_kg                  = 2.648f,
+        .center_of_mass_x_offset_meters = -0.0054f,
+        .center_of_mass_y_offset_meters = 0.0f,
+        // TODO: the values below are estimates and must be identified on the robot.
         // Approximated as a uniform disc of radius ROBOT_MAX_RADIUS_METERS
-        .robot_moment_of_inertia_kg_m_2 = 0.0101f,
+        .robot_moment_of_inertia_kg_m_2 = 0.0107f,
         .wheel_moment_of_inertia_kg_m_2 = 2.0e-5f,
         // From the MDv6.5 firmware motor parameters (Ke = 3.1 Vrms ph-ph / krpm),
         // converted to N*m per amp of Iq amplitude

@@ -43,13 +43,8 @@ EuclideanToWheel::EuclideanToWheel(const robot_constants::RobotConstants& robot_
          -std::cos(b_fl), -std::sin(b_fl), -(fl_x * std::sin(b_fl) - fl_y * std::cos(b_fl)),
          -std::cos(b_bl), -std::sin(b_bl), -(bl_x * std::sin(b_bl) - bl_y * std::cos(b_bl)),
          -std::cos(b_br), -std::sin(b_br), -(br_x * std::sin(b_br) - br_y * std::cos(b_br));
-    Eigen::Matrix<double, 4, 3> compensation_term <<
-         0.0, -0.1* std::sin(b_fr), 0.0,
-         0.0, -0.1* std::sin(b_fl), 0.0,
-         0.1* -std::cos(b_bl), 0.0, 0.0,
-         0.1* -std::cos(b_br), 0.0, 0.0;
-
     // clang-format on
+
     // Inverse of euclidean to wheel matrix (D) for converting wheel velocity to euclidean
     // velocity.
     // NOTE: The pseudoinverse given in the paper

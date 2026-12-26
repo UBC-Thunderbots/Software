@@ -237,11 +237,18 @@ void PrimitiveExecutor::setFeedforwardAcceleration(
 
     // The force on the robot expressed in its local frame is m * R^T * a_global, so
     // the global acceleration only needs to be rotated into the local frame
+    //
+    // The accelerations are dampened near the destination by the same factor as the
+    // target velocities, so that the feedforward does not cause jittering there
     const Vector local_acceleration =
         globalToLocalVelocity(trajectory_path_->getAcceleration(linear_lookahead_time_s),
-                              robot_state_.orientation());
+                              robot_state_.orientation()) *
+        PositionController::getDampeningFactor(robot_state_.position(),
+                                               *trajectory_path_);
     const AngularAcceleration angular_acceleration =
-        angular_trajectory_->getAcceleration(angular_lookahead_time_s);
+        angular_trajectory_->getAcceleration(angular_lookahead_time_s) *
+        OrientationController::getDampeningFactor(robot_state_.orientation(),
+                                                  *angular_trajectory_);
 
     TbotsProto::MotorControl::DirectVelocityControl& direct_velocity_control =
         *output.mutable_motor_control()->mutable_direct_velocity_control();

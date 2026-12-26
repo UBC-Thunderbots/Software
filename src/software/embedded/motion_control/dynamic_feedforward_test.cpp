@@ -43,8 +43,12 @@ TEST_F(DynamicFeedforwardTest, current_is_linear_in_acceleration_and_gain)
 TEST_F(DynamicFeedforwardTest, wheel_torques_produce_planned_body_wrench)
 {
     // Without wheel inertia, the wheel forces implied by the currents must produce
-    // exactly m*a and I*alpha on the body
+    // exactly the wrench that accelerates the body about its offset center of mass
     robot_constants_.wheel_moment_of_inertia_kg_m_2 = 0.0f;
+    robot_constants_.robot_mass_kg                  = 2.0f;
+    robot_constants_.robot_moment_of_inertia_kg_m_2 = 0.01f;
+    robot_constants_.center_of_mass_x_offset_meters = -0.01f;
+    robot_constants_.center_of_mass_y_offset_meters = 0.02f;
     DynamicFeedforward feedforward(robot_constants_);
 
     const EuclideanSpace_t acceleration = {2.0, -1.0, 4.0};
@@ -54,10 +58,9 @@ TEST_F(DynamicFeedforwardTest, wheel_torques_produce_planned_body_wrench)
                                       robot_constants_.motor_torque_constant_nm_per_a /
                                       robot_constants_.wheel_radius_meters;
 
-    const EuclideanSpace_t expected_wrench = {
-        robot_constants_.robot_mass_kg * acceleration[0],
-        robot_constants_.robot_mass_kg * acceleration[1],
-        robot_constants_.robot_moment_of_inertia_kg_m_2 * acceleration[2]};
+    // a_com = (2 - 4 * 0.02, -1 + 4 * -0.01) = (1.92, -1.04), F = 2 * a_com
+    // T = 0.01 * 4 + (-0.01 * -2.08 - 0.02 * 3.84) = -0.016
+    const EuclideanSpace_t expected_wrench = {3.84, -2.08, -0.016};
 
     // Power balance for every body velocity: F . v == f . (D * v)
     for (int axis = 0; axis < 3; ++axis)

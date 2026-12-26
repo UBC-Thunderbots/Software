@@ -9,24 +9,39 @@ DynamicFeedforward::DynamicFeedforward(
       gain_(gain),
       max_current_a_(max_current_a),
       robot_mass_kg_(robot_constants.robot_mass_kg),
+      center_of_mass_x_offset_m_(robot_constants.center_of_mass_x_offset_meters),
+      center_of_mass_y_offset_m_(robot_constants.center_of_mass_y_offset_meters),
       robot_moment_of_inertia_kg_m_2_(robot_constants.robot_moment_of_inertia_kg_m_2),
       wheel_moment_of_inertia_kg_m_2_(robot_constants.wheel_moment_of_inertia_kg_m_2),
       wheel_radius_m_(robot_constants.wheel_radius_meters),
       motor_torque_constant_nm_per_a_(robot_constants.motor_torque_constant_nm_per_a)
 {
     CHECK(wheel_radius_m_ > 0) << "Wheel radius must be positive";
-    CHECK(motor_torque_constant_nm_per_a_ > 0) << "Motor torque constant must be positive";
+    CHECK(motor_torque_constant_nm_per_a_ > 0)
+        << "Motor torque constant must be positive";
     CHECK(max_current_a_ >= 0) << "Max feedforward current must be non-negative";
 }
 
 WheelSpace_t DynamicFeedforward::getWheelCurrents(
     const EuclideanSpace_t& local_acceleration) const
 {
-    // 1. Body wrench needed to produce the planned acceleration
+    // 1. Body wrench about the robot center needed to produce the planned acceleration.
+    // The planned acceleration is that of the robot center, so first find the
+    // acceleration of the center of mass: a_com = a + alpha x r
+    const double force_x =
+        robot_mass_kg_ *
+        (local_acceleration[0] - local_acceleration[2] * center_of_mass_y_offset_m_);
+    const double force_y =
+        robot_mass_kg_ *
+        (local_acceleration[1] + local_acceleration[2] * center_of_mass_x_offset_m_);
+
+    // The force acts through the center of mass, so it adds a torque r x F about the
+    // robot center
     const EuclideanSpace_t body_wrench = {
-        robot_mass_kg_ * local_acceleration[0],
-        robot_mass_kg_ * local_acceleration[1],
-        robot_moment_of_inertia_kg_m_2_ * local_acceleration[2],
+        force_x,
+        force_y,
+        robot_moment_of_inertia_kg_m_2_ * local_acceleration[2] +
+            center_of_mass_x_offset_m_ * force_y - center_of_mass_y_offset_m_ * force_x,
     };
 
     // 2. Minimum norm split of the wrench across the wheels [N]

@@ -52,6 +52,8 @@ void StSpinMotorController::setup()
         sendAndReceiveMessage(motor,
                               SetPidTorqueKpKiMessage{.kp = TORQUE_PID_PROPORTIONAL_GAIN,
                                                       .ki = TORQUE_PID_INTEGRAL_GAIN});
+        sendAndReceiveMessage(motor, SetSpeedFeedForwardKsMessage{
+                                         .ks = SPEED_FEEDFORWARD_STATIC_FRICTION_GAIN});
     }
 }
 
@@ -190,19 +192,19 @@ int StSpinMotorController::readThenWriteVelocity(const MotorIndex motor,
     // clears any feedforward previously set on the motor driver
     if (motor_enabled && feedforward != 0)
     {
-        sendAndReceiveMessage(motor, SetTargetSpeedAndCurrentFeedForwardMessage{
-                                         .motor_target_speed_rpm =
-                                             static_cast<int16_t>(target_velocity),
-                                         .feedforward_current_ma = feedforward,
-                                     });
+        sendAndReceiveMessage(
+            motor, SetTargetSpeedAndCurrentFeedForwardMessage{
+                       .motor_target_speed_rpm = static_cast<int16_t>(target_velocity),
+                       .feedforward_current_ma = feedforward,
+                   });
     }
     else
     {
-        sendAndReceiveMessage(motor, SetTargetSpeedMessage{
-                                         .motor_enabled = motor_enabled,
-                                         .motor_target_speed_rpm =
-                                             static_cast<int16_t>(target_velocity),
-                                     });
+        sendAndReceiveMessage(
+            motor, SetTargetSpeedMessage{
+                       .motor_enabled          = motor_enabled,
+                       .motor_target_speed_rpm = static_cast<int16_t>(target_velocity),
+                   });
     }
 
     return motor_status_.at(motor).speed;

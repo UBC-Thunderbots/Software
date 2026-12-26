@@ -40,6 +40,18 @@ class OrientationController
                          Duration elapsed_time, Duration delta_time) override;
 
     /**
+     * Gets the factor that the controller output is scaled by to reduce jittering
+     * around the destination.
+     *
+     * @param orientation The actual orientation.
+     * @param target_trajectory The target angular trajectory.
+     *
+     * @return 1 when far from the destination, falling linearly to 0 at the destination.
+     */
+    static double getDampeningFactor(
+        const Angle& orientation, const BangBangTrajectory1DAngular& target_trajectory);
+
+    /**
      * Resets the state of this orientation controller.
      */
     void reset() override;

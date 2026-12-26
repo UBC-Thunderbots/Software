@@ -73,6 +73,11 @@ class StSpinMotorController : public MotorController
     static constexpr int TORQUE_PID_PROPORTIONAL_GAIN = 336;
     static constexpr int TORQUE_PID_INTEGRAL_GAIN     = 170;
 
+    // Static friction feedforward gain, in the motor driver's Iq digits. The driver adds
+    // it to the speed loop output in the direction of the target speed.
+    // TODO: identify on the robot. 0 disables friction compensation
+    static constexpr int SPEED_FEEDFORWARD_STATIC_FRICTION_GAIN = 0;
+
     // Maximum magnitude of the current feedforward sent to the motor driver [mA].
     // This is the motors' sustained current rating (the 9.5 A Iq limit is peak only),
     // and matches DYNAMIC_FF_IQ_MAX_A on the motor driver firmware.

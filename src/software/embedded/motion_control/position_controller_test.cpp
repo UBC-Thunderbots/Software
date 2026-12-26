@@ -198,4 +198,15 @@ INSTANTIATE_TEST_SUITE_P(
             .position = Point{5.0 / std::numbers::sqrt2, 3.0 / std::numbers::sqrt2},
         }));
 
+TEST(PositionControllerDampeningTest, dampens_linearly_near_destination)
+{
+    const TrajectoryPath trajectory = create_trajectory_path(Point{}, Point{1.0, 0.0});
+
+    EXPECT_DOUBLE_EQ(1.0, PositionController::getDampeningFactor(Point{}, trajectory));
+    EXPECT_NEAR(0.5, PositionController::getDampeningFactor(Point{0.975, 0}, trajectory),
+                1e-9);
+    EXPECT_NEAR(0.0, PositionController::getDampeningFactor(Point{1.0, 0}, trajectory),
+                1e-9);
+}
+
 // TODO #4043: after tuning PIDs, we need to test for other PID values

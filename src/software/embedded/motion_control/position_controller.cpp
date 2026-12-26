@@ -1,5 +1,7 @@
 #include "software/embedded/motion_control/position_controller.h"
 
+#include <algorithm>
+
 #include "software/geom/algorithms/distance.h"
 
 Vector PositionController::step(const Point& position,
@@ -11,18 +13,20 @@ Vector PositionController::step(const Point& position,
         target_trajectory.getPosition(elapsed_time.toSeconds()) - position;
     const Vector control_effort{x_pid_.step(error.x(), delta_time.toSeconds()),
                                 y_pid_.step(error.y(), delta_time.toSeconds())};
-    double distance_to_destination =
-        distance(position, target_trajectory.getDestination());
 
-    Vector global_velocity =
+    const Vector global_velocity =
         target_trajectory.getVelocity(elapsed_time.toSeconds()) + control_effort;
 
     // Dampen velocity as we get closer to the destination to reduce jittering
-    if (distance_to_destination < MAX_DAMPENING_VELOCITY_DISTANCE_M)
-    {
-        global_velocity *= distance_to_destination / MAX_DAMPENING_VELOCITY_DISTANCE_M;
-    }
-    return global_velocity;
+    return global_velocity * getDampeningFactor(position, target_trajectory);
+}
+
+double PositionController::getDampeningFactor(const Point& position,
+                                              const TrajectoryPath& target_trajectory)
+{
+    const double distance_to_destination =
+        distance(position, target_trajectory.getDestination());
+    return std::min(distance_to_destination / MAX_DAMPENING_VELOCITY_DISTANCE_M, 1.0);
 }
 
 void PositionController::reset()

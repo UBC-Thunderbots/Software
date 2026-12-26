@@ -150,4 +150,21 @@ INSTANTIATE_TEST_SUITE_P(
             .expected    = AngularVelocity{pi_over_4 - pi_over_4 / 2.0 * proportional},
             .orientation = (pi_over_4 + pi_over_4 / 2.0)}));
 
+TEST(OrientationControllerDampeningTest, dampens_linearly_near_destination)
+{
+    const BangBangTrajectory1DAngular trajectory{
+        Angle::zero(),    Angle::quarter(), AngularVelocity::zero(),
+        Angle::quarter(), Angle::quarter(), Angle::quarter()};
+
+    EXPECT_DOUBLE_EQ(
+        1.0, OrientationController::getDampeningFactor(Angle::zero(), trajectory));
+    EXPECT_NEAR(
+        0.5,
+        OrientationController::getDampeningFactor(Angle::fromDegrees(87.5), trajectory),
+        1e-9);
+    EXPECT_NEAR(0.0,
+                OrientationController::getDampeningFactor(Angle::quarter(), trajectory),
+                1e-9);
+}
+
 // TODO #4043: after tuning PIDs, we need to test for other PID values

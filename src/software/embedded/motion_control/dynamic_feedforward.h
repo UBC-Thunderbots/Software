@@ -14,13 +14,15 @@
  * up front so the speed PI only has to trim the remaining error:
  *
  *  1. Convert the planned body acceleration (ax, ay, alpha) into a body wrench
- *     (Fx, Fy, Tz) using the robot mass and moment of inertia.
+ *     (Fx, Fy, Tz) using the robot mass, center of mass and moment of inertia.
  *  2. Split the wrench across the four wheels with the pseudo-inverse of the
  *     transposed kinematic matrix (the minimum norm split, see
  *     EuclideanToWheel::getWheelForces).
  *  3. Convert each wheel force into a motor torque with the wheel radius, add the
  *     torque needed to accelerate the wheel and rotor themselves, and divide by the
  *     motor torque constant to get an Iq current.
+ *
+ * The centripetal force from the center of mass offset while spinning is ignored.
  *
  * Friction (static and viscous) is intentionally not included here, since it is
  * handled by the speed feedforward (Ks, Kv) on the motor driver.
@@ -40,7 +42,7 @@ class DynamicFeedforward
      * factor, so the direction of the resulting body force is preserved
      */
     explicit DynamicFeedforward(const robot_constants::RobotConstants& robot_constants,
-                                double gain = 1.0,
+                                double gain          = 1.0,
                                 double max_current_a = DEFAULT_MAX_CURRENT_A);
 
     /**
@@ -64,6 +66,8 @@ class DynamicFeedforward
     double gain_;
     double max_current_a_;
     double robot_mass_kg_;
+    double center_of_mass_x_offset_m_;
+    double center_of_mass_y_offset_m_;
     double robot_moment_of_inertia_kg_m_2_;
     double wheel_moment_of_inertia_kg_m_2_;
     double wheel_radius_m_;

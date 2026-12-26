@@ -141,7 +141,8 @@ class MotorService
 
     // Scale applied to the dynamic current feedforward: 1.0 applies the full model and
     // 0.0 disables it (the motors then receive the same commands as without it)
-    static constexpr double DYNAMIC_FEEDFORWARD_GAIN = 1.0;
+    // TODO: raise towards 1.0 once the robot dynamics parameters have been identified
+    static constexpr double DYNAMIC_FEEDFORWARD_GAIN = 0.3;
 
     // Maximum dynamic current feedforward for any one wheel [A]. Limited to the motors'
     // sustained current rating (3.5 A); the speed PI can still use up to the 9.5 A peak

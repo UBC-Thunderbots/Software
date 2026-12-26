@@ -142,7 +142,13 @@ struct RobotConstants
     // Total mass of the robot [kg]
     float robot_mass_kg;
 
-    // Moment of inertia of the robot about its vertical axis [kg*m^2]
+    // Position of the robot's center of mass relative to the robot center, in the
+    // robot's local frame (+X forward, +Y left) [m]
+    float center_of_mass_x_offset_meters;
+    float center_of_mass_y_offset_meters;
+
+    // Moment of inertia of the robot about the vertical axis through its center of
+    // mass [kg*m^2]
     float robot_moment_of_inertia_kg_m_2;
 
     // Moment of inertia of one wheel plus its motor rotor about the wheel axle [kg*m^2]

@@ -38,6 +38,18 @@ class PositionController : public MotionController<Point, TrajectoryPath, Vector
                 Duration elapsed_time, Duration delta_time) override;
 
     /**
+     * Gets the factor that the controller output is scaled by to reduce jittering
+     * around the destination.
+     *
+     * @param position The actual position.
+     * @param target_trajectory The target 2D trajectory path.
+     *
+     * @return 1 when far from the destination, falling linearly to 0 at the destination.
+     */
+    static double getDampeningFactor(const Point& position,
+                                     const TrajectoryPath& target_trajectory);
+
+    /**
      * Resets the state of this position controller.
      */
     void reset() override;
