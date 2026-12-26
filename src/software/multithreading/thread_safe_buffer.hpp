@@ -169,7 +169,6 @@ void ThreadSafeBuffer<T>::push(const T& value)
 template <typename T>
 bool ThreadSafeBuffer<T>::empty() const
 {
-    // TODO: consider if this needs lock, because other threads may be writing to buffer?
     return buffer.empty();
 }
 
