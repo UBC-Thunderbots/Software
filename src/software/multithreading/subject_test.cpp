@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include <thread>
+#include <stop_token>
 
 #include "software/multithreading/observer.hpp"
 
@@ -11,7 +11,7 @@ class MockObserver : public Observer<int>
    public:
     std::optional<int> getMostRecentValueFromBufferWrapper()
     {
-        return popMostRecentlyReceivedValue(Duration::fromSeconds(5));
+        return popMostRecentlyReceivedValue(std::stop_token{});
     }
 };
 
