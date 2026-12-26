@@ -121,32 +121,24 @@ class ProtoLogger
    private:
     /**
      * The loop which will be continuously logging the protobufs
+     *
+     * @param st A stop token used to signal return immediately
      */
-    void logProtobufs();
+    void logProtobufs(std::stop_token st);
 
-    /**
-     * Helper function to determine if the logging thread should stop
-     * @return True if the logging thread should stop, false otherwise
-     */
-    bool shouldStopLogging() const;
-
-    std::string log_path_;
     std::string log_folder_;
     std::function<double()> time_provider_;
     double start_time_;
     bool friendly_colour_yellow_;
     unsigned int failed_logs_frequency_counter_ = 0;
 
-    std::thread log_thread_;
-    std::atomic<bool> stop_logging_;
-    double destructor_called_time_sec_;
-
     ThreadSafeBuffer<SerializedProtoLog> buffer_;
 
-    const Duration BUFFER_BLOCK_TIMEOUT                = Duration::fromSeconds(0.1);
-    const std::string REPLAY_FILE_PREFIX               = "proto_";
-    const std::string REPLAY_FILE_TIME_FORMAT          = "%Y_%m_%d_%H_%M_%S";
-    static constexpr unsigned int PROTOBUF_BUFFER_SIZE = 1000;
+    std::jthread log_thread_;
+
+    const std::string REPLAY_FILE_PREFIX                      = "proto_";
+    const std::string REPLAY_FILE_TIME_FORMAT                 = "%Y_%m_%d_%H_%M_%S";
+    static constexpr unsigned int PROTOBUF_BUFFER_SIZE        = 1000;
     static constexpr unsigned int REPLAY_MAX_CHUNK_SIZE_BYTES = 1024 * 1024;  // 1 MB
     static constexpr unsigned int FAILED_LOG_PRINT_FREQUENCY  = 100;
 };

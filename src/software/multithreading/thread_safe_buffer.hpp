@@ -3,13 +3,12 @@
 #include <boost/circular_buffer.hpp>
 #include <condition_variable>
 #include <cstddef>
-#include <deque>
 #include <g3log/g3log.hpp>
 #include <g3log/loglevels.hpp>
 #include <mutex>
 #include <optional>
+#include <stop_token>
 
-#include "software/time/duration.h"
 #include "software/util/typename/typename.h"
 
 /**
@@ -24,11 +23,10 @@ template <typename T>
 class ThreadSafeBuffer
 {
    public:
-    // Force the user to specify a size
-    explicit ThreadSafeBuffer() = delete;
-
     /**
-     * Creates a new ThreadSafeBuffer
+     * Creates a new ThreadSafeBuffer.
+     *
+     * @note The owner of ThreadSafeBuffer must request a stop before it is destroyed.
      *
      * @param buffer_size size of the buffer
      * @param log_buffer_full whether or not to log when the buffer is full
@@ -37,6 +35,9 @@ class ThreadSafeBuffer
 
     // Copying this class is not permitted
     ThreadSafeBuffer(const ThreadSafeBuffer&) = delete;
+    void operator=(const ThreadSafeBuffer&)   = delete;
+
+    ~ThreadSafeBuffer();
 
     /**
      * Removes the value least recently added to the buffer and returns it
@@ -45,17 +46,14 @@ class ThreadSafeBuffer
      *
      * If the buffer is empty, this function will *block* until:
      * - a value becomes available
-     * - the given amount of time is exceeded
-     * - the destructor of this class is called
+     * - stop is requested on the given stop token
      *
-     * @param max_wait_time The maximum duration to wait for a new value before
-     *                      returning
+     * @param st A stop token used to signal return immediately
      *
      * @return The most recently added value to the buffer, or std::nullopt if none is
      *         available
      */
-    std::optional<T> popLeastRecentlyAddedValue(
-        Duration max_wait_time = Duration::fromSeconds(0));
+    std::optional<T> popLeastRecentlyAddedValue(std::stop_token st);
 
     /**
      * Removes the value most recently added to the buffer and returns it
@@ -64,17 +62,14 @@ class ThreadSafeBuffer
      *
      * If the buffer is empty, this function will *block* until:
      * - a value becomes available
-     * - the given amount of time is exceeded
-     * - the destructor of this class is called
+     * - stop is requested on the given stop token
      *
-     * @param max_wait_time The maximum duration to wait for a new value before
-     *                      returning
+     * @param st A stop token used to signal return immediately
      *
      * @return The most recently added value to the buffer, or std::nullopt if none is
      *         available
      */
-    std::optional<T> popMostRecentlyAddedValue(
-        Duration max_wait_time = Duration::fromSeconds(0));
+    std::optional<T> popMostRecentlyAddedValue(std::stop_token st);
 
     /**
      * Push the given value onto the buffer
@@ -85,47 +80,42 @@ class ThreadSafeBuffer
      */
     void push(const T& value);
 
-    /**
-     * Returns whether or not the buffer is empty
-     * @return True if the buffer is empty, false otherwise
-     */
-    bool empty() const;
-
-    ~ThreadSafeBuffer();
-
    private:
     /**
      * Waits for the buffer to have at least one value
      *
-     * @param max_wait_time The maximum duration to wait for a new value before
-     *                      returning
+     * @param st A stop token used to signal return immediately
      *
      * @return A unique_lock on the contents of the buffer
      */
-    std::unique_lock<std::mutex> waitForBufferToHaveAValue(Duration max_wait_time);
+    std::unique_lock<std::mutex> waitForBufferToHaveAValue(std::stop_token st);
 
     std::mutex buffer_mutex;
     boost::circular_buffer<T> buffer;
 
-    std::condition_variable received_new_value;
+    std::condition_variable_any received_new_value;
 
-    std::mutex destructor_called_mutex;
     bool log_buffer_full;
-    bool destructor_called;
 };
 
 template <typename T>
 ThreadSafeBuffer<T>::ThreadSafeBuffer(std::size_t buffer_size, bool log_buffer_full)
-    : buffer(buffer_size), log_buffer_full(log_buffer_full), destructor_called(false)
+    : buffer(buffer_size), log_buffer_full(log_buffer_full)
 {
 }
 
 template <typename T>
-std::optional<T> ThreadSafeBuffer<T>::popLeastRecentlyAddedValue(Duration max_wait_time)
+ThreadSafeBuffer<T>::~ThreadSafeBuffer()
+{
+    received_new_value.notify_all();
+}
+
+template <typename T>
+std::optional<T> ThreadSafeBuffer<T>::popLeastRecentlyAddedValue(std::stop_token st)
 {
     // We hold the returned lock in a variable here so that we hold the lock on the
     // buffer mutex until the lock is destructed at the end of this function
-    auto buffer_lock = waitForBufferToHaveAValue(max_wait_time);
+    auto buffer_lock = waitForBufferToHaveAValue(st);
 
     std::optional<T> result = std::nullopt;
     if (!buffer.empty())
@@ -137,11 +127,11 @@ std::optional<T> ThreadSafeBuffer<T>::popLeastRecentlyAddedValue(Duration max_wa
 }
 
 template <typename T>
-std::optional<T> ThreadSafeBuffer<T>::popMostRecentlyAddedValue(Duration max_wait_time)
+std::optional<T> ThreadSafeBuffer<T>::popMostRecentlyAddedValue(std::stop_token st)
 {
     // We hold the returned lock in a variable here so that we hold the lock on the
     // buffer mutex until the lock is destructed at the end of this function
-    auto buffer_lock = waitForBufferToHaveAValue(max_wait_time);
+    auto buffer_lock = waitForBufferToHaveAValue(st);
 
     std::optional<T> result = std::nullopt;
     if (!buffer.empty())
@@ -155,7 +145,7 @@ std::optional<T> ThreadSafeBuffer<T>::popMostRecentlyAddedValue(Duration max_wai
 template <typename T>
 void ThreadSafeBuffer<T>::push(const T& value)
 {
-    std::scoped_lock<std::mutex> buffer_lock(buffer_mutex);
+    std::scoped_lock buffer_lock(buffer_mutex);
     if (log_buffer_full && buffer.full())
     {
         LOG(DEBUG) << "Pushing to a full ThreadSafeBuffer of type: " << TYPENAME(T);
@@ -166,34 +156,12 @@ void ThreadSafeBuffer<T>::push(const T& value)
 
 template <typename T>
 std::unique_lock<std::mutex> ThreadSafeBuffer<T>::waitForBufferToHaveAValue(
-    Duration max_wait_time)
+    std::stop_token st)
 {
-    std::unique_lock<std::mutex> buffer_lock(buffer_mutex);
-    received_new_value.wait_for(
-        buffer_lock, std::chrono::duration<float>(max_wait_time.toSeconds()),
-        [this]
-        {
-            std::scoped_lock destructor_called_lock(destructor_called_mutex);
-            return !buffer.empty() || destructor_called;
-        });
+    std::unique_lock buffer_lock(buffer_mutex);
+    received_new_value.wait(buffer_lock, st, [this] { return !buffer.empty(); });
 
     // NOTE: We need to return this in order to prevent it being destructed so
     //       the lock is maintained until the value is read
     return buffer_lock;
-}
-
-template <typename T>
-bool ThreadSafeBuffer<T>::empty() const
-{
-    return buffer.empty();
-}
-
-template <typename T>
-ThreadSafeBuffer<T>::~ThreadSafeBuffer()
-{
-    destructor_called_mutex.lock();
-    destructor_called = true;
-    destructor_called_mutex.unlock();
-
-    received_new_value.notify_all();
 }

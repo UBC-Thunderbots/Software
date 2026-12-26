@@ -1,4 +1,5 @@
 #pragma once
+
 #include "software/multithreading/threaded_observer.hpp"
 
 /**
@@ -14,14 +15,20 @@ class LastInFirstOutThreadedObserver : public ThreadedObserver<T>
 {
    public:
     LastInFirstOutThreadedObserver() : ThreadedObserver<T>() {};
+
+    /**
+     * Creates a new LastInFirstOutThreadedObserver
+     *
+     * @param buffer_size size of the buffer
+     * @param log_buffer_full whether or not to log when the buffer is full
+     */
     explicit LastInFirstOutThreadedObserver<T>(size_t buffer_size)
         : ThreadedObserver<T>(buffer_size){};
-    std::optional<T> getNextValue(const Duration& max_wait_time) final;
+    std::optional<T> getNextValue(std::stop_token st) final;
 };
 
 template <typename T>
-std::optional<T> LastInFirstOutThreadedObserver<T>::getNextValue(
-    const Duration& max_wait_time)
+std::optional<T> LastInFirstOutThreadedObserver<T>::getNextValue(std::stop_token st)
 {
-    return this->popMostRecentlyReceivedValue(max_wait_time);
+    return this->popMostRecentlyReceivedValue(st);
 }
