@@ -282,11 +282,6 @@ def configure_base_simulated_test(
     :param fullsystem_proto_unix_io: the proto unix io to configure widgets with
     :param sim_proto_unix_io: the proto unix io for the simulator
     :param friendly_colour_yellow: if this is Yellow Fullsystem (True) or Blue (False)
-    :param visualization_buffer_size: The size of the visualization buffer.
-            Increasing this will increase smoothness but will be less realtime.
-    :param frame_swap_counter: a FrameTimeCounter for the GLWidget to track
-                               the time between frame swaps
-    :param refresh_counter: a FrameTimeCounter for the refresh function
     :return: list of widget data for Fullsystem when running simulated tests
     """
     return [
@@ -389,8 +384,6 @@ def configure_simulated_test_view(
     :param simulator_proto_unix_io: the proto unix io for the simulator
     :param blue_fullsystem_proto_unix_io: the proto unix io for the blue Fullsystem
     :param yellow_fullsystem_proto_unix_io: the proto unix io for the yellow Fullsystem
-    :param visualization_buffer_size: The size of the visualization buffer.
-            Increasing this will increase smoothness but will be less realtime.
     :return: the Thunderscope Config for this view
     """
     proto_unix_io_map = {
