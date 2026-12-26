@@ -1,3 +1,4 @@
+import logging
 import platform
 from typing import TYPE_CHECKING, Callable, NoReturn
 
@@ -8,6 +9,7 @@ import queue
 import time
 
 import proto.import_all_protos as protos
+from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 import software.python_bindings as tbots_cpp
 from proto.message_translation import tbots_protobuf
 from pyqtgraph.Qt import QtGui
@@ -116,18 +118,33 @@ def realtime_sim_ticker(
     """
     simulation_state_buffer = ThreadSafeBuffer(5, protos.SimulationState)
     sim_proto_unix_io.register_observer(protos.SimulationState, simulation_state_buffer)
-    per_tick_delay_s = tick_rate_ms * SECONDS_PER_MILLISECOND
 
-    # Tick simulation if Thundersocpe is open
+    simulator_state_buffer = ThreadSafeBuffer(1, SimulatorState)
+    sim_proto_unix_io.register_observer(SimulatorState, simulator_state_buffer)
+
+    # Tick simulation if Thunderscope is open
     while tscope.is_open():
-        simulation_state_message = simulation_state_buffer.get()
+        start = time.monotonic()
 
-        if simulation_state_message.is_playing:
-            tick = protos.SimulatorTick(milliseconds=tick_rate_ms)
-            sim_proto_unix_io.send_proto(protos.SimulatorTick, tick)
-            time_provider_instance.tick_ns(tick_rate_ms * NANOSECONDS_PER_MILLISECOND)
+        simulation_state = simulation_state_buffer.get()
 
-        time.sleep(per_tick_delay_s / simulation_state_message.simulation_speed)
+        if simulation_state.is_playing:
+            tick_duration_ms = tick_rate_ms * simulation_state.simulation_speed
+            sim_proto_unix_io.send_proto(
+                protos.SimulatorTick,
+                protos.SimulatorTick(milliseconds=tick_duration_ms),
+            )
+            time_provider_instance.tick_ns(
+                tick_duration_ms * NANOSECONDS_PER_MILLISECOND
+            )
+            simulator_state_buffer.get(block=True, return_cached=False)
+
+        elapsed = time.monotonic() - start
+
+        if elapsed < tick_rate_ms * SECONDS_PER_MILLISECOND:
+            time.sleep(tick_rate_ms * SECONDS_PER_MILLISECOND - elapsed)
+        else:
+            logging.warning("Simulation running slower than real-time")
 
 
 def sync_simulation(
@@ -146,17 +163,8 @@ def sync_simulation(
     )
     world_state = tbots_protobuf.create_default_world_state(num_robots)
 
-    while True:
-        sim_proto_unix_io.send_proto(protos.WorldState, world_state)
-
-        try:
-            world_state_received_buffer.get(block=True, timeout=timeout_s)
-        except queue.Empty:
-            # Did not receive a response within timeout period
-            continue
-        else:
-            # Received a response from the simulator
-            break
+    sim_proto_unix_io.send_proto(protos.WorldState, world_state)
+    world_state_received_buffer.get(block=True, return_cached=False)
 
     # Wait for Thunderscope to launch
     while not tscope.is_open():
