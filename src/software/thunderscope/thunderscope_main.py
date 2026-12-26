@@ -433,7 +433,10 @@ if __name__ == "__main__":
         # Launch all binaries
         with (
             Simulator(
-                args.simulator_runtime_dir, args.debug_simulator, args.enable_realism
+                args.simulator_runtime_dir,
+                args.debug_simulator,
+                args.enable_realism,
+                args.enable_autoref,
             ) as simulator,
             Fullsystem(
                 path_to_binary=runtime_config.get_blue_runtime_path(),

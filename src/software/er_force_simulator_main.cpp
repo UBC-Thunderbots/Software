@@ -42,6 +42,7 @@ struct CommandLineArgs
     std::string runtime_dir = "/tmp/tbots";
     std::string division    = "div_b";
     bool enable_realism     = false;  // realism flag
+    bool enable_autoref     = false;
 
     boost::program_options::options_description desc{"Options"};
 
@@ -57,7 +58,10 @@ struct CommandLineArgs
                            "div_a or div_b");
         desc.add_options()("enable_realism",
                            boost::program_options::bool_switch(&enable_realism),
-                           "realism simulator");  // install terminal flag
+                           "realism simulator");
+        desc.add_options()("enable_autoref",
+                           boost::program_options::bool_switch(&enable_autoref),
+                           "Send SSL_WrapperPackets to AutoRef");
 
         boost::program_options::variables_map vm;
         boost::program_options::store(parse_command_line(argc, argv, desc), vm);
@@ -269,7 +273,10 @@ int main(int argc, char** argv)
 
             for (const auto& packet : er_force_sim->getSSLWrapperPackets())
             {
-                autoref_ssl_wrapper_output.sendProto(packet);
+                if (args.enable_autoref)
+                {
+                    autoref_ssl_wrapper_output.sendProto(packet);
+                }
 
                 const auto create_sensor_proto = [&](const auto& robot_statuses)
                 {
