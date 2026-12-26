@@ -81,17 +81,15 @@ TEST(Observer, receiveValue_value_not_yet_available)
 
     // Create a separate thread to grab the value for us
     std::optional<int> result = std::nullopt;
-    std::jthread receive_value_thread(
-        [&](std::stop_token st)
-        { result = test_observer.getMostRecentValueFromBufferWrapper(st); });
 
-    receive_value_thread.request_stop();
+    {
+        std::jthread receive_value_thread(
+            [&](std::stop_token st)
+            { result = test_observer.getMostRecentValueFromBufferWrapper(st); });
+    }
 
-    // Send the value over
+    // Send the value over after thread is stopped + joined
     test_observer.receiveValue(202);
-
-    // Wait for the thread to successfully get the value
-    receive_value_thread.join();
 
     ASSERT_FALSE(result);
     EXPECT_EQ(std::nullopt, result);
