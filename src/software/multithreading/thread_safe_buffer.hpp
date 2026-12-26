@@ -80,12 +80,6 @@ class ThreadSafeBuffer
      */
     void push(const T& value);
 
-    /**
-     * Returns whether or not the buffer is empty
-     * @return True if the buffer is empty, false otherwise
-     */
-    [[nodiscard]] bool empty() const;
-
    private:
     /**
      * Waits for the buffer to have at least one value
@@ -164,12 +158,6 @@ void ThreadSafeBuffer<T>::push(const T& value)
     }
     buffer.push_back(value);
     received_new_value.notify_all();
-}
-
-template <typename T>
-bool ThreadSafeBuffer<T>::empty() const
-{
-    return buffer.empty();
 }
 
 template <typename T>
