@@ -89,8 +89,8 @@ void ProtoLogger::logProtobufs(std::stop_token st)
             const auto serialized_proto_opt = buffer_.popLeastRecentlyAddedValue(st);
             if (!serialized_proto_opt.has_value())
             {
-                // Timed out without getting a new value
-                continue;
+                // Does not have value only when stop has been requested
+                break;
             }
 
             const auto& [proto_full_name, serialized_proto, receive_time_sec] =
