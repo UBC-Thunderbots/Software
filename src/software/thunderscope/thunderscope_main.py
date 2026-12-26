@@ -43,9 +43,8 @@ from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.robot_communication import RobotCommunication
 from software.thunderscope.thunderscope import Thunderscope
 from software.thunderscope.util import (
-    async_sim_ticker,
     exit_poller,
-    realtime_sim_ticker,
+    sim_ticker,
     sync_simulation,
 )
 from software.thunderscope.wifi_communication_manager import WifiCommunicationManager
@@ -414,18 +413,12 @@ if __name__ == "__main__":
                 0 if args.empty else DIV_B_NUM_ROBOTS,
             )
 
-            if args.ci_mode:
-                async_sim_ticker(
-                    tick_rate_ms,
-                    tscope.proto_unix_io_map[ProtoUnixIOTypes.BLUE],
-                    tscope.proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
-                    tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM],
-                    tscope,
-                )
-            else:
-                realtime_sim_ticker(
-                    tick_rate_ms, tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM], tscope
-                )
+            sim_ticker(
+                tick_rate_ms,
+                tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM],
+                tscope,
+                ci_mode=args.ci_mode,
+            )
 
         # Fetch the AI runtime/backends
         runtime_config = runtime_manager_instance.fetch_runtime_config()

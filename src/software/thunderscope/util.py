@@ -42,73 +42,11 @@ def exit_poller(
     on_exit()
 
 
-def async_sim_ticker(
+def sim_ticker(
     tick_rate_ms: int,
-    blue_proto_unix_io: ProtoUnixIO,
-    yellow_proto_unix_io: ProtoUnixIO,
     sim_proto_unix_io: ProtoUnixIO,
     tscope: "Thunderscope",
-    buffer_timeout_s: int = 1,
-) -> None:
-    """Tick simulation as fast as possible, waiting for the Blue and Yellow AIs to process the vision packet before ticking next.
-
-    :param tick_rate_ms:            the interval between consequent ticks (ms)
-    :param blue_proto_unix_io:      ProtoUnixIO for the Blue Fullsystem
-    :param yellow_proto_unix_io:    ProtoUnixIO for the Yellow Fullsystem
-    :param sim_proto_unix_io:       ProtoUnixIO for the Simulation
-    :param tscope:                  Thunderscope instance that is tied to the simulation ticking
-    :param buffer_timeout_s:        How long to wait for a response from the AI before assuming that the AI missed the
-                                    SSL Vision packet
-    """
-    blue_primitive_set_buffer = ThreadSafeBuffer(
-        buffer_size=1, protobuf_type=protos.PrimitiveSet
-    )
-    yellow_primitive_set_buffer = ThreadSafeBuffer(
-        buffer_size=1, protobuf_type=protos.PrimitiveSet
-    )
-
-    blue_proto_unix_io.register_observer(protos.PrimitiveSet, blue_primitive_set_buffer)
-    yellow_proto_unix_io.register_observer(
-        protos.PrimitiveSet, yellow_primitive_set_buffer
-    )
-
-    while tscope.is_open():
-        # flush primitive set buffers before sending the next tick
-        while (
-            blue_primitive_set_buffer.get(block=False, return_cached=False) is not None
-            or yellow_primitive_set_buffer.get(block=False, return_cached=False)
-            is not None
-        ):
-            pass
-
-        # Tick simulation
-        tick = protos.SimulatorTick(milliseconds=tick_rate_ms)
-        sim_proto_unix_io.send_proto(protos.SimulatorTick, tick)
-        time_provider_instance.tick_ns(tick_rate_ms * NANOSECONDS_PER_MILLISECOND)
-
-        while True:
-            try:
-                blue_primitive_set_buffer.get(block=True, timeout=buffer_timeout_s)
-                break
-            except queue.Empty:
-                sim_proto_unix_io.send_proto(protos.SimulatorTick, tick)
-                time_provider_instance.tick_ns(
-                    tick_rate_ms * NANOSECONDS_PER_MILLISECOND
-                )
-
-        while True:
-            try:
-                yellow_primitive_set_buffer.get(block=True, timeout=buffer_timeout_s)
-                break
-            except queue.Empty:
-                sim_proto_unix_io.send_proto(protos.SimulatorTick, tick)
-                time_provider_instance.tick_ns(
-                    tick_rate_ms * NANOSECONDS_PER_MILLISECOND
-                )
-
-
-def realtime_sim_ticker(
-    tick_rate_ms: int, sim_proto_unix_io: ProtoUnixIO, tscope: "Thunderscope"
+    ci_mode: bool,
 ) -> None:
     """Tick simulation in real-time. Requires Thunderscope to be open.
 
@@ -141,10 +79,12 @@ def realtime_sim_ticker(
 
         elapsed = time.monotonic() - start
 
-        if elapsed < tick_rate_ms * SECONDS_PER_MILLISECOND:
-            time.sleep(tick_rate_ms * SECONDS_PER_MILLISECOND - elapsed)
-        else:
-            logging.warning("Simulation running slower than real-time")
+        if not ci_mode:
+            # Sleep to run at real-time speed
+            if elapsed < tick_rate_ms * SECONDS_PER_MILLISECOND:
+                time.sleep(tick_rate_ms * SECONDS_PER_MILLISECOND - elapsed)
+            else:
+                logging.warning("Simulation running slower than real-time")
 
 
 def sync_simulation(
