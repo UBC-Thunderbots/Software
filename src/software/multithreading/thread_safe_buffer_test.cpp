@@ -49,14 +49,8 @@ TEST(ThreadSafeBufferTest, pullLeastRecentlyAddedValue_single_value_when_buffer_
     std::optional<int> result = std::nullopt;
 
     // This "popLeastRecentlyAddedValue" call should block until something is "pushed"
-    std::jthread puller_thread(
-        [&](std::stop_token st)
-        {
-            while (!result && !st.stop_requested())
-            {
-                result = buffer.popLeastRecentlyAddedValue(st);
-            }
-        });
+    std::jthread puller_thread([&](std::stop_token st)
+                               { result = buffer.popLeastRecentlyAddedValue(st); });
 
     buffer.push(84);
 
@@ -80,17 +74,12 @@ TEST(ThreadSafeBufferTest, pullLeastRecentlyAddedValue_single_value_when_buffer_
     std::jthread puller_thread(
         [&](std::stop_token st)
         {
-            while (!result)
-            {
-                // should find values already in the buffer
-                result = buffer.popLeastRecentlyAddedValue(st);
-            }
+            // should find values already in the buffer
+            result = buffer.popLeastRecentlyAddedValue(st);
         });
 
-    // this push should not go through after stop requested and join
-    puller_thread.request_stop();
+    // push after should not affect result value
     puller_thread.join();
-
     buffer.push(117);
 
     ASSERT_TRUE(result);
@@ -140,14 +129,8 @@ TEST(ThreadSafeBufferTest, pullMostRecentlyAddedValue_single_value_when_buffer_i
     std::optional<int> result = std::nullopt;
 
     // This "popLeastRecentlyAddedValue" call should block until something is "pushed"
-    std::jthread puller_thread(
-        [&](std::stop_token st)
-        {
-            while (!result)
-            {
-                result = buffer.popMostRecentlyAddedValue(st);
-            }
-        });
+    std::jthread puller_thread([&](std::stop_token st)
+                               { result = buffer.popMostRecentlyAddedValue(st); });
 
     buffer.push(84);
 
