@@ -1,11 +1,12 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 #include "proto/primitive.pb.h"
 #include "proto/robot_status_msg.pb.h"
-#include "software/ai/navigator/trajectory/bang_bang_trajectory_1d_angular.h"
-#include "software/ai/navigator/trajectory/trajectory_path.h"
+#include "software/ai/navigator/trajectory/trajectory_angular.h"
+#include "software/ai/navigator/trajectory/trajectory_2d.h"
 #include "software/embedded/motion_control/controller.h"
 #include "software/geom/vector.h"
 #include "software/time/duration.h"
@@ -15,8 +16,9 @@
  * "Executes" primitives, turning them into the direct control commands that
  * drive the robot's motors and actuate the kicker/chipper.
  *
- * For a MovePrimitive, "execution" is done by planning a trajectory to the destination
- * and, on each step, tracking that trajectory to compute the target velocities.
+ * For a MovePrimitive or TestTrajectoryPrimitive, "execution" is done by following the
+ * primitive's 2D trajectory and, on each step, computing the target velocities to track
+ * that trajectory.
  */
 class PrimitiveExecutor
 {
@@ -36,7 +38,9 @@ class PrimitiveExecutor
      * Starts executing a new primitive.
      *
      * For a Move primitive, this plans the trajectory the robot will follow to
-     * reach its destination.
+     * reach its destination. For a TestTrajectory primitive, this builds the
+     * predetermined test trajectory (keeping the existing one if the received
+     * test trajectory parameters match the currently active trajectory).
      *
      * @param primitive_msg The primitive to execute
      * @param robot_status The robot status to update
@@ -77,7 +81,7 @@ class PrimitiveExecutor
 
    private:
     /**
-     * Tracks the planned trajectory to compute the robot's next target local linear
+     * Tracks the active trajectory to compute the robot's next target local linear
      * velocity, respecting the robot's speed and acceleration limits.
      *
      * @param delta_time The elapsed time since the last step
@@ -121,11 +125,16 @@ class PrimitiveExecutor
     robot_constants::RobotConstants robot_constants_;
     RobotId robot_id_;
 
-    std::optional<TrajectoryPath> trajectory_path_;
-    std::optional<BangBangTrajectory1DAngular> angular_trajectory_;
+    std::shared_ptr<Trajectory2D> trajectory_;
+    std::shared_ptr<AngularTrajectory> angular_trajectory_;
 
     Duration time_since_linear_trajectory_creation_;
     Duration time_since_angular_trajectory_creation_;
+
+    // The parameters of the test trajectory currently being executed. Used to keep
+    // advancing the same test trajectory across ticks instead of resetting it when the
+    // received test trajectory has the same parameters.
+    std::optional<TbotsProto::TestTrajectoryPrimitive> active_test_trajectory_;
 
     std::unique_ptr<PositionController> position_controller_;
     std::unique_ptr<OrientationController> orientation_controller_;

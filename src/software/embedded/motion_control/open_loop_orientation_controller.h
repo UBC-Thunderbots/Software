@@ -11,7 +11,7 @@
  * velocity without using orientation feedback.
  */
 class OpenLoopOrientationController
-    : public MotionController<Angle, BangBangTrajectory1DAngular, AngularVelocity>
+    : public OrientationController
 {
    public:
     /**
@@ -32,7 +32,7 @@ class OpenLoopOrientationController
      * @return The feedforward angular velocity from the trajectory.
      */
     AngularVelocity step(const Angle& orientation,
-                         const BangBangTrajectory1DAngular& target_trajectory,
+                         const AngularTrajectory& target_trajectory,
                          Duration elapsed_time, Duration delta_time) override;
 
     /**

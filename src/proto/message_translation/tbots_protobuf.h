@@ -6,6 +6,8 @@
 #include "proto/visualization.pb.h"
 #include "proto/world.pb.h"
 #include "software/ai/navigator/trajectory/bang_bang_trajectory_1d_angular.h"
+#include "software/ai/navigator/trajectory/trajectory_2d.h"
+#include "software/ai/navigator/trajectory/trajectory_angular.h"
 #include "software/ai/navigator/trajectory/trajectory_path.h"
 #include "software/ai/passing/pass_with_rating.h"
 #include "software/world/world.h"
@@ -246,6 +248,70 @@ std::unique_ptr<TbotsProto::CostVisualization> createCostVisualization(
 std::optional<TrajectoryPath> createTrajectoryPathFromParams(
     const TbotsProto::TrajectoryPathParams2D& params, const Vector& initial_velocity,
     const robot_constants::RobotConstants& robot_constants);
+
+/**
+ * Serialize a TrajectoryPath into 2D trajectory path parameters. This is the inverse of
+ * createTrajectoryPathFromParams.
+ *
+ * @param path The trajectory path to serialize
+ * @param start_position The start position of the trajectory path
+ * @param initial_velocity The initial velocity of the trajectory path
+ * @param max_speed_mode The max allowed speed mode of the trajectory path
+ * @param params Output trajectory path params to populate
+ */
+void serializeTrajectoryPath(const TrajectoryPath& path, const Point& start_position,
+                             const Vector& initial_velocity,
+                             TbotsProto::MaxAllowedSpeedMode max_speed_mode,
+                             TbotsProto::TrajectoryPathParams2D& params);
+
+/**
+ * Generate a test trajectory from TestTrajectoryPrimitive proto parameters.
+ *
+ * @param params The test trajectory primitive parameters
+ * @param robot_constants Constants used to derive a trajectory speed if the parameters
+ *                        do not specify a non-zero speed
+ * @return A pointer to the generated trajectory, or nullptr if the trajectory type is
+ *         not set or unsupported
+ */
+std::shared_ptr<Trajectory2D> createTestTrajectoryFromParams(
+    const TbotsProto::TestTrajectoryPrimitive& params,
+    const robot_constants::RobotConstants& robot_constants);
+
+/**
+ * Generate a test trajectory from TestTrajectoryPrimitive proto parameters using the
+ * default robot constants.
+ *
+ * @param params The test trajectory primitive parameters
+ * @return A pointer to the generated trajectory, or nullptr if the trajectory type is
+ *         not set or unsupported
+ */
+std::shared_ptr<Trajectory2D> createTestTrajectoryFromParams(
+    const TbotsProto::TestTrajectoryPrimitive& params);
+
+/**
+ * Generate the angular trajectory for a test trajectory from TestTrajectoryPrimitive
+ * proto parameters.
+ *
+ * @param params The test trajectory primitive parameters
+ * @param initial_orientation The robot's orientation when the trajectory starts
+ * @param robot_constants Constants used to derive angular kinematic limits
+ * @return A pointer to the generated angular trajectory, or nullptr if unsupported
+ */
+std::shared_ptr<AngularTrajectory> createTestTrajectoryAngularFromParams(
+    const TbotsProto::TestTrajectoryPrimitive& params,
+    const Angle& initial_orientation,
+    const robot_constants::RobotConstants& robot_constants);
+
+/**
+ * Generate the angular trajectory for a test trajectory using default robot constants.
+ *
+ * @param params The test trajectory primitive parameters
+ * @param initial_orientation The robot's orientation when the trajectory starts
+ * @return A pointer to the generated angular trajectory, or nullptr if unsupported
+ */
+std::shared_ptr<AngularTrajectory> createTestTrajectoryAngularFromParams(
+    const TbotsProto::TestTrajectoryPrimitive& params,
+    const Angle& initial_orientation);
 
 /**
  * Generate an angular trajectory path given angular trajectory proto parameters

@@ -2,14 +2,21 @@ import queue
 import time
 from typing import override
 
-from proto.import_all_protos import ValidationProtoSet, WorldState
+from proto.import_all_protos import ThunderbotsConfig, ValidationProtoSet, WorldState
+from pyqtgraph.Qt import QtWidgets
 from software.gameplay_tests.tbots_test_runner import TbotsTestRunner
 from software.gameplay_tests.validation import validation
 from software.logger.logger import create_logger
+from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 
 logger = create_logger(__name__)
 
 WORLD_BUFFER_TIMEOUT = 5.0
+
+# Thunderscope sends its initial config 5 seconds after its widgets are created
+INITIAL_CONFIG_TIMEOUT_S = 15.0
+# Time for the AI to apply the config, which it does on its next World update
+CONFIG_APPLY_DELAY_S = 0.5
 
 
 class FieldTestRunner(TbotsTestRunner):
@@ -46,6 +53,16 @@ class FieldTestRunner(TbotsTestRunner):
         self.is_yellow_friendly = is_yellow_friendly
         self.robot_communication = robot_communication
 
+        self.config_buffer = ThreadSafeBuffer(
+            buffer_size=1, protobuf_type=ThunderbotsConfig
+        )
+        friendly_proto_unix_io = (
+            yellow_fullsystem_proto_unix_io
+            if is_yellow_friendly
+            else blue_fullsystem_proto_unix_io
+        )
+        friendly_proto_unix_io.register_observer(ThunderbotsConfig, self.config_buffer)
+
         self._survey_field_robots()
 
     @override
@@ -58,10 +75,12 @@ class FieldTestRunner(TbotsTestRunner):
 
     @override
     def _pre_run_setup(self, setup: (lambda: None)):
-        """Wait for estop to be in play state before running setup
+        """Wait for the initial config to be applied and for estop to be in play
+        state before running setup
 
         :param setup: Function that sets up the world state
         """
+        self._wait_for_initial_config()
         self._wait_for_estop_play()
         setup()
 
@@ -145,6 +164,30 @@ class FieldTestRunner(TbotsTestRunner):
         validation.check_validation(eventually_validation_proto_set)
 
         self._stopper()
+
+    def _wait_for_initial_config(self):
+        """Blocks until Thunderscope has sent its initial config to Fullsystem.
+
+        The AI clears any play/tactic override when it receives a config, so if the
+        config arrived after setup, the tactics under test would be replaced by
+        HaltPlay partway through the test.
+        """
+        if not self.thunderscope:
+            return
+
+        logger.info("Waiting for initial config to be sent to Fullsystem...")
+        deadline = time.time() + INITIAL_CONFIG_TIMEOUT_S
+        while self.config_buffer.get(block=False, return_cached=False) is None:
+            if time.time() > deadline:
+                raise Exception(
+                    f"Initial config was not sent within {INITIAL_CONFIG_TIMEOUT_S} seconds"
+                )
+            # The config is sent by a Qt timer, but the Qt event loop does not start
+            # until Thunderscope is shown, so we need to process events ourselves
+            QtWidgets.QApplication.processEvents()
+            time.sleep(0.01)
+
+        time.sleep(CONFIG_APPLY_DELAY_S)
 
     def _wait_for_estop_play(self):
         """Blocks until the estop is in the PLAY state"""

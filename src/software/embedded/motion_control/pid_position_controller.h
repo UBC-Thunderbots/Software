@@ -1,6 +1,6 @@
 #pragma once
 
-#include "software/ai/navigator/trajectory/trajectory_path.h"
+#include "software/ai/navigator/trajectory/trajectory_2d.h"
 #include "software/embedded/motion_control/controller.h"
 #include "software/embedded/motion_control/pid_controller.h"
 #include "software/geom/point.h"
@@ -21,7 +21,7 @@ class PidPositionController : public PositionController
      * minimize error between the two.
      *
      * @param position The actual position.
-     * @param target_trajectory The target 2D trajectory path.
+     * @param target_trajectory The target 2D trajectory.
      * @param elapsed_time The elapsed time since the trajectory was created.
      * @param delta_time The time passed since last time step.
      *
@@ -34,7 +34,7 @@ class PidPositionController : public PositionController
      * @note The @ref elapsed_time is used with the @ref target_trajectory to determine
      * where the position should be.
      */
-    Vector step(const Point& position, const TrajectoryPath& target_trajectory,
+    Vector step(const Point& position, const Trajectory2D& target_trajectory,
                 Duration elapsed_time, Duration delta_time) override;
 
     /**
@@ -48,8 +48,9 @@ class PidPositionController : public PositionController
 
    private:
     // TODO(#3737): tune constants
-    PidController<double> x_pid_{0.2, 0.0, 0.0, 0.0};
-    PidController<double> y_pid_{0.2, 0.0, 0.0, 0.0};
+    PidController<double> x_pid_{0.4, 0.0, 0.0, 0.0};
+    PidController<double> y_pid_{0.4, 0.0, 0.0, 0.0};
 
     static constexpr double MAX_DAMPENING_VELOCITY_DISTANCE_M = 0.05;
+    static constexpr double MAX_DAMPENING_TIME_REMAINING_S   = 0.5;
 };

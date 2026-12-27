@@ -1,8 +1,13 @@
 #include <gtest/gtest.h>
 
+#include "proto/message_translation/tbots_protobuf.h"
 #include "shared/robot_constants.h"
 #include "software/ai/stp/tactic/move_primitive.h"
 #include "software/ai/stp/tactic/stop_primitive.h"
+#include "software/ai/stp/tactic/test_trajectory_primitive.h"
+#include "software/ai/navigator/trajectory/test_trajectories/circle_trajectory.h"
+#include "software/ai/navigator/trajectory/test_trajectories/figure_eight_trajectory.h"
+#include "software/ai/navigator/trajectory/test_trajectories/square_trajectory.h"
 #include "software/geom/algorithms/contains.h"
 #include "software/test_util/test_util.h"
 
@@ -202,4 +207,100 @@ TEST_F(PrimitiveTest, test_create_stop_primitive)
         stop_primitive.generatePrimitiveProtoMessage(*world, {}, {}, obstacle_factory);
     EXPECT_TRUE(move_primitive_msg->has_stop());
     EXPECT_EQ(trajectory_path_opt, std::nullopt);
+}
+
+TEST_F(PrimitiveTest, test_create_test_trajectory_primitive)
+{
+    const CircleTrajectory circle(Point(1, 2), 0.5, Angle::quarter(), 2.0);
+    TestTrajectoryPrimitive primitive(circle);
+
+    EXPECT_GT(primitive.getEstimatedPrimitiveCost(), 0.0);
+
+    auto [trajectory_path_opt, primitive_msg] =
+        primitive.generatePrimitiveProtoMessage(*world, {}, {}, obstacle_factory);
+    EXPECT_EQ(trajectory_path_opt, std::nullopt);
+    ASSERT_TRUE(primitive_msg->has_test_trajectory());
+
+    const auto& test_trajectory = primitive_msg->test_trajectory();
+    ASSERT_TRUE(test_trajectory.has_circle());
+    EXPECT_EQ(test_trajectory.circle().orientation_mode(),
+              TbotsProto::CircleTrajectory::FIXED_ORIENTATION);
+    EXPECT_EQ(test_trajectory.circle().center().x_meters(), 1.0);
+    EXPECT_EQ(test_trajectory.circle().center().y_meters(), 2.0);
+    EXPECT_EQ(test_trajectory.circle().radius_meters(), 0.5);
+    EXPECT_EQ(test_trajectory.circle().start_angle().radians(), Angle::quarter().toRadians());
+    EXPECT_EQ(test_trajectory.circle().angular_speed_rad_per_s(), 2.0);
+
+    auto parsed_trajectory = createTestTrajectoryFromParams(test_trajectory);
+    ASSERT_NE(parsed_trajectory, nullptr);
+    EXPECT_NEAR(parsed_trajectory->getTotalTime(), circle.getTotalTime(), 1e-9);
+    const Point parsed_position = parsed_trajectory->getPosition(0.25);
+    const Point expected_position = circle.getPosition(0.25);
+    EXPECT_NEAR(parsed_position.x(), expected_position.x(), 1e-9);
+    EXPECT_NEAR(parsed_position.y(), expected_position.y(), 1e-9);
+}
+
+TEST_F(PrimitiveTest, test_create_square_test_trajectory_primitive)
+{
+    const SquareTrajectory square(
+        Point(1, 2), 1.5, 1u, KinematicConstraints(2.0, 4.0, 4.0),
+        TbotsProto::SquareTrajectory::TURN_90_DEGREES_AT_CORNERS);
+    TestTrajectoryPrimitive primitive(square);
+
+    EXPECT_GT(primitive.getEstimatedPrimitiveCost(), 0.0);
+
+    auto [trajectory_path_opt, primitive_msg] =
+        primitive.generatePrimitiveProtoMessage(*world, {}, {}, obstacle_factory);
+    EXPECT_EQ(trajectory_path_opt, std::nullopt);
+    ASSERT_TRUE(primitive_msg->has_test_trajectory());
+
+    const auto& test_trajectory = primitive_msg->test_trajectory();
+    ASSERT_TRUE(test_trajectory.has_square());
+    EXPECT_EQ(test_trajectory.square().orientation_mode(),
+              TbotsProto::SquareTrajectory::TURN_90_DEGREES_AT_CORNERS);
+    EXPECT_EQ(test_trajectory.square().center().x_meters(), 1.0);
+    EXPECT_EQ(test_trajectory.square().center().y_meters(), 2.0);
+    EXPECT_EQ(test_trajectory.square().side_length_meters(), 1.5);
+    EXPECT_EQ(test_trajectory.square().start_corner(), 1u);
+
+    auto parsed_trajectory = createTestTrajectoryFromParams(test_trajectory);
+    ASSERT_NE(parsed_trajectory, nullptr);
+    EXPECT_NEAR(parsed_trajectory->getTotalTime(), square.getTotalTime(), 1e-9);
+    const Point parsed_position = parsed_trajectory->getPosition(0.75);
+    const Point expected_position = square.getPosition(0.75);
+    EXPECT_NEAR(parsed_position.x(), expected_position.x(), 1e-9);
+    EXPECT_NEAR(parsed_position.y(), expected_position.y(), 1e-9);
+}
+
+TEST_F(PrimitiveTest, test_create_figure_eight_test_trajectory_primitive)
+{
+    const FigureEightTrajectory figure_eight(
+        Point(1, 2), 0.75, Angle::quarter(), 2.0, 1.0,
+        TbotsProto::FigureEightTrajectory::FACE_DRIVING_DIRECTION);
+    TestTrajectoryPrimitive primitive(figure_eight);
+
+    EXPECT_GT(primitive.getEstimatedPrimitiveCost(), 0.0);
+
+    auto [trajectory_path_opt, primitive_msg] =
+        primitive.generatePrimitiveProtoMessage(*world, {}, {}, obstacle_factory);
+    EXPECT_EQ(trajectory_path_opt, std::nullopt);
+    ASSERT_TRUE(primitive_msg->has_test_trajectory());
+
+    const auto& test_trajectory = primitive_msg->test_trajectory();
+    ASSERT_TRUE(test_trajectory.has_figure_eight());
+    EXPECT_EQ(test_trajectory.figure_eight().orientation_mode(),
+              TbotsProto::FigureEightTrajectory::FACE_DRIVING_DIRECTION);
+    EXPECT_EQ(test_trajectory.figure_eight().center().x_meters(), 1.0);
+    EXPECT_EQ(test_trajectory.figure_eight().center().y_meters(), 2.0);
+    EXPECT_EQ(test_trajectory.figure_eight().radius_meters(), 0.75);
+    EXPECT_EQ(test_trajectory.figure_eight().start_angle().radians(),
+              Angle::quarter().toRadians());
+
+    auto parsed_trajectory = createTestTrajectoryFromParams(test_trajectory);
+    ASSERT_NE(parsed_trajectory, nullptr);
+    EXPECT_NEAR(parsed_trajectory->getTotalTime(), figure_eight.getTotalTime(), 1e-9);
+    const Point parsed_position = parsed_trajectory->getPosition(0.25);
+    const Point expected_position = figure_eight.getPosition(0.25);
+    EXPECT_NEAR(parsed_position.x(), expected_position.x(), 1e-9);
+    EXPECT_NEAR(parsed_position.y(), expected_position.y(), 1e-9);
 }

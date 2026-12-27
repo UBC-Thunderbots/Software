@@ -108,6 +108,7 @@ message Primitive
         MovePrimitive move                    = 1;
         StopPrimitive stop                    = 2;
         DirectControlPrimitive direct_control = 3;
+        TestTrajectoryPrimitive test_trajectory = 7;
     }
 
     // Sequence number for the primitive
@@ -132,6 +133,102 @@ message MovePrimitive
 }
 
 message StopPrimitive {}
+
+message TestTrajectoryPrimitive
+{
+    reserved 1;
+
+    oneof test_trajectory
+    {
+        CircleTrajectory circle = 2;
+        SquareTrajectory square = 3;
+        FigureEightTrajectory figure_eight = 4;
+    }
+}
+
+message CircleTrajectory
+{
+    enum OrientationMode
+    {
+        // Hold the robot's orientation fixed at the start of the trajectory
+        FIXED_ORIENTATION = 0;
+        // Point the robot along the tangent (driving direction) of the circle
+        FACE_DRIVING_DIRECTION = 1;
+    }
+
+    // The center of the circle
+    Point center = 1;
+    // The radius of the circle in meters
+    double radius_meters = 2;
+    // The angle around the center at which the circle starts
+    Angle start_angle = 3;
+    // The cruise angular speed around the circle in radians per second. Positive
+    // values travel counter-clockwise and negative values travel clockwise.
+    double angular_speed_rad_per_s = 4;
+    // The angular acceleration used to ramp the angular speed up from rest at the
+    // start and down to rest at the end of the circle. Zero means constant speed.
+    double angular_acceleration_rad_per_s_2 = 5;
+    // How the robot's orientation should follow the circle
+    OrientationMode orientation_mode = 6;
+}
+
+message SquareTrajectory
+{
+    enum OrientationMode
+    {
+        // Hold the robot's orientation fixed at the start of the trajectory
+        FIXED_ORIENTATION = 0;
+        // Keep the robot aligned with each edge and turn 90 degrees at each corner
+        TURN_90_DEGREES_AT_CORNERS = 1;
+    }
+
+    // The center of the square
+    Point center = 1;
+    // The length of each side of the square in meters
+    double side_length_meters = 2;
+    // The corner at which the trajectory starts, numbered counter-clockwise starting
+    // from the bottom-left corner: 0 = bottom-left, 1 = bottom-right, 2 = top-right,
+    // 3 = top-left.
+    uint32 start_corner = 3;
+    // The maximum speed along an edge in meters per second. Zero means use the robot's
+    // default trajectory speed limit.
+    double max_velocity_m_per_s = 4;
+    // The acceleration used to ramp up to max speed. Zero means use the robot's default
+    // trajectory acceleration limit.
+    double max_acceleration_m_per_s_2 = 5;
+    // The deceleration used to ramp down to a stop at each corner. Zero means use the
+    // robot's default trajectory deceleration limit.
+    double max_deceleration_m_per_s_2 = 6;
+    // How the robot's orientation should follow the square
+    OrientationMode orientation_mode = 7;
+}
+
+message FigureEightTrajectory
+{
+    enum OrientationMode
+    {
+        // Hold the robot's orientation fixed at the start of the trajectory
+        FIXED_ORIENTATION = 0;
+        // Point the robot along the tangent (driving direction) of the figure eight
+        FACE_DRIVING_DIRECTION = 1;
+    }
+
+    // The center of the figure eight
+    Point center = 1;
+    // The horizontal radius (half-width) of the figure eight in meters
+    double radius_meters = 2;
+    // The angle parameter at which the figure eight starts
+    Angle start_angle = 3;
+    // The cruise angular speed of the angle parameter in radians per second. Positive
+    // values traverse the figure eight in one direction and negative values traverse it
+    // in the opposite direction.
+    double angular_speed_rad_per_s = 4;
+    // The angular acceleration used to ramp the angular speed up from rest at the
+    // start and down to rest at the end of the figure eight. Zero means constant speed.
+    double angular_acceleration_rad_per_s_2 = 5;
+    // How the robot's orientation should follow the figure eight
+    OrientationMode orientation_mode = 6;
+}
 
 message TrajectoryPathParams2D
 {

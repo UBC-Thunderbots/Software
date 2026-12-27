@@ -129,7 +129,7 @@ class GLWidget(QtWidgets.QWidget):
 
         self.layers = []
 
-        self.set_camera_view(CameraView.LANDSCAPE_HIGH_ANGLE)
+        self.set_camera_view(CameraView.ORTHOGRAPHIC)
         self.proto_unix_io = proto_unix_io
 
     def get_sim_control_toolbar(self):

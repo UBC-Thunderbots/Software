@@ -1,6 +1,6 @@
 #pragma once
 
-#include "software/ai/navigator/trajectory/bang_bang_trajectory_1d_angular.h"
+#include "software/ai/navigator/trajectory/trajectory_angular.h"
 #include "software/embedded/motion_control/controller.h"
 #include "software/embedded/motion_control/pid_controller.h"
 #include "software/geom/angle.h"
@@ -35,7 +35,7 @@ class PidOrientationController : public OrientationController
      * where the position should be.
      */
     AngularVelocity step(const Angle& orientation,
-                         const BangBangTrajectory1DAngular& target_trajectory,
+                         const AngularTrajectory& target_trajectory,
                          Duration elapsed_time, Duration delta_time) override;
 
     /**
@@ -47,7 +47,7 @@ class PidOrientationController : public OrientationController
 
    private:
     // TODO(#3737): tune constants
-    PidController<double> w_pid_{0.4, 0.0, 0.0, 0.0};
+    PidController<double> w_pid_{0.1, 0.0, 0.0, 0.0};
 
     static constexpr double ANGULAR_DESTINATION_THRESHOLD_DEGREES = 5;
 };

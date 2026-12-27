@@ -1,5 +1,6 @@
 #pragma once
 
+#include "software/ai/navigator/trajectory/trajectory_angular.h"
 #include "software/ai/navigator/trajectory/bang_bang_trajectory_1d_angular.h"
 #include "software/ai/navigator/trajectory/trajectory_path.h"
 #include "software/geom/angle.h"
@@ -41,7 +42,7 @@ class MotionController
     virtual void reset() = 0;
 };
 
-using PositionController = MotionController<Point, TrajectoryPath, Vector>;
+using PositionController = MotionController<Point, Trajectory2D, Vector>;
 
 using OrientationController =
-    MotionController<Angle, BangBangTrajectory1DAngular, AngularVelocity>;
+    MotionController<Angle, AngularTrajectory, AngularVelocity>;

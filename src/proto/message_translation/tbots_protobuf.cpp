@@ -1,6 +1,10 @@
 #include "proto/message_translation/tbots_protobuf.h"
 
 #include "software/ai/navigator/trajectory/bang_bang_trajectory_1d_angular.h"
+#include "software/ai/navigator/trajectory/test_trajectories/circle_trajectory.h"
+#include "software/ai/navigator/trajectory/test_trajectories/figure_eight_trajectory.h"
+#include "software/ai/navigator/trajectory/test_trajectories/square_trajectory.h"
+#include "software/ai/navigator/trajectory/test_trajectories/test_trajectory.h"
 #include "software/logger/logger.h"
 
 
@@ -471,6 +475,142 @@ std::optional<TrajectoryPath> createTrajectoryPathFromParams(
     }
 
     return trajectory_path;
+}
+
+void serializeTrajectoryPath(const TrajectoryPath& path, const Point& start_position,
+                             const Vector& initial_velocity,
+                             TbotsProto::MaxAllowedSpeedMode max_speed_mode,
+                             TbotsProto::TrajectoryPathParams2D& params)
+{
+    *(params.mutable_start_position())   = *createPointProto(start_position);
+    *(params.mutable_destination())      = *createPointProto(path.getDestination());
+    *(params.mutable_initial_velocity()) = *createVectorProto(initial_velocity);
+    params.set_max_speed_mode(max_speed_mode);
+
+    const auto& path_nodes = path.getTrajectoryPathNodes();
+    // The last path node goes to the destination which is stored above
+    for (unsigned int i = 0; i + 1 < path_nodes.size(); ++i)
+    {
+        TbotsProto::TrajectoryPathParams2D::SubDestination* sub_destination_proto =
+            params.add_sub_destinations();
+        *(sub_destination_proto->mutable_sub_destination()) =
+            *createPointProto(path_nodes[i].getTrajectory()->getDestination());
+        sub_destination_proto->set_connection_time_s(
+            static_cast<float>(path_nodes[i].getTrajectoryEndTime()));
+    }
+}
+
+std::shared_ptr<Trajectory2D> createTestTrajectoryFromParams(
+    const TbotsProto::TestTrajectoryPrimitive& params,
+    const robot_constants::RobotConstants& robot_constants)
+{
+    switch (params.test_trajectory_case())
+    {
+        case TbotsProto::TestTrajectoryPrimitive::kCircle:
+        {
+            const auto& circle = params.circle();
+            const double radius = circle.radius_meters();
+            double angular_speed = circle.angular_speed_rad_per_s();
+            if (angular_speed == 0.0)
+            {
+                angular_speed = CircleTrajectory::maxAngularSpeed(
+                    radius, robot_constants.robot_trajectory_max_speed_m_per_s,
+                    robot_constants.robot_trajectory_max_acceleration_m_per_s_2);
+            }
+            return std::make_shared<CircleTrajectory>(
+                createPoint(circle.center()), radius, createAngle(circle.start_angle()),
+                angular_speed, circle.angular_acceleration_rad_per_s_2(),
+                circle.orientation_mode());
+        }
+        case TbotsProto::TestTrajectoryPrimitive::kSquare:
+        {
+            const auto& square = params.square();
+            double max_velocity = square.max_velocity_m_per_s();
+            double max_acceleration = square.max_acceleration_m_per_s_2();
+            double max_deceleration = square.max_deceleration_m_per_s_2();
+            if (max_velocity <= 0.0)
+            {
+                max_velocity = robot_constants.robot_trajectory_max_speed_m_per_s;
+            }
+            if (max_acceleration <= 0.0)
+            {
+                max_acceleration =
+                    robot_constants.robot_trajectory_max_acceleration_m_per_s_2;
+            }
+            if (max_deceleration <= 0.0)
+            {
+                max_deceleration =
+                    robot_constants.robot_trajectory_max_deceleration_m_per_s_2;
+            }
+            return std::make_shared<SquareTrajectory>(
+                createPoint(square.center()), square.side_length_meters(),
+                square.start_corner(), max_velocity, max_acceleration,
+                max_deceleration, square.orientation_mode());
+        }
+        case TbotsProto::TestTrajectoryPrimitive::kFigureEight:
+        {
+            const auto& figure_eight = params.figure_eight();
+            const double radius      = figure_eight.radius_meters();
+            double angular_speed     = figure_eight.angular_speed_rad_per_s();
+            double angular_acceleration =
+                figure_eight.angular_acceleration_rad_per_s_2();
+            if (angular_speed == 0.0)
+            {
+                angular_speed = FigureEightTrajectory::maxAngularSpeed(
+                    radius, robot_constants.robot_trajectory_max_speed_m_per_s,
+                    robot_constants.robot_trajectory_max_acceleration_m_per_s_2);
+                if (angular_acceleration == 0.0 && radius > 0.0)
+                {
+                    angular_acceleration =
+                        robot_constants.robot_trajectory_max_acceleration_m_per_s_2 /
+                        (2.0 * std::sqrt(2.0) * radius);
+                }
+            }
+            return std::make_shared<FigureEightTrajectory>(
+                createPoint(figure_eight.center()), radius,
+                createAngle(figure_eight.start_angle()), angular_speed,
+                angular_acceleration, figure_eight.orientation_mode());
+        }
+        case TbotsProto::TestTrajectoryPrimitive::TEST_TRAJECTORY_NOT_SET:
+        default:
+            return nullptr;
+    }
+}
+
+std::shared_ptr<Trajectory2D> createTestTrajectoryFromParams(
+    const TbotsProto::TestTrajectoryPrimitive& params)
+{
+    return createTestTrajectoryFromParams(params, robot_constants::createRobotConstants());
+}
+
+std::shared_ptr<AngularTrajectory> createTestTrajectoryAngularFromParams(
+    const TbotsProto::TestTrajectoryPrimitive& params,
+    const Angle& initial_orientation,
+    const robot_constants::RobotConstants& robot_constants)
+{
+    auto trajectory = createTestTrajectoryFromParams(params, robot_constants);
+    auto* test_trajectory = dynamic_cast<TestTrajectory*>(trajectory.get());
+    if (test_trajectory == nullptr)
+    {
+        return nullptr;
+    }
+
+    return test_trajectory->createAngularTrajectory(
+        initial_orientation,
+        AngularVelocity::fromRadians(
+            robot_constants.robot_trajectory_max_ang_speed_rad_per_s),
+        AngularAcceleration::fromRadians(
+            robot_constants.robot_max_ang_acceleration_rad_per_s_2),
+        AngularAcceleration::fromRadians(
+            robot_constants.robot_max_ang_acceleration_rad_per_s_2));
+}
+
+std::shared_ptr<AngularTrajectory> createTestTrajectoryAngularFromParams(
+    const TbotsProto::TestTrajectoryPrimitive& params,
+    const Angle& initial_orientation)
+{
+    return createTestTrajectoryAngularFromParams(
+        params, initial_orientation, robot_constants::createRobotConstants());
 }
 
 BangBangTrajectory1DAngular createAngularTrajectoryFromParams(

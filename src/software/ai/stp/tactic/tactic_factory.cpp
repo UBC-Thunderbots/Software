@@ -30,6 +30,9 @@ std::shared_ptr<Tactic> createTactic(
         PROTO_CREATE_TACTIC_CASE(Receiver, receiver)
         PROTO_CREATE_TACTIC_CASE(ShadowEnemy, shadow_enemy)
         PROTO_CREATE_TACTIC_CASE(Halt, halt)
+        PROTO_CREATE_TACTIC_CASE(CircleTrajectory, circle_trajectory)
+        PROTO_CREATE_TACTIC_CASE(SquareTrajectory, square_trajectory)
+        PROTO_CREATE_TACTIC_CASE(FigureEightTrajectory, figure_eight_trajectory)
         case TbotsProto::Tactic::TACTIC_NOT_SET:
         {
             LOG(FATAL) << "Tactic not set";
@@ -209,6 +212,39 @@ std::shared_ptr<Tactic> createTactic(
     std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr)
 {
     auto tactic = std::make_shared<HaltTactic>(ai_config_ptr);
+    return tactic;
+}
+
+std::shared_ptr<Tactic> createTactic(
+    const TbotsProto::CircleTrajectoryTactic& tactic_proto,
+    std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr)
+{
+    auto tactic = std::make_shared<CircleTrajectoryTactic>(ai_config_ptr);
+    tactic->updateControlParams(createPoint(tactic_proto.center()),
+                                tactic_proto.radius_meters(),
+                                tactic_proto.orientation_mode());
+    return tactic;
+}
+
+std::shared_ptr<Tactic> createTactic(
+    const TbotsProto::SquareTrajectoryTactic& tactic_proto,
+    std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr)
+{
+    auto tactic = std::make_shared<SquareTrajectoryTactic>(ai_config_ptr);
+    tactic->updateControlParams(createPoint(tactic_proto.center()),
+                                tactic_proto.side_length_meters(),
+                                tactic_proto.orientation_mode());
+    return tactic;
+}
+
+std::shared_ptr<Tactic> createTactic(
+    const TbotsProto::FigureEightTrajectoryTactic& tactic_proto,
+    std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr)
+{
+    auto tactic = std::make_shared<FigureEightTrajectoryTactic>(ai_config_ptr);
+    tactic->updateControlParams(createPoint(tactic_proto.center()),
+                                tactic_proto.radius_meters(),
+                                tactic_proto.orientation_mode());
     return tactic;
 }
 

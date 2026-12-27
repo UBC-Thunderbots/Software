@@ -61,8 +61,8 @@ MovePrimitive::generatePrimitiveProtoMessage(
     // Generate obstacle avoiding trajectory
     updateObstacles(world, motion_constraints, robot_trajectories, obstacle_factory);
 
-    double max_speed = convertMaxAllowedSpeedModeToMaxAllowedSpeed(
-        max_allowed_speed_mode, robot.robotConstants());
+    double max_speed = convertMaxAllowedSpeedModeToMaxAllowedSpeed(max_allowed_speed_mode,
+                                                                   robot.robotConstants());
     KinematicConstraints constraints(
         max_speed, robot.robotConstants().robot_trajectory_max_acceleration_m_per_s_2,
         robot.robotConstants().robot_trajectory_max_deceleration_m_per_s_2);
@@ -134,29 +134,12 @@ MovePrimitive::generatePrimitiveProtoMessage(
     auto primitive_proto = std::make_unique<TbotsProto::Primitive>();
 
     TbotsProto::TrajectoryPathParams2D xy_traj_params;
-    *(xy_traj_params.mutable_start_position())   = *createPointProto(robot.position());
-    *(xy_traj_params.mutable_destination())      = *createPointProto(destination);
-    *(xy_traj_params.mutable_initial_velocity()) = *createVectorProto(robot.velocity());
-    xy_traj_params.set_max_speed_mode(max_allowed_speed_mode);
+    serializeTrajectoryPath(*traj_path, robot.position(), robot.velocity(),
+                            max_allowed_speed_mode, xy_traj_params);
+    // Preserve the exact requested destination rather than the trajectory's computed
+    // end position, which can have tiny floating point error.
+    *(xy_traj_params.mutable_destination()) = *createPointProto(destination);
     *(primitive_proto->mutable_move()->mutable_xy_traj_params()) = xy_traj_params;
-
-    const auto& path_nodes = traj_path->getTrajectoryPathNodes();
-    // Populate the sub-destinations if there are any
-    if (path_nodes.size() >= 2)
-    {
-        // The last path node goes to the destination which is stored above
-        for (unsigned int i = 0; i < path_nodes.size() - 1; ++i)
-        {
-            TbotsProto::TrajectoryPathParams2D::SubDestination sub_destination_proto;
-            *(sub_destination_proto.mutable_sub_destination()) =
-                *createPointProto(path_nodes[i].getTrajectory()->getDestination());
-            sub_destination_proto.set_connection_time_s(
-                static_cast<float>(path_nodes[i].getTrajectoryEndTime()));
-            *(primitive_proto->mutable_move()
-                  ->mutable_xy_traj_params()
-                  ->add_sub_destinations()) = sub_destination_proto;
-        }
-    }
 
     TbotsProto::TrajectoryParamsAngular1D w_traj_params;
     *(w_traj_params.mutable_start_angle()) = *createAngleProto(robot.orientation());

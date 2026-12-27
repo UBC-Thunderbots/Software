@@ -10,7 +10,7 @@
  * An open loop position controller that commands the target trajectory's velocity
  * without using position feedback.
  */
-class OpenLoopPositionController : public MotionController<Point, TrajectoryPath, Vector>
+class OpenLoopPositionController : public PositionController
 {
    public:
     /**
@@ -30,7 +30,7 @@ class OpenLoopPositionController : public MotionController<Point, TrajectoryPath
      *
      * @return The feedforward target velocity from the trajectory.
      */
-    Vector step(const Point& position, const TrajectoryPath& target_trajectory,
+    Vector step(const Point& position, const Trajectory2D& target_trajectory,
                 Duration elapsed_time, Duration delta_time) override;
 
     /**
