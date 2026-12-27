@@ -138,6 +138,10 @@ gdb --args bazel-bin/{simulator_command}
         kill_cmd_if_running(self.generic_command)
         self.er_force_simulator_proc = Popen(self.simulator_command.split(" "))
 
+    def wait_until_ready(self) -> None:
+        """Wait until simulator has bound all sockets and wired up its observers"""
+        wait_for_ready(self.simulator_runtime_dir)
+
     def setup_proto_unix_io(
         self,
         simulator_proto_unix_io: ProtoUnixIO,
