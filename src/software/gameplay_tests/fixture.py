@@ -18,7 +18,7 @@ from software.gameplay_tests.util import (
     get_pytest_path_name,
 )
 from software.logger.logger import create_logger
-from software.thunderscope.binary_context_managers.full_system import FullSystem
+from software.thunderscope.binary_context_managers.fullsystem import Fullsystem
 from software.thunderscope.binary_context_managers.game_controller import Gamecontroller
 from software.thunderscope.binary_context_managers.simulator import Simulator
 from software.thunderscope.constants import (
@@ -52,15 +52,15 @@ class SessionContext:
     fixtures and by the long-lived test-mode launcher.
     """
 
-    blue_full_system_proto_unix_io: ProtoUnixIO
-    yellow_full_system_proto_unix_io: ProtoUnixIO
+    blue_fullsystem_proto_unix_io: ProtoUnixIO
+    yellow_fullsystem_proto_unix_io: ProtoUnixIO
     simulator_proto_unix_io: ProtoUnixIO
     gamecontroller: Gamecontroller
     robot_communication: Optional[RobotCommunication] = None
     estop_mode: Optional[EstopMode] = None
     simulator: Optional[Simulator] = None
-    blue_full_system: Optional[FullSystem] = None
-    yellow_full_system: Optional[FullSystem] = None
+    blue_fullsystem: Optional[Fullsystem] = None
+    yellow_fullsystem: Optional[Fullsystem] = None
 
 
 @pytest.fixture
@@ -99,8 +99,8 @@ def bound_runner(session):
     if session.run_field_test:
         runner = FieldTestRunner(
             test_name=test_name,
-            blue_full_system_proto_unix_io=context.blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=context.yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=context.blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=context.yellow_fullsystem_proto_unix_io,
             gamecontroller=context.gamecontroller,
             thunderscope=session.thunderscope,
             robot_communication=context.robot_communication,
@@ -111,16 +111,16 @@ def bound_runner(session):
         # Relaunch the simulator and full systems so each test starts from clean state.
         # The ProtoUnixIOs reconnect automatically.
         context.simulator.restart()
-        context.blue_full_system.restart()
-        context.yellow_full_system.restart()
+        context.blue_fullsystem.restart()
+        context.yellow_fullsystem.restart()
         time.sleep(LAUNCH_DELAY_S)
 
         runner = SimulatedTestRunner(
             test_name,
             session.thunderscope,
             context.simulator_proto_unix_io,
-            context.blue_full_system_proto_unix_io,
-            context.yellow_full_system_proto_unix_io,
+            context.blue_fullsystem_proto_unix_io,
+            context.yellow_fullsystem_proto_unix_io,
             context.gamecontroller,
             ci_mode=session.ci_mode,
             owns_thunderscope=False,
@@ -152,49 +152,50 @@ def simulated_session(args, runtime_subpath):
             args.debug_simulator,
             args.enable_realism,
         ) as simulator,
-        FullSystem(
-            "software/unix_full_system",
-            f"{args.blue_full_system_runtime_dir}/{runtime_subpath}",
-            args.debug_blue_full_system,
+        Fullsystem(
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
+            f"{args.blue_fullsystem_runtime_dir}/{runtime_subpath}",
+            args.debug_blue_fullsystem,
             False,
             should_restart_on_crash=False,
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
         ) as blue_fs,
-        FullSystem(
-            "software/unix_full_system",
-            f"{args.yellow_full_system_runtime_dir}/{runtime_subpath}",
-            args.debug_yellow_full_system,
+        Fullsystem(
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
+            f"{args.yellow_fullsystem_runtime_dir}/{runtime_subpath}",
+            args.debug_yellow_fullsystem,
             True,
             should_restart_on_crash=False,
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
         ) as yellow_fs,
-        Gamecontroller(suppress_logs=(not args.verbose),
-                       parallelized=True) as gamecontroller,
+        Gamecontroller(
+            suppress_logs=(not args.verbose), parallelized=True
+        ) as gamecontroller,
     ):
-        blue_fs.setup_proto_unix_io(blue_full_system_proto_unix_io)
-        yellow_fs.setup_proto_unix_io(yellow_full_system_proto_unix_io)
+        blue_fs.setup_proto_unix_io(blue_fullsystem_proto_unix_io)
+        yellow_fs.setup_proto_unix_io(yellow_fullsystem_proto_unix_io)
         simulator.setup_proto_unix_io(
             simulator_proto_unix_io,
-            blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io,
             ProtoUnixIO(),
         )
         gamecontroller.setup_proto_unix_io(
-            blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=None,  # None so that gamecontroller doesn't set robot limit
         )
 
         time.sleep(LAUNCH_DELAY_S)
 
         yield SessionContext(
-            blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=simulator_proto_unix_io,
             gamecontroller=gamecontroller,
             simulator=simulator,
-            blue_full_system=blue_fs,
-            yellow_full_system=yellow_fs,
+            blue_fullsystem=blue_fs,
+            yellow_fullsystem=yellow_fs,
         )
 
 
@@ -211,14 +212,14 @@ def field_session(args, runtime_subpath):
     yellow_fullsystem_proto_unix_io = ProtoUnixIO()
     blue_fullsystem_proto_unix_io = ProtoUnixIO()
 
-    debug_full_sys = args.debug_blue_full_system
-    runtime_dir = f"{args.blue_full_system_runtime_dir}/{runtime_subpath}"
-    friendly_proto_unix_io = blue_full_system_proto_unix_io
+    debug_full_sys = args.debug_blue_fullsystem
+    runtime_dir = f"{args.blue_fullsystem_runtime_dir}/{runtime_subpath}"
+    friendly_proto_unix_io = blue_fullsystem_proto_unix_io
 
     if args.run_yellow:
-        debug_full_sys = args.debug_yellow_full_system
-        runtime_dir = f"{args.yellow_full_system_runtime_dir}/{runtime_subpath}"
-        friendly_proto_unix_io = yellow_full_system_proto_unix_io
+        debug_full_sys = args.debug_yellow_fullsystem
+        runtime_dir = f"{args.yellow_fullsystem_runtime_dir}/{runtime_subpath}"
+        friendly_proto_unix_io = yellow_fullsystem_proto_unix_io
 
     estop_mode, estop_path = get_estop_config(
         args.keyboard_estop, args.disable_communication
@@ -271,8 +272,8 @@ def field_session(args, runtime_subpath):
         time.sleep(LAUNCH_DELAY_S)
 
         yield SessionContext(
-            blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=simulator_proto_unix_io,
             gamecontroller=gamecontroller,
             robot_communication=rc_friendly,
@@ -310,8 +311,8 @@ def build_simulated_test_thunderscope(session, layout_path, extra_widgets=[]):
     """
     return Thunderscope(
         configure_simulated_test_view(
-            blue_full_system_proto_unix_io=session.blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=session.yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=session.blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=session.yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=session.simulator_proto_unix_io,
             extra_widgets=extra_widgets,
         ),
@@ -333,8 +334,8 @@ def build_field_test_thunderscope(
     thunderscope = Thunderscope(
         configure_field_test_view(
             simulator_proto_unix_io=session.simulator_proto_unix_io,
-            blue_full_system_proto_unix_io=session.blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=session.yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=session.blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=session.yellow_fullsystem_proto_unix_io,
             yellow_is_friendly=yellow_is_friendly,
             extra_widgets=extra_widgets,
         ),
@@ -364,8 +365,8 @@ def simulated_test_runner(args):
             test_name,
             tscope,
             session.simulator_proto_unix_io,
-            session.blue_full_system_proto_unix_io,
-            session.yellow_full_system_proto_unix_io,
+            session.blue_fullsystem_proto_unix_io,
+            session.yellow_fullsystem_proto_unix_io,
             session.gamecontroller,
             args.ci_mode,
         )
@@ -389,8 +390,8 @@ def field_test_runner(args):
 
         runner = FieldTestRunner(
             test_name=test_name,
-            blue_full_system_proto_unix_io=session.blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=session.yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=session.blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=session.yellow_fullsystem_proto_unix_io,
             gamecontroller=session.gamecontroller,
             thunderscope=tscope,
             robot_communication=session.robot_communication,

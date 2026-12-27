@@ -62,29 +62,29 @@ class TbotsTestRunner:
         self._registered_observers = []
 
         self._register_observer(
-            self.blue_full_system_proto_unix_io,
+            self.blue_fullsystem_proto_unix_io,
             protos.SSL_WrapperPacket,
             self.ssl_wrapper_buffer,
         )
         self._register_observer(
-            self.blue_full_system_proto_unix_io, protos.RobotStatus, self.robot_status_buffer
+            self.blue_fullsystem_proto_unix_io, protos.RobotStatus, self.robot_status_buffer
         )
         if self.is_yellow_friendly:
             self._register_observer(
-                self.yellow_full_system_proto_unix_io, protos.World, self.world_buffer
+                self.yellow_fullsystem_proto_unix_io, protos.World, self.world_buffer
             )
             self._register_observer(
-                self.yellow_full_system_proto_unix_io,
+                self.yellow_fullsystem_proto_unix_io,
                 protos.PrimitiveSet,
                 self.primitive_set_buffer,
             )
         # Only validate on the blue worlds
         else:
             self._register_observer(
-                self.blue_full_system_proto_unix_io, protos.World, self.world_buffer
+                self.blue_fullsystem_proto_unix_io, protos.World, self.world_buffer
             )
             self._register_observer(
-                self.blue_full_system_proto_unix_io,
+                self.blue_fullsystem_proto_unix_io,
                 PrimitiveSet,
                 self.primitive_set_buffer,
             )

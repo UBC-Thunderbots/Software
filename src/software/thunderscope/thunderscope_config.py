@@ -282,9 +282,9 @@ def configure_base_simulated_test(
 
     :param fullsystem_proto_unix_io: the proto unix io to configure widgets with
     :param sim_proto_unix_io: the proto unix io for the simulator
-    :param friendly_colour_yellow: if this is Yellow FullSystem (True) or Blue (False)
+    :param friendly_colour_yellow: if this is Yellow Fullsystem (True) or Blue (False)
     :param extra_widgets: a list of additional widget data to append
-    :return: list of widget data for FullSystem when running simulated tests
+    :return: list of widget data for Fullsystem when running simulated tests
     """
     return [
         TScopeWidget(
@@ -376,8 +376,8 @@ def configure_two_ai_gamecontroller_view(
 
 def configure_simulated_test_view(
     simulator_proto_unix_io: ProtoUnixIO,
-    blue_full_system_proto_unix_io: ProtoUnixIO,
-    yellow_full_system_proto_unix_io: ProtoUnixIO,
+    blue_fullsystem_proto_unix_io: ProtoUnixIO,
+    yellow_fullsystem_proto_unix_io: ProtoUnixIO,
     extra_widgets: list[TScopeWidget] = [],
 ) -> TScopeConfig:
     """Constructs the Thunderscope Config for simulated tests
@@ -385,9 +385,9 @@ def configure_simulated_test_view(
     And 1 Gamecontroller tab
 
     :param simulator_proto_unix_io: the proto unix io for the simulator
-    :param blue_full_system_proto_unix_io: the proto unix io for the blue fullsystem
-    :param yellow_full_system_proto_unix_io: the proto unix io for the yellow fullsystem
-    :param extra_widgets: additional widget data to add to the Blue FullSystem tab
+    :param blue_fullsystem_proto_unix_io: the proto unix io for the blue fullsystem
+    :param yellow_fullsystem_proto_unix_io: the proto unix io for the yellow fullsystem
+    :param extra_widgets: additional widget data to add to the Blue Fullsystem tab
     :return: the Thunderscope Config for this view
     """
     proto_unix_io_map = {
@@ -441,7 +441,7 @@ def configure_field_test_view(
     :param visualization_buffer_size: The size of the visualization buffer.
             Increasing this will increase smoothness but will be less realtime.
     :param yellow_is_friendly: whether the friendly team is yellow
-    :param extra_widgets: additional widget data to add to the friendly FullSystem tab
+    :param extra_widgets: additional widget data to add to the friendly Fullsystem tab
     :return: the Thunderscope Config for this view
     """
     proto_unix_io_map = {
