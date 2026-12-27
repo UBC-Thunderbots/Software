@@ -1,11 +1,12 @@
 #pragma once
 
+#include <memory>
+
 #include "proto/primitive.pb.h"
 #include "proto/robot_status_msg.pb.h"
 #include "software/ai/navigator/trajectory/bang_bang_trajectory_1d_angular.h"
 #include "software/ai/navigator/trajectory/trajectory_path.h"
-#include "software/embedded/motion_control/orientation_controller.h"
-#include "software/embedded/motion_control/position_controller.h"
+#include "software/embedded/motion_control/controller.h"
 #include "software/geom/vector.h"
 #include "software/time/duration.h"
 #include "software/world/robot_state.h"
@@ -25,9 +26,11 @@ class PrimitiveExecutor
      *
      * @param robot_constants The constants for the robot using this primitive executor
      * @param robot_id The ID of the robot using this primitive executor
+     * @param open_loop_position_control Whether trajectories should be executed without
+     *                                   position or orientation feedback (open loop)
      */
     explicit PrimitiveExecutor(const robot_constants::RobotConstants& robot_constants,
-                               RobotId robot_id);
+                               RobotId robot_id, bool open_loop_position_control = false);
 
     /**
      * Starts executing a new primitive.
@@ -124,8 +127,8 @@ class PrimitiveExecutor
     Duration time_since_linear_trajectory_creation_;
     Duration time_since_angular_trajectory_creation_;
 
-    PositionController position_controller_;
-    OrientationController orientation_controller_;
+    std::unique_ptr<PositionController> position_controller_;
+    std::unique_ptr<OrientationController> orientation_controller_;
 
     // The velocities commanded on the previous step. Used to measure the commanded
     // (tick-to-tick) acceleration

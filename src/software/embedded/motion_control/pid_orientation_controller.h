@@ -7,15 +7,14 @@
 #include "software/geom/angular_velocity.h"
 #include "software/time/duration.h"
 
-class OrientationController
-    : public MotionController<Angle, BangBangTrajectory1DAngular, AngularVelocity>
+class PidOrientationController : public OrientationController
 {
    public:
     /**
      * Constructs an orientation controller that uses measurements over multiple
      * time intervals to calculate the target angular velocity to minimize error.
      */
-    OrientationController() = default;
+    PidOrientationController() = default;
 
     /**
      * Given an orientation and target orientation, returns a target angular

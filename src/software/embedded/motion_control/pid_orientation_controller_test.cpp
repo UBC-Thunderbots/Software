@@ -1,4 +1,4 @@
-#include "software/embedded/motion_control/orientation_controller.h"
+#include "software/embedded/motion_control/pid_orientation_controller.h"
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@
 
 namespace
 {
-const PidController<double> _pid = OrientationController{}.getPid();
+const PidController<double> _pid = PidOrientationController{}.getPid();
 
 constexpr double tolerance = 1e-5;
 
@@ -39,7 +39,7 @@ TEST_P(TestStepTrivial, TestOrientationControllerStep)
     const Duration time = Duration::fromSeconds(1.1);
 
     const AngularVelocity actual =
-        OrientationController().step(input.orientation, input.trajectory, time, time);
+        PidOrientationController().step(input.orientation, input.trajectory, time, time);
 
     EXPECT_NEAR(input.expected.toRadians(), actual.toRadians(), tolerance);
     // TODO: #3093 - Optimally, we should use EXPECT_EQ, however, due to the wrapping
@@ -129,7 +129,7 @@ TEST_P(TestStepErrorCorrectionOnce, TestStepErrorCorrectionOnce)
     const Duration elapsed_time = Duration::fromSeconds(2.0);
     const Duration delta_time   = Duration::fromSeconds(1.0);
 
-    const AngularVelocity actual = OrientationController().step(
+    const AngularVelocity actual = PidOrientationController().step(
         input.orientation, trajectory, elapsed_time, delta_time);
 
     EXPECT_NEAR(input.expected.toRadians(), actual.toRadians(), tolerance);

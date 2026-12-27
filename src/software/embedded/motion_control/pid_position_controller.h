@@ -7,14 +7,14 @@
 #include "software/geom/vector.h"
 #include "software/time/duration.h"
 
-class PositionController : public MotionController<Point, TrajectoryPath, Vector>
+class PidPositionController : public PositionController
 {
    public:
     /**
      * Constructs a position controller that uses measurements over multiple time
      * intervals to calculate the target velocity to minimize error.
      */
-    PositionController() = default;
+    PidPositionController() = default;
 
     /**
      * Given a position and target trajectory, returns a target global velocity to
