@@ -148,10 +148,11 @@ http_archive(
     # ansible's collection loader can find it
     patch_cmds = [
         "mkdir -p ansible_collections/ansible/posix",
-        "mv plugins meta MANIFEST.json FILES.json ansible_collections/ansible/posix/",
+        "mv plugins meta galaxy.yml ansible_collections/ansible/posix/",
     ],
-    sha256 = "3c6b4d4f326cb42490b75644179e809ed09f3040ddaf0763bd6ea9e0f2ef8c47",
-    urls = ["https://galaxy.ansible.com/download/ansible-posix-1.6.2.tar.gz"],
+    sha256 = "e60c51de6799c468bd1899940b012dcc46f264a266af48707c5dd43270d7f9ef",
+    strip_prefix = "ansible.posix-1.6.2",
+    urls = ["https://github.com/ansible-collections/ansible.posix/archive/refs/tags/1.6.2.tar.gz"],
 )
 
 http_archive(
