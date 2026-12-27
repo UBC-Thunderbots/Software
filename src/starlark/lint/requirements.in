@@ -1,5 +1,6 @@
 ansible-lint==26.10.1
 clang-format==23.1.5
+clang-tidy==23.1.8
 codespell==2.2.6
 md-toc==9.0.0
 ruff==0.5.5

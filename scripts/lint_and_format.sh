@@ -13,7 +13,19 @@ CURR_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 # The root bazel directory
 BAZEL_ROOT_DIR="$CURR_DIR/../src"
 
-LINT_TOOLS=(ansible ansible-config ansible-doc ansible-galaxy ansible-playbook ansible_lint clang_format codespell md_toc ruff)
+LINT_TOOLS=(
+    ansible 
+    ansible-config 
+    ansible-doc 
+    ansible-galaxy 
+    ansible_lint 
+    ansible-playbook 
+    clang_format 
+    clang_tidy
+    codespell 
+    md_toc 
+    ruff
+)
 TARGETS=()
 
 for tool in "${LINT_TOOLS[@]}"
@@ -35,6 +47,32 @@ export CLANG_BIN="$TOOLS_DIR/clang_format"
 
 # Extensions to check formatting for clang-format
 CLANG_FORMAT_EXTENSIONS=(h cpp c cc hpp tpp proto)
+
+function run_ansible_lint(){
+    printf "Running ansible-lint...\n\n"
+
+    "$TOOLS_DIR/ansible_lint" $CURR_DIR/../src/software/embedded/ansible/**/*.yml --fix
+
+    if [[ "$?" != 0 ]]; then
+        printf "\n***Failed to lint and format Ansible files!***\n\n"
+        exit 1
+    fi
+}
+
+# Function to run bazel formatting
+function run_bazel_formatting () {
+    printf "Running bazel buildifier to format all bazel BUILD files...\n\n"
+    cd $BAZEL_ROOT_DIR
+    bazel run //starlark/buildifier:buildifier.fix
+
+    if [[ "$?" != 0 ]]; then
+        printf "\n***Failed to format bazel BUILD files!***\n\n"
+        exit 1
+    else
+        # extra new line to make it look nicer
+        printf "\n"
+    fi
+}
 
 # Function to run clang-format
 function run_clang_format () {
@@ -61,30 +99,15 @@ function run_clang_format () {
     fi
 }
 
-# Function to run bazel formatting
-function run_bazel_formatting () {
-    printf "Running bazel buildifier to format all bazel BUILD files...\n\n"
+# Function to run clang-tidy, our C++ linter
+function run_clang_tidy() {
+    printf "Running clang-tidy over all files...\n\n"
     cd $BAZEL_ROOT_DIR
-    bazel run //starlark/buildifier:buildifier.fix
+
+    run-clang-tidy -fix -p . '/src/(software|shared)/'
 
     if [[ "$?" != 0 ]]; then
-        printf "\n***Failed to format bazel BUILD files!***\n\n"
-        exit 1
-    else
-        # extra new line to make it look nicer
-        printf "\n"
-    fi
-}
-
-# Function to run ruff python linting and formatting
-function run_ruff() {
-    printf "Running ruff to lint and format Python files...\n\n"
-
-    "$TOOLS_DIR/ruff" check "$BAZEL_ROOT_DIR" --fix && \
-    "$TOOLS_DIR/ruff" format "$BAZEL_ROOT_DIR"
-
-    if [[ "$?" != 0 ]]; then
-        printf "\n***Failed to lint/format Python files!***\n\n"
+        printf "\n***Failed to run clang-tidy over all files!***\n\n"
         exit 1
     fi
 }
@@ -116,23 +139,6 @@ function run_code_spell(){
     fi
 }
 
-function run_md_toc() {
-    printf "Adding table of contents to Markdown files...\n\n"
-    for file in $CURR_DIR/../docs/*.md
-    do
-      "$TOOLS_DIR/md_toc" --in-place --no-list-coherence --skip-lines 1 github "$file"
-    done
-}
-
-function run_git_diff_check(){
-    printf "Checking for merge conflict markers...\n\n"
-    cd $CURR_DIR && git -c "core.whitespace=-trailing-space" --no-pager diff --check
-    if [[ "$?" != 0 ]]; then
-        printf "***Please fix merge conflict markers!***\n\n"
-        exit 1
-    fi
-}
-
 function run_eof_new_line(){
     printf "Adding missing new lines to end of files...\n\n"
 
@@ -144,27 +150,51 @@ function run_eof_new_line(){
     fi
 }
 
-function run_ansible_lint(){
-    printf "Running ansible-lint...\n\n"
+function run_git_diff_check(){
+    printf "Checking for merge conflict markers...\n\n"
+    cd $CURR_DIR && git -c "core.whitespace=-trailing-space" --no-pager diff --check
+    if [[ "$?" != 0 ]]; then
+        printf "***Please fix merge conflict markers!***\n\n"
+        exit 1
+    fi
+}
 
-    "$TOOLS_DIR/ansible_lint" $CURR_DIR/../src/software/embedded/ansible/**/*.yml --fix
+function run_md_toc() {
+    printf "Adding table of contents to Markdown files...\n\n"
+    for file in $CURR_DIR/../docs/*.md
+    do
+      "$TOOLS_DIR/md_toc" --in-place --no-list-coherence --skip-lines 1 github "$file"
+    done
+}
+
+# Function to run ruff python linting and formatting
+function run_ruff() {
+    printf "Running ruff to lint and format Python files...\n\n"
+
+    "$TOOLS_DIR/ruff" check "$BAZEL_ROOT_DIR" --fix && \
+    "$TOOLS_DIR/ruff" format "$BAZEL_ROOT_DIR"
 
     if [[ "$?" != 0 ]]; then
-        printf "\n***Failed to lint and format Ansible files!***\n\n"
+        printf "\n***Failed to lint/format Python files!***\n\n"
         exit 1
     fi
 }
 
 
-# Run formatting
-run_code_spell
-run_clang_format
-run_bazel_formatting
-run_ruff
-run_md_toc
-run_eof_new_line
-run_git_diff_check
+# Run file fixers
 run_ansible_lint
+run_clang_tidy
+run_code_spell
+run_md_toc
+run_ruff
+
+# Run formatters
+run_bazel_formatting
+run_clang_format
+run_eof_new_line
+
+# Run final check
+run_git_diff_check
 
 # Update markers, telling Git hooks that formatting has been done
 # (Per-branch, so switching branches doesn't confuse the hooks)

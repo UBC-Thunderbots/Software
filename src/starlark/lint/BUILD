@@ -53,6 +53,11 @@ py_console_script_binary(
     pkg = "@lint_deps//clang_format",
     script = "clang-format",
 )
+py_console_script_binary(
+    name = "clang_tidy",
+    pkg = "@lint_deps//clang_tidy",
+    script = "clang-tidy",
+)
 
 py_console_script_binary(
     name = "codespell",
