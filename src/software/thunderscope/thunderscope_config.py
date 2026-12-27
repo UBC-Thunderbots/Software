@@ -30,6 +30,7 @@ from software.thunderscope.widget_setup_functions import (
     setup_referee_info,
     setup_robot_error_log_view_widget,
     setup_robot_view,
+    setup_test_selection_widget,
 )
 
 
@@ -654,3 +655,34 @@ def configure_ai_or_diagnostics(
     config = TScopeConfig(proto_unix_io_map=proto_unix_io_map, tabs=tabs)
 
     return config, robot_view.widget
+
+
+def configure_test_mode_view() -> TScopeConfig:
+    proto_unix_io_map = {
+        ProtoUnixIOTypes.BLUE: ProtoUnixIO(),
+        ProtoUnixIOTypes.YELLOW: ProtoUnixIO(),
+        ProtoUnixIOTypes.SIM: ProtoUnixIO(),
+    }
+
+    initialize_application()
+
+    return TScopeConfig(
+        proto_unix_io_map=proto_unix_io_map,
+        tabs=[
+            TScopeTab(
+                name="Test Runner",
+                widgets=[
+                    TScopeWidget(
+                        name="Test Selection",
+                        widget=setup_test_selection_widget(),
+                    ),
+                    TScopeWidget(
+                        name="Field",
+                        widget=setup_gl_widget(ProtoUnixIO(), ProtoUnixIO(), False, 5),
+                        anchor="Test Selection",
+                        position=WidgetPosition.RIGHT,
+                    ),
+                ],
+            )
+        ],
+    )

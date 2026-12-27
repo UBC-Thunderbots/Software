@@ -46,6 +46,7 @@ from software.thunderscope.robot_diagnostics.diagnostics_widget import Diagnosti
 from software.thunderscope.robot_diagnostics.estop_view import EstopView
 from software.thunderscope.robot_diagnostics.robot_error_log import RobotErrorLog
 from software.thunderscope.robot_diagnostics.robot_view import RobotView
+from software.thunderscope.test_selection_widget import TestSelectionWidget
 
 # monkey patches for custom styles
 Dock.updateStyle = dock_style.updateDockStylePatched
@@ -422,3 +423,7 @@ def setup_diagnostics_widget(proto_unix_io: ProtoUnixIO) -> DiagnosticsWidget:
     """
     diagnostics_widget = DiagnosticsWidget(proto_unix_io)
     return diagnostics_widget
+
+
+def setup_test_selection_widget():
+    return TestSelectionWidget()

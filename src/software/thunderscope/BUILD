@@ -94,6 +94,7 @@ py_library(
         "//software:python_bindings.so",
     ],
     deps = [
+        "//software/thunderscope:test_selection_widget",
         "//software/thunderscope/binary_context_managers:game_controller",
         "//software/thunderscope/common:common_widgets",
         "//software/thunderscope/common:fps_widget",
@@ -209,5 +210,15 @@ py_library(
     deps = [
         "//software/thunderscope:constants",
         requirement("pyserial"),
+    ],
+)
+
+py_library(
+    name = "test_selection_widget",
+    srcs = [
+        "test_selection_widget.py",
+    ],
+    deps = [
+        requirement("pyqtgraph"),
     ],
 )

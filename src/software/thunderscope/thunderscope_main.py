@@ -289,7 +289,11 @@ if __name__ == "__main__":
     # Launch Thunderscope with the gameplay-test binaries running, plus a
     # widget to select and run gameplay tests within Thunderscope.
     elif args.test_mode:
-        print("TRYING TO RUN TEST MODE :D")
+        tscope_config = config.configure_test_mode_view()
+        tscope = Thunderscope(
+            config=tscope_config,
+        )
+        tscope.show()
 
     ###########################################################################
     #              AI + Robot Communication + Robot Diagnostics               #
