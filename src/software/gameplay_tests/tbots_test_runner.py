@@ -46,49 +46,19 @@ class TbotsTestRunner:
         self.is_yellow_friendly = is_yellow_friendly
         self.owns_thunderscope = owns_thunderscope
         self.cancel_event = None
-        self.world_buffer = ThreadSafeBuffer(buffer_size=20, protobuf_type=protos.World)
-        self.primitive_set_buffer = ThreadSafeBuffer(
-            buffer_size=1, protobuf_type=protos.PrimitiveSet
-        )
+        self.world_buffer = ThreadSafeBuffer(buffer_size=1, protobuf_type=protos.World)
         self.last_exception = None
-
-        self.ssl_wrapper_buffer = ThreadSafeBuffer(
-            buffer_size=1, protobuf_type=protos.SSL_WrapperPacket
-        )
-        self.robot_status_buffer = ThreadSafeBuffer(
-            buffer_size=1, protobuf_type=protos.RobotStatus
-        )
 
         self._registered_observers = []
 
-        self._register_observer(
-            self.blue_fullsystem_proto_unix_io,
-            protos.SSL_WrapperPacket,
-            self.ssl_wrapper_buffer,
-        )
-        self._register_observer(
-            self.blue_fullsystem_proto_unix_io,
-            protos.RobotStatus,
-            self.robot_status_buffer,
-        )
+        # We'll only use validations with friendly sensor-fused world.
         if self.is_yellow_friendly:
             self._register_observer(
                 self.yellow_fullsystem_proto_unix_io, protos.World, self.world_buffer
             )
-            self._register_observer(
-                self.yellow_fullsystem_proto_unix_io,
-                protos.PrimitiveSet,
-                self.primitive_set_buffer,
-            )
-        # Only validate on the blue worlds
         else:
             self._register_observer(
                 self.blue_fullsystem_proto_unix_io, protos.World, self.world_buffer
-            )
-            self._register_observer(
-                self.blue_fullsystem_proto_unix_io,
-                protos.PrimitiveSet,
-                self.primitive_set_buffer,
             )
 
     def _register_observer(self, proto_unix_io, proto_class, buffer):

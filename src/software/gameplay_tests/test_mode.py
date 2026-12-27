@@ -3,7 +3,6 @@ import threading
 from dataclasses import dataclass, field
 
 import pytest
-
 from software.gameplay_tests import fixture
 from software.gameplay_tests.util import discover_tests
 from software.logger.logger import create_logger
