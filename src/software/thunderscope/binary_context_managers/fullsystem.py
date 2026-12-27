@@ -192,6 +192,11 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
 
         return self
 
+    def restart(self) -> None:
+        """Kill and relaunch the fullsystem process at the same runtime dir."""
+        kill_cmd_if_running(self.generic_command)
+        self.fullsystem_proc = Popen(self.fullsystem_cmd)
+
     def _restart_on_crash_loop(self) -> None:
         """Background loop that relaunches fullsystem if it crashes."""
         while self.should_restart_on_crash:
@@ -224,11 +229,6 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
     def wait_until_ready(self) -> None:
         """Wait until full system has bound all sockets and wired up its observers"""
         wait_for_ready(self.fullsystem_runtime_dir)
-
-    def restart(self) -> None:
-        """Kill and relaunch the fullsystem process at the same runtime dir."""
-        kill_cmd_if_running(self.generic_command)
-        self.fullsystem_proc = Popen(self.fullsystem.split(" "))
 
     def setup_proto_unix_io(self, proto_unix_io: ProtoUnixIO) -> None:
         """Helper to run Fullsystem and attach the appropriate unix senders/listeners

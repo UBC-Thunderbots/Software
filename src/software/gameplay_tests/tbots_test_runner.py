@@ -67,7 +67,9 @@ class TbotsTestRunner:
             self.ssl_wrapper_buffer,
         )
         self._register_observer(
-            self.blue_fullsystem_proto_unix_io, protos.RobotStatus, self.robot_status_buffer
+            self.blue_fullsystem_proto_unix_io,
+            protos.RobotStatus,
+            self.robot_status_buffer,
         )
         if self.is_yellow_friendly:
             self._register_observer(
@@ -85,7 +87,7 @@ class TbotsTestRunner:
             )
             self._register_observer(
                 self.blue_fullsystem_proto_unix_io,
-                PrimitiveSet,
+                protos.PrimitiveSet,
                 self.primitive_set_buffer,
             )
 
