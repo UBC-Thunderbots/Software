@@ -45,6 +45,9 @@ static const double BALL_TO_FRONT_OF_ROBOT_DISTANCE_WHEN_DRIBBLING =
     BALL_MAX_RADIUS_METERS -
     2 * BALL_MAX_RADIUS_METERS * MAX_FRACTION_OF_BALL_COVERED_BY_ROBOT;
 
+// A tolerance less than the distance the chicker travels
+static const double CHICKER_TRAVEL_DISTANCE_TOLERANCE_METERS = 0.04;
+
 // TOML Config Keys
 const std::string ROBOT_ID_CONFIG_KEY                = "robot_id";
 const std::string ROBOT_MULTICAST_CHANNEL_CONFIG_KEY = "channel_id";

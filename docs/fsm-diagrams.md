@@ -500,7 +500,8 @@ direction LR
 StartState --> DribbleFSM : <i>getPossessionAndPivot</i>
 DribbleFSM --> DribbleFSM : <i>getPossessionAndPivot</i>
 DribbleFSM --> KickState
-KickState --> KickState : [!ballKicked]<br><i>kickBall</i>
+KickState --> KickState : [!ballKicked && canKick]<br><i>kickBall</i>
+KickState --> DribbleFSM : [!ballKicked && !canKick]<br><i>getPossessionAndPivot</i>
 KickState --> Terminate:::terminate : [ballKicked]<br><i>SET_STOP_PRIMITIVE_ACTION</i>
 Terminate:::terminate --> Terminate:::terminate : <i>SET_STOP_PRIMITIVE_ACTION</i>
 
