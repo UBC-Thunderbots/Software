@@ -13,8 +13,12 @@
 #include "software/physics/velocity_conversion_util.h"
 
 PrimitiveExecutor::PrimitiveExecutor(
-    const robot_constants::RobotConstants& robot_constants, const RobotId robot_id)
-    : robot_state_(), robot_constants_(robot_constants), robot_id_(robot_id)
+    const robot_constants::RobotConstants& robot_constants, const RobotId robot_id,
+    bool open_loop_position_control)
+    : robot_state_(),
+      robot_constants_(robot_constants),
+      robot_id_(robot_id),
+      open_loop_position_control_(open_loop_position_control)
 {
 }
 
@@ -69,9 +73,18 @@ Vector PrimitiveExecutor::getPrevCommandedVelocity() const
 
 Vector PrimitiveExecutor::stepTargetLinearVelocity(const Duration& delta_time)
 {
-    Vector target_v_global =
-        position_controller_.step(robot_state_.position(), *trajectory_path_,
-                                  time_since_linear_trajectory_creation_, delta_time);
+    Vector target_v_global;
+    if (open_loop_position_control_)
+    {
+        target_v_global = trajectory_path_->getVelocity(
+            time_since_linear_trajectory_creation_.toSeconds());
+    }
+    else
+    {
+        target_v_global =
+            position_controller_.step(robot_state_.position(), *trajectory_path_,
+                                      time_since_linear_trajectory_creation_, delta_time);
+    }
 
     // make sure robot doesn't go faster than max speed (speed is frame-invariant)
     target_v_global = target_v_global.normalize(

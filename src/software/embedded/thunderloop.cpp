@@ -151,7 +151,10 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
     robot_localizer_ = std::make_unique<RobotLocalizer>();
     LOG(INFO) << "THUNDERLOOP: Robot Localizer initialized!";
 
-    primitive_executor_ = std::make_unique<PrimitiveExecutor>(robot_constants, robot_id);
+    const bool open_loop_position_control = static_cast<bool>(
+        std::stoi(toml_config_client_->get(ROBOT_OPEN_LOOP_POSITION_CONTROL_CONFIG_KEY)));
+    primitive_executor_ = std::make_unique<PrimitiveExecutor>(robot_constants, robot_id,
+                                                              open_loop_position_control);
     LOG(INFO) << "THUNDERLOOP: Primitive Executor initialized!";
 
     // Initial version setup

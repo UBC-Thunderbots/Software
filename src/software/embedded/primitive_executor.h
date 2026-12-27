@@ -25,9 +25,11 @@ class PrimitiveExecutor
      *
      * @param robot_constants The constants for the robot using this primitive executor
      * @param robot_id The ID of the robot using this primitive executor
+     * @param open_loop_position_control Whether trajectories should be executed without
+     *                                   position feedback (open loop)
      */
     explicit PrimitiveExecutor(const robot_constants::RobotConstants& robot_constants,
-                               RobotId robot_id);
+                               RobotId robot_id, bool open_loop_position_control);
 
     /**
      * Starts executing a new primitive.
@@ -126,6 +128,8 @@ class PrimitiveExecutor
 
     PositionController position_controller_;
     OrientationController orientation_controller_;
+
+    bool open_loop_position_control_;
 
     // The velocities commanded on the previous step. Used to measure the commanded
     // (tick-to-tick) acceleration

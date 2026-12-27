@@ -7,8 +7,10 @@
 SimulatedRobot::SimulatedRobot(RobotId robot_id,
                                const robot_constants::RobotConstants& robot_constants,
                                bool enable_robot_localizer,
+                               bool enable_open_loop_position_control,
                                const SimulatedRobotSensorNoise& sensor_noise)
-    : primitive_executor_(std::make_unique<PrimitiveExecutor>(robot_constants, robot_id))
+    : primitive_executor_(std::make_unique<PrimitiveExecutor>(
+          robot_constants, robot_id, enable_open_loop_position_control))
 {
     const SimulatedMotorService::NoiseConfig motor_noise{
         .wheel_velocity_stddev_m_per_s =
