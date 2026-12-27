@@ -90,6 +90,9 @@ class SimulatedTestRunner(TbotsTestRunner):
         gc_cmd_with_delay,
     ):
         time_elapsed_s = 0
+        has_eventually_validations = any(
+            len(seq) > 0 for seq in eventually_validation_sequence_set
+        )
 
         while time_elapsed_s < test_timeout_s:
             processing_start_time = time.time()
@@ -160,8 +163,8 @@ class SimulatedTestRunner(TbotsTestRunner):
             if any(len(seq) > 0 for seq in always_validation_sequence_set):
                 # Check that all always validations are always valid
                 validation.check_validation(always_validation_proto_set)
-            else:
-                # If there are no always validations, check eventually validations to end test early
+            elif has_eventually_validations:
+                # If there are eventually validations, check them to end the test early
                 try:
                     validation.check_validation(eventually_validation_proto_set)
                     break
