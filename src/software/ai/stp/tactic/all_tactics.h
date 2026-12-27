@@ -15,3 +15,4 @@
 #include "software/ai/stp/tactic/shadow_enemy/shadow_enemy_tactic.h"
 #include "software/ai/stp/tactic/tactic.h"
 #include "software/ai/stp/tactic/tactic_base.hpp"
+#include "software/ai/stp/tactic/trajectory_test/trajectory_test_tactic.h"

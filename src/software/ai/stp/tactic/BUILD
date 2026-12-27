@@ -31,6 +31,7 @@ cc_library(
         "//software/ai/stp/tactic/pivot_kick:pivot_kick_tactic",
         "//software/ai/stp/tactic/receiver:receiver_tactic",
         "//software/ai/stp/tactic/shadow_enemy:shadow_enemy_tactic",
+        "//software/ai/stp/tactic/trajectory_test:trajectory_test_tactic",
     ],
 )
 
@@ -108,6 +109,22 @@ cc_library(
 )
 
 cc_library(
+    name = "test_trajectory_primitive",
+    srcs = ["test_trajectory_primitive.cpp"],
+    hdrs = [
+        "test_trajectory_primitive.h",
+    ],
+    deps = [
+        ":primitive",
+        "//proto/message_translation:tbots_geometry",
+        "//proto/message_translation:tbots_protobuf",
+        "//software/ai/navigator/trajectory/test_trajectories:figure_eight_trajectory",
+        "//software/ai/navigator/trajectory/test_trajectories:square_trajectory",
+        "//software/ai/navigator/trajectory/test_trajectories:test_trajectory",
+    ],
+)
+
+cc_library(
     name = "move_primitive",
     srcs = ["move_primitive.cpp"],
     hdrs = [
@@ -141,7 +158,12 @@ cc_test(
     deps = [
         ":move_primitive",
         ":stop_primitive",
+        ":test_trajectory_primitive",
+        "//proto/message_translation:tbots_protobuf",
         "//shared/test_util:tbots_gtest_main",
+        "//software/ai/navigator/trajectory/test_trajectories:circle_trajectory",
+        "//software/ai/navigator/trajectory/test_trajectories:figure_eight_trajectory",
+        "//software/ai/navigator/trajectory/test_trajectories:square_trajectory",
         "//software/test_util",
     ],
 )

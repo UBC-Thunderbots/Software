@@ -1,6 +1,7 @@
 #include "software/embedded/primitive_executor.h"
 
 #include <Tracy.hpp>
+#include <google/protobuf/util/message_differencer.h>
 
 #include "proto/message_translation/tbots_geometry.h"
 #include "proto/message_translation/tbots_protobuf.h"
@@ -8,6 +9,7 @@
 #include "proto/primitive/primitive_msg_factory.h"
 #include "proto/tbots_software_msgs.pb.h"
 #include "proto/visualization.pb.h"
+#include "software/ai/navigator/trajectory/bang_bang_trajectory_1d_angular.h"
 #include "software/geom/algorithms/distance.h"
 #include "software/logger/logger.h"
 #include "software/physics/velocity_conversion_util.h"
@@ -27,25 +29,67 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
 
     current_primitive_ = primitive_msg;
 
+    const bool same_test_trajectory =
+        current_primitive_.has_test_trajectory() &&
+        active_test_trajectory_.has_value() &&
+        google::protobuf::util::MessageDifferencer::Equals(
+            active_test_trajectory_.value(),
+            current_primitive_.test_trajectory());
+    if (!current_primitive_.has_test_trajectory())
+    {
+        active_test_trajectory_.reset();
+    }
+
     if (current_primitive_.has_move())
     {
         const auto new_trajectory_path =
             createTrajectoryPathFromParams(current_primitive_.move().xy_traj_params(),
                                            robot_state_.velocity(), robot_constants_);
+        if (new_trajectory_path.has_value())
+        {
+            trajectory_ = std::make_shared<TrajectoryPath>(*new_trajectory_path);
+        }
+        else
+        {
+            trajectory_.reset();
+        }
 
         const auto new_angular_trajectory = createAngularTrajectoryFromParams(
             current_primitive_.move().w_traj_params(), robot_state_.angularVelocity(),
             robot_constants_);
 
-        trajectory_path_ = new_trajectory_path;
         position_controller_.reset();
         time_since_linear_trajectory_creation_ =
             Duration::fromSeconds(VISION_TO_ROBOT_DELAY_S);
 
-        angular_trajectory_ = new_angular_trajectory;
+        angular_trajectory_ =
+            std::make_shared<BangBangTrajectory1DAngular>(new_angular_trajectory);
         orientation_controller_.reset();
         time_since_angular_trajectory_creation_ =
             Duration::fromSeconds(VISION_TO_ROBOT_DELAY_S);
+    }
+    else if (current_primitive_.has_test_trajectory())
+    {
+        // If the received test trajectory has the same parameters as the one we are
+        // already executing, keep advancing it without resetting.
+        if (!same_test_trajectory)
+        {
+            const auto& test_trajectory_proto = current_primitive_.test_trajectory();
+            trajectory_ =
+                createTestTrajectoryFromParams(test_trajectory_proto, robot_constants_);
+            angular_trajectory_ = createTestTrajectoryAngularFromParams(
+                test_trajectory_proto, robot_state_.orientation(), robot_constants_);
+
+            position_controller_.reset();
+            time_since_linear_trajectory_creation_ =
+                Duration::fromSeconds(VISION_TO_ROBOT_DELAY_S);
+
+            orientation_controller_.reset();
+            time_since_angular_trajectory_creation_ =
+                Duration::fromSeconds(VISION_TO_ROBOT_DELAY_S);
+
+            active_test_trajectory_ = test_trajectory_proto;
+        }
     }
 
     const auto update_end = std::chrono::steady_clock::now();
@@ -70,7 +114,7 @@ Vector PrimitiveExecutor::getPrevCommandedVelocity() const
 Vector PrimitiveExecutor::stepTargetLinearVelocity(const Duration& delta_time)
 {
     Vector target_v_global =
-        position_controller_.step(robot_state_.position(), *trajectory_path_,
+        position_controller_.step(robot_state_.position(), *trajectory_,
                                   time_since_linear_trajectory_creation_, delta_time);
 
     // make sure robot doesn't go faster than max speed (speed is frame-invariant)
@@ -160,14 +204,15 @@ TbotsProto::DirectControlPrimitive PrimitiveExecutor::stepPrimitive(
             break;
         }
         case TbotsProto::Primitive::kMove:
+        case TbotsProto::Primitive::kTestTrajectory:
         {
-            if (!trajectory_path_.has_value() || !angular_trajectory_.has_value())
+            if (!trajectory_ || !angular_trajectory_)
             {
                 auto prim = createDirectControlPrimitive(Vector(), AngularVelocity(), 0.0,
                                                          TbotsProto::AutoChipOrKick());
                 output    = prim->direct_control();
-                LOG(INFO)
-                    << "Not moving because trajectory_path_ or angular_trajectory_ is not set";
+                LOG(INFO) << "Not moving because trajectory or angular_trajectory is not "
+                             "set";
                 setPrevCommandedVelocity(Vector(), AngularVelocity());
                 break;
             }
@@ -179,13 +224,21 @@ TbotsProto::DirectControlPrimitive PrimitiveExecutor::stepPrimitive(
             // For debugging:
             // sendLinearMotionToPlotJuggler(local_velocity);
 
-            auto prim = createDirectControlPrimitive(
-                local_velocity, angular_velocity,
-                convertDribblerModeToDribblerSpeed(
-                    current_primitive_.move().dribbler_mode(), robot_constants_),
-                current_primitive_.move().auto_chip_or_kick());
-
-            output = prim->direct_control();
+            if (current_primitive_.has_move())
+            {
+                auto prim = createDirectControlPrimitive(
+                    local_velocity, angular_velocity,
+                    convertDribblerModeToDribblerSpeed(
+                        current_primitive_.move().dribbler_mode(), robot_constants_),
+                    current_primitive_.move().auto_chip_or_kick());
+                output = prim->direct_control();
+            }
+            else
+            {
+                auto prim = createDirectControlPrimitive(local_velocity, angular_velocity,
+                                                         0.0, TbotsProto::AutoChipOrKick());
+                output    = prim->direct_control();
+            }
             break;
         }
         case TbotsProto::Primitive::PRIMITIVE_NOT_SET:

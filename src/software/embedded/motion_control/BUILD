@@ -24,7 +24,7 @@ cc_library(
     deps = [
         ":controller",
         ":pid_controller",
-        "//software/ai/navigator/trajectory:trajectory_path",
+        "//software/ai/navigator/trajectory:trajectory_2d",
         "//software/geom/algorithms",
     ],
 )
@@ -40,7 +40,7 @@ cc_library(
     deps = [
         ":controller",
         ":pid_controller",
-        "//software/ai/navigator/trajectory:bang_bang_trajectory_1d_angular",
+        "//software/ai/navigator/trajectory:trajectory_angular",
         "//software/geom:angle",
         "//software/geom:angular_velocity",
     ],
@@ -72,6 +72,9 @@ cc_test(
     deps = [
         ":position_controller",
         "//shared/test_util:tbots_gtest_main",
+        "//software/ai/navigator/trajectory:bang_bang_trajectory_2d",
+        "//software/ai/navigator/trajectory:kinematic_constraints",
+        "//software/ai/navigator/trajectory:trajectory_path",
     ],
 )
 
@@ -83,5 +86,6 @@ cc_test(
     deps = [
         ":orientation_controller",
         "//shared/test_util:tbots_gtest_main",
+        "//software/ai/navigator/trajectory:bang_bang_trajectory_1d_angular",
     ],
 )

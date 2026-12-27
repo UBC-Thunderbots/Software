@@ -37,15 +37,34 @@ cc_library(
     deps = [
         "//proto:tbots_cc_proto",
         "//proto/primitive:primitive_msg_factory",
+        "//proto/message_translation:tbots_protobuf",
         "//software/ai/navigator/trajectory:bang_bang_trajectory_1d_angular",
-        "//software/ai/navigator/trajectory:trajectory_path",
+        "//software/ai/navigator/trajectory:trajectory_2d",
+        "//software/ai/navigator/trajectory:trajectory_angular",
         "//software/embedded/motion_control:orientation_controller",
         "//software/embedded/motion_control:position_controller",
         "//software/math:math_functions",
         "//software/physics:velocity_conversion_util",
         "//software/time:duration",
         "//software/world:robot_state",
+        "@protobuf//:differencer",
         "@tracy",
+    ],
+)
+
+cc_test(
+    name = "primitive_executor_test",
+    srcs = ["primitive_executor_test.cpp"],
+    deps = [
+        ":primitive_executor",
+        "//proto/message_translation:tbots_geometry",
+        "//shared/test_util:tbots_gtest_main",
+        "//shared:robot_constants",
+        "//software/geom:angle",
+        "//software/geom:point",
+        "//software/geom:vector",
+        "//software/time:duration",
+        "//software/world:robot_state",
     ],
 )
 

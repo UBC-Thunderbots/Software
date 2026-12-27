@@ -3,7 +3,7 @@
 #include "software/geom/algorithms/distance.h"
 
 Vector PositionController::step(const Point& position,
-                                const TrajectoryPath& target_trajectory,
+                                const Trajectory2D& target_trajectory,
                                 Duration elapsed_time, Duration delta_time)
 {
     // feedforward trajectory velocity with small pid control effort
@@ -17,8 +17,13 @@ Vector PositionController::step(const Point& position,
     Vector global_velocity =
         target_trajectory.getVelocity(elapsed_time.toSeconds()) + control_effort;
 
-    // Dampen velocity as we get closer to the destination to reduce jittering
-    if (distance_to_destination < MAX_DAMPENING_VELOCITY_DISTANCE_M)
+    // Dampen velocity as we get closer to the destination at the end of the trajectory
+    // to reduce jittering. The time check prevents damping trajectories (such as loops)
+    // that pass near their destination earlier in the trajectory.
+    const double time_remaining =
+        target_trajectory.getTotalTime() - elapsed_time.toSeconds();
+    if (distance_to_destination < MAX_DAMPENING_VELOCITY_DISTANCE_M &&
+        time_remaining <= MAX_DAMPENING_TIME_REMAINING_S)
     {
         global_velocity *= distance_to_destination / MAX_DAMPENING_VELOCITY_DISTANCE_M;
     }

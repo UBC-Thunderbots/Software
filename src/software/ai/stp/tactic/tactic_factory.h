@@ -56,6 +56,15 @@ std::shared_ptr<Tactic> createTactic(
 std::shared_ptr<Tactic> createTactic(
     const TbotsProto::HaltTactic& tactic_proto,
     std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr);
+std::shared_ptr<Tactic> createTactic(
+    const TbotsProto::CircleTrajectoryTactic& tactic_proto,
+    std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr);
+std::shared_ptr<Tactic> createTactic(
+    const TbotsProto::SquareTrajectoryTactic& tactic_proto,
+    std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr);
+std::shared_ptr<Tactic> createTactic(
+    const TbotsProto::FigureEightTrajectoryTactic& tactic_proto,
+    std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr);
 
 /**
  * Creates the corresponding C++ struct/class from a proto

@@ -11,6 +11,7 @@ package(default_visibility = [
 cc_library(
     name = "kinematic_constraints",
     hdrs = ["kinematic_constraints.h"],
+    visibility = ["//visibility:public"],
 )
 
 cc_library(
@@ -21,9 +22,22 @@ cc_library(
 cc_library(
     name = "trajectory_2d",
     hdrs = ["trajectory_2d.h"],
+    visibility = ["//visibility:public"],
     deps = [
         ":trajectory",
         "//software/geom:point",
+    ],
+)
+
+cc_library(
+    name = "trajectory_angular",
+    hdrs = ["trajectory_angular.h"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":trajectory",
+        "//software/geom:angle",
+        "//software/geom:angular_acceleration",
+        "//software/geom:angular_velocity",
     ],
 )
 
@@ -45,6 +59,7 @@ cc_library(
     visibility = ["//visibility:public"],
     deps = [
         ":bang_bang_trajectory_1d",
+        ":trajectory_angular",
         "//software/geom:angle",
         "//software/geom:angular_acceleration",
         "//software/geom:angular_velocity",

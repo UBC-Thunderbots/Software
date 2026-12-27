@@ -30,6 +30,9 @@ message Tactic
         HaltTactic halt                                     = 14;
         PassDefenderTactic pass_defender                    = 15;
         KickOrChipTactic kick_or_chip                       = 16;
+        CircleTrajectoryTactic circle_trajectory            = 17;
+        SquareTrajectoryTactic square_trajectory            = 18;
+        FigureEightTrajectoryTactic figure_eight_trajectory  = 19;
     }
 }
 
@@ -166,4 +169,34 @@ message KickOrChipTactic
     required Angle kick_or_chip_direction = 2;
     // How the robot will chip or kick the ball
     required AutoChipOrKick auto_chip_or_kick = 3;
+}
+
+message CircleTrajectoryTactic
+{
+    // The center of the circle
+    required Point center = 1;
+    // The radius of the circle in meters
+    required double radius_meters = 2;
+    // How the robot's orientation should follow the circle
+    optional CircleTrajectory.OrientationMode orientation_mode = 3;
+}
+
+message SquareTrajectoryTactic
+{
+    // The center of the square
+    required Point center = 1;
+    // The length of each side of the square in meters
+    required double side_length_meters = 2;
+    // How the robot's orientation should follow the square
+    optional SquareTrajectory.OrientationMode orientation_mode = 3;
+}
+
+message FigureEightTrajectoryTactic
+{
+    // The center of the figure eight
+    required Point center = 1;
+    // The horizontal radius (half-width) of the figure eight in meters
+    required double radius_meters = 2;
+    // How the robot's orientation should follow the figure eight
+    optional FigureEightTrajectory.OrientationMode orientation_mode = 3;
 }
