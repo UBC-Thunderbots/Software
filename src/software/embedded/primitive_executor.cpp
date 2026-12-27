@@ -106,9 +106,19 @@ Vector PrimitiveExecutor::stepTargetLinearVelocity(const Duration& delta_time)
 
 AngularVelocity PrimitiveExecutor::stepTargetAngularVelocity(const Duration& delta_time)
 {
-    auto target_w =
-        orientation_controller_.step(robot_state_.orientation(), *angular_trajectory_,
-                                     time_since_angular_trajectory_creation_, delta_time);
+    AngularVelocity target_w;
+    if (open_loop_position_control_)
+    {
+        target_w = angular_trajectory_->getVelocity(
+            time_since_angular_trajectory_creation_.toSeconds());
+    }
+    else
+    {
+        target_w = orientation_controller_.step(robot_state_.orientation(),
+                                                *angular_trajectory_,
+                                                time_since_angular_trajectory_creation_,
+                                                delta_time);
+    }
 
     // make sure robot doesn't rotate faster than max angular speed
     const double max_speed = robot_constants_.robot_max_ang_speed_rad_per_s;
