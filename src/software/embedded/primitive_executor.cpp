@@ -8,6 +8,10 @@
 #include "proto/primitive/primitive_msg_factory.h"
 #include "proto/tbots_software_msgs.pb.h"
 #include "proto/visualization.pb.h"
+#include "software/embedded/motion_control/open_loop_orientation_controller.h"
+#include "software/embedded/motion_control/open_loop_position_controller.h"
+#include "software/embedded/motion_control/pid_orientation_controller.h"
+#include "software/embedded/motion_control/pid_position_controller.h"
 #include "software/geom/algorithms/distance.h"
 #include "software/logger/logger.h"
 #include "software/physics/velocity_conversion_util.h"
@@ -15,11 +19,18 @@
 PrimitiveExecutor::PrimitiveExecutor(
     const robot_constants::RobotConstants& robot_constants, const RobotId robot_id,
     bool open_loop_position_control)
-    : robot_state_(),
-      robot_constants_(robot_constants),
-      robot_id_(robot_id),
-      open_loop_position_control_(open_loop_position_control)
+    : robot_state_(), robot_constants_(robot_constants), robot_id_(robot_id)
 {
+    if (open_loop_position_control)
+    {
+        position_controller_    = std::make_unique<OpenLoopPositionController>();
+        orientation_controller_ = std::make_unique<OpenLoopOrientationController>();
+    }
+    else
+    {
+        position_controller_    = std::make_unique<PidPositionController>();
+        orientation_controller_ = std::make_unique<PidOrientationController>();
+    }
 }
 
 void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_msg,
@@ -42,12 +53,12 @@ void PrimitiveExecutor::updatePrimitive(const TbotsProto::Primitive& primitive_m
             robot_constants_);
 
         trajectory_path_ = new_trajectory_path;
-        position_controller_.reset();
+        position_controller_->reset();
         time_since_linear_trajectory_creation_ =
             Duration::fromSeconds(VISION_TO_ROBOT_DELAY_S);
 
         angular_trajectory_ = new_angular_trajectory;
-        orientation_controller_.reset();
+        orientation_controller_->reset();
         time_since_angular_trajectory_creation_ =
             Duration::fromSeconds(VISION_TO_ROBOT_DELAY_S);
     }
@@ -73,18 +84,9 @@ Vector PrimitiveExecutor::getPrevCommandedVelocity() const
 
 Vector PrimitiveExecutor::stepTargetLinearVelocity(const Duration& delta_time)
 {
-    Vector target_v_global;
-    if (open_loop_position_control_)
-    {
-        target_v_global = trajectory_path_->getVelocity(
-            time_since_linear_trajectory_creation_.toSeconds());
-    }
-    else
-    {
-        target_v_global =
-            position_controller_.step(robot_state_.position(), *trajectory_path_,
-                                      time_since_linear_trajectory_creation_, delta_time);
-    }
+    Vector target_v_global =
+        position_controller_->step(robot_state_.position(), *trajectory_path_,
+                                   time_since_linear_trajectory_creation_, delta_time);
 
     // make sure robot doesn't go faster than max speed (speed is frame-invariant)
     target_v_global = target_v_global.normalize(
@@ -106,18 +108,9 @@ Vector PrimitiveExecutor::stepTargetLinearVelocity(const Duration& delta_time)
 
 AngularVelocity PrimitiveExecutor::stepTargetAngularVelocity(const Duration& delta_time)
 {
-    AngularVelocity target_w;
-    if (open_loop_position_control_)
-    {
-        target_w = angular_trajectory_->getVelocity(
-            time_since_angular_trajectory_creation_.toSeconds());
-    }
-    else
-    {
-        target_w = orientation_controller_.step(
-            robot_state_.orientation(), *angular_trajectory_,
-            time_since_angular_trajectory_creation_, delta_time);
-    }
+    AngularVelocity target_w = orientation_controller_->step(
+        robot_state_.orientation(), *angular_trajectory_,
+        time_since_angular_trajectory_creation_, delta_time);
 
     // make sure robot doesn't rotate faster than max angular speed
     const double max_speed = robot_constants_.robot_max_ang_speed_rad_per_s;

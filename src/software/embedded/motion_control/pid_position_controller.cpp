@@ -1,10 +1,10 @@
-#include "software/embedded/motion_control/position_controller.h"
+#include "software/embedded/motion_control/pid_position_controller.h"
 
 #include "software/geom/algorithms/distance.h"
 
-Vector PositionController::step(const Point& position,
-                                const TrajectoryPath& target_trajectory,
-                                Duration elapsed_time, Duration delta_time)
+Vector PidPositionController::step(const Point& position,
+                                   const TrajectoryPath& target_trajectory,
+                                   Duration elapsed_time, Duration delta_time)
 {
     // feedforward trajectory velocity with small pid control effort
     const Vector error =
@@ -25,18 +25,18 @@ Vector PositionController::step(const Point& position,
     return global_velocity;
 }
 
-void PositionController::reset()
+void PidPositionController::reset()
 {
     x_pid_.reset();
     y_pid_.reset();
 }
 
-const PidController<double>& PositionController::getXPid() const
+const PidController<double>& PidPositionController::getXPid() const
 {
     return x_pid_;
 }
 
-const PidController<double>& PositionController::getYPid() const
+const PidController<double>& PidPositionController::getYPid() const
 {
     return y_pid_;
 }

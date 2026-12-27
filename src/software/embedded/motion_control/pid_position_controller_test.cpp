@@ -1,4 +1,4 @@
-#include "software/embedded/motion_control/position_controller.h"
+#include "software/embedded/motion_control/pid_position_controller.h"
 
 #include <gtest/gtest.h>
 
@@ -15,7 +15,7 @@
 
 namespace
 {
-const PositionController _position_controller;
+const PidPositionController _position_controller;
 const PidController<double> _x_pid = _position_controller.getXPid();
 const PidController<double> _y_pid = _position_controller.getYPid();
 
@@ -47,7 +47,7 @@ TEST_P(TestStepTrivial, TestStepTrivial)
     const Duration time = Duration::fromSeconds(1.0);
 
     const Vector actual =
-        PositionController().step(input.position, input.trajectory, time, time);
+        PidPositionController().step(input.position, input.trajectory, time, time);
 
     EXPECT_EQ(input.expected, actual);
 }
@@ -151,8 +151,8 @@ TEST_P(TestStepErrorCorrectionOnce, TestStepErrorCorrectionOnce)
     const Duration elapsed_time = Duration::fromSeconds(3.0);
     const Duration delta_time   = Duration::fromSeconds(1.0);
 
-    const Vector actual =
-        PositionController().step(input.position, trajectory, elapsed_time, delta_time);
+    const Vector actual = PidPositionController().step(input.position, trajectory,
+                                                       elapsed_time, delta_time);
 
     EXPECT_EQ(input.expected, actual);
 }
