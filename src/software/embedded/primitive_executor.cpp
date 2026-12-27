@@ -114,10 +114,9 @@ AngularVelocity PrimitiveExecutor::stepTargetAngularVelocity(const Duration& del
     }
     else
     {
-        target_w = orientation_controller_.step(robot_state_.orientation(),
-                                                *angular_trajectory_,
-                                                time_since_angular_trajectory_creation_,
-                                                delta_time);
+        target_w = orientation_controller_.step(
+            robot_state_.orientation(), *angular_trajectory_,
+            time_since_angular_trajectory_creation_, delta_time);
     }
 
     // make sure robot doesn't rotate faster than max angular speed
