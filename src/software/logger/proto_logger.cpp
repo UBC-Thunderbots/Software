@@ -3,24 +3,25 @@
 #include <google/protobuf/message.h>
 #include <zlib.h>
 
-#include <chrono>
 #include <ctime>
-#include <fstream>
+#include <filesystem>
+#include <format>
+#include <functional>
 #include <iomanip>
+#include <iterator>
 #include <optional>
-#include <vector>
+#include <stop_token>
+#include <string>
+#include <thread>
 
 #include "base64.h"
-#include "compat_flags.h"
 #include "shared/constants.h"
 
 ProtoLogger::ProtoLogger(const std::string& log_path,
                          std::function<double()> time_provider,
                          const bool friendly_colour_yellow)
-    : log_path_(log_path),
-      time_provider_(time_provider),
+    : time_provider_(time_provider),
       friendly_colour_yellow_(friendly_colour_yellow),
-      stop_logging_(false),
       buffer_(PROTOBUF_BUFFER_SIZE, true)
 {
     start_time_ = time_provider_();
@@ -30,11 +31,11 @@ ProtoLogger::ProtoLogger(const std::string& log_path,
     std::tm tm    = *std::localtime(&t);
     std::stringstream ss;
     ss << std::put_time(&tm, REPLAY_FILE_TIME_FORMAT.data());
-    log_folder_ = log_path_ + "/" + REPLAY_FILE_PREFIX + ss.str() + "/";
-    fs::create_directories(log_folder_);
+    log_folder_ = log_path + "/" + REPLAY_FILE_PREFIX + ss.str() + "/";
+    std::filesystem::create_directories(log_folder_);
 
     // Start logging in a separate thread
-    log_thread_ = std::thread(&ProtoLogger::logProtobufs, this);
+    log_thread_ = std::jthread([this](auto st) { logProtobufs(st); });
 }
 
 ProtoLogger::~ProtoLogger()
@@ -52,14 +53,14 @@ void ProtoLogger::saveSerializedProto(const std::string& protobuf_type_full_name
     });
 }
 
-void ProtoLogger::logProtobufs()
+void ProtoLogger::logProtobufs(std::stop_token st)
 {
     unsigned int replay_index = 0;
 
-    while (!shouldStopLogging())
+    while (!st.stop_requested())
     {
-        std::string log_file_path =
-            log_folder_ + std::to_string(replay_index) + "." + REPLAY_FILE_EXTENSION;
+        const auto log_file_path =
+            std::format("{}{}.{}", log_folder_, replay_index, REPLAY_FILE_EXTENSION);
 
         gzFile gz_file = gzopen(log_file_path.c_str(), "wb");
         if (!gz_file)
@@ -73,37 +74,36 @@ void ProtoLogger::logProtobufs()
         // Start every replay file with the metadata, which includes the file format
         // version. This allows us to keep backwards compatibility as the replay file
         // format evolves.
-        std::string file_metadata =
-            REPLAY_FILE_VERSION_PREFIX + std::to_string(REPLAY_FILE_VERSION) + "\n";
-        int num_bytes_written = gzwrite(gz_file, file_metadata.c_str(),
-                                        static_cast<unsigned>(file_metadata.size()));
-        if (num_bytes_written != static_cast<int>(file_metadata.size()))
+        const auto file_metadata =
+            std::format("{}{}\n", REPLAY_FILE_VERSION_PREFIX, REPLAY_FILE_VERSION);
+        const int num_bytes_written = gzwrite(
+            gz_file, file_metadata.c_str(), static_cast<unsigned>(file_metadata.size()));
+        if (num_bytes_written != std::ssize(file_metadata))
         {
             std::cerr << "ProtoLogger: Failed to write metadata to log file: "
                       << log_file_path << std::endl;
         }
 
-        while (!shouldStopLogging())
+        while (!st.stop_requested())
         {
-            auto serialized_proto_opt =
-                buffer_.popLeastRecentlyAddedValue(BUFFER_BLOCK_TIMEOUT);
+            const auto serialized_proto_opt = buffer_.popLeastRecentlyAddedValue(st);
             if (!serialized_proto_opt.has_value())
             {
-                // Timed out without getting a new value
-                continue;
+                // Does not have value only when stop has been requested
+                break;
             }
 
             const auto& [proto_full_name, serialized_proto, receive_time_sec] =
                 serialized_proto_opt.value();
 
             // Write the log entry to the file with the format:
-            std::string log_entry =
+            const auto log_entry =
                 createLogEntry(proto_full_name, serialized_proto, receive_time_sec);
-            num_bytes_written = gzwrite(gz_file, log_entry.c_str(),
-                                        static_cast<unsigned>(log_entry.size()));
+            const int num_bytes_written = gzwrite(
+                gz_file, log_entry.c_str(), static_cast<unsigned>(log_entry.size()));
 
             // Check if write was successful
-            if (num_bytes_written != static_cast<int>(log_entry.size()))
+            if (num_bytes_written != std::ssize(log_entry))
             {
                 // Only log every FAILED_LOG_PRINT_FREQUENCY times to avoid
                 // spamming the console if the error persists.
@@ -111,8 +111,7 @@ void ProtoLogger::logProtobufs()
                 {
                     std::cerr << "ProtoLogger: Failed to write " << proto_full_name
                               << " to log file: " << log_file_path << " "
-                              << std::to_string(failed_logs_frequency_counter_)
-                              << " times" << std::endl;
+                              << failed_logs_frequency_counter_ << " times" << std::endl;
                 }
                 failed_logs_frequency_counter_ =
                     (failed_logs_frequency_counter_ + 1) % FAILED_LOG_PRINT_FREQUENCY;
@@ -151,33 +150,9 @@ void ProtoLogger::updateTimeProvider(std::function<double()> time_provider)
     time_provider_ = time_provider;
 }
 
-bool ProtoLogger::shouldStopLogging() const
-{
-    if (!stop_logging_.load())
-    {
-        return false;
-    }
-
-    // If stop_logging_ is true, empty the buffer for up to 0.5 seconds to ensure all
-    // logs are written
-    double curr_time_sec =
-        std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch())
-            .count();
-    return buffer_.empty() || (curr_time_sec - destructor_called_time_sec_) >
-                                  MAX_TIME_TO_EXIT_FULLSYSTEM_SEC;
-}
-
 void ProtoLogger::flushAndStopLogging()
 {
-    destructor_called_time_sec_ =
-        std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch())
-            .count();
-    stop_logging_.store(true);
-
-    if (log_thread_.joinable())
-    {
-        log_thread_.join();
-    }
+    log_thread_.request_stop();
 
     // In blue, print the command to run to watch the replay
     if (friendly_colour_yellow_)
