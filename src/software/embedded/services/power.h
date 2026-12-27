@@ -1,7 +1,6 @@
 #pragma once
 
 #include <atomic>
-#include <fstream>
 #include <thread>
 
 #include "proto/power_frame_msg.pb.h"
@@ -103,7 +102,12 @@ class PowerService
                               TbotsProto::RobotStatus& robot_status);
 
     /**
-     * Returns whether the power supply is currently stable.
+     * Locates the Raspberry Pi undervoltage hwmon alarm file and opens it.
+     */
+    void openUndervoltageAlarm();
+
+    /**
+     * Returns whether the power supply is currently stable (no undervoltage).
      *
      * @return true if the power supply is stable, false otherwise
      */
@@ -126,8 +130,8 @@ class PowerService
     std::atomic<TbotsProto_DribblerControl> dribbler_command_;
     std::unique_ptr<BoostUartCommunication> uart_;
 
-    std::ifstream dmesg_file_;
-    std::ifstream cpu_temp_file_;
+    int undervoltage_alarm_fd_ = -1;
+    int cpu_temp_fd_           = -1;
 
     std::chrono::time_point<std::chrono::steady_clock> last_time_kicker_fired_;
     std::chrono::time_point<std::chrono::steady_clock> last_time_chipper_fired_;
@@ -135,8 +139,10 @@ class PowerService
     // Constants
     const size_t READ_BUFFER_SIZE =
         getMarshalledSize(TbotsProto_PowerStatus TbotsProto_PowerStatus_init_default);
-    const std::string DEVICE_SERIAL_PORT          = "/dev/ttyAMA0";
-    const std::string KERNEL_RING_BUFFER_LOG_PATH = "/usr/bin/dmesg";
+    const std::string DEVICE_SERIAL_PORT             = "/dev/ttyAMA0";
+    const std::string HWMON_ROOT_PATH                = "/sys/class/hwmon";
+    const std::string HWMON_UNDERVOLTAGE_DRIVER_NAME = "rpi_volt";
+    const std::string HWMON_UNDERVOLTAGE_ALARM_FILE  = "in0_lcrit_alarm";
     const std::string CPU_TEMP_FILE_PATH    = "/sys/class/thermal/thermal_zone0/temp";
     static constexpr unsigned int BAUD_RATE = 460800;
 

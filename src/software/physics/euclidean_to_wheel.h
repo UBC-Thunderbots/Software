@@ -14,7 +14,7 @@
  * 1: Y
  * 2: W/Rotation
  */
-typedef Eigen::Vector3d EuclideanSpace_t;
+using EuclideanSpace_t = Eigen::Vector3d;
 
 /**
  * Vector representation of the robot wheel space.
@@ -24,7 +24,7 @@ typedef Eigen::Vector3d EuclideanSpace_t;
  * 2: Back Left
  * 3: Back Right
  */
-typedef Eigen::Vector4d WheelSpace_t;
+using WheelSpace_t = Eigen::Vector4d;
 
 static constexpr int FRONT_RIGHT_WHEEL_SPACE_INDEX = 0;
 static constexpr int FRONT_LEFT_WHEEL_SPACE_INDEX  = 1;

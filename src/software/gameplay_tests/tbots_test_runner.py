@@ -7,6 +7,7 @@ import proto.import_all_protos as protos
 import pytest
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 
+GC_COMMAND_WAIT_S = 0.5
 PAUSE_AFTER_FAIL_DELAY_S = 3
 PROCESS_BUFFER_DELAY_S = 0.01
 
@@ -18,8 +19,8 @@ class TbotsTestRunner:
         self,
         test_name,
         thunderscope,
-        blue_full_system_proto_unix_io,
-        yellow_full_system_proto_unix_io,
+        blue_fullsystem_proto_unix_io,
+        yellow_fullsystem_proto_unix_io,
         gamecontroller,
         is_yellow_friendly=False,
         owns_thunderscope=True,
@@ -28,8 +29,8 @@ class TbotsTestRunner:
 
         :param test_name: The name of the test to run
         :param thunderscope: The Thunderscope to use, None if not used
-        :param blue_full_system_proto_unix_io: The blue full system proto unix io to use
-        :param yellow_full_system_proto_unix_io: The yellow full system proto unix io to use
+        :param blue_fullsystem_proto_unix_io: The blue Fullsystem proto unix io to use
+        :param yellow_fullsystem_proto_unix_io: The yellow Fullsystem proto unix io to use
         :param gamecontroller: The gamecontroller context managed instance
         :param: is_yellow_friendly: if yellow is the friendly team
         :param owns_thunderscope: Whether this runner controls the Thunderscope
@@ -39,8 +40,8 @@ class TbotsTestRunner:
         """
         self.test_name = test_name
         self.thunderscope = thunderscope
-        self.blue_full_system_proto_unix_io = blue_full_system_proto_unix_io
-        self.yellow_full_system_proto_unix_io = yellow_full_system_proto_unix_io
+        self.blue_fullsystem_proto_unix_io = blue_fullsystem_proto_unix_io
+        self.yellow_fullsystem_proto_unix_io = yellow_fullsystem_proto_unix_io
         self.gamecontroller = gamecontroller
         self.is_yellow_friendly = is_yellow_friendly
         self.owns_thunderscope = owns_thunderscope
@@ -129,6 +130,8 @@ class TbotsTestRunner:
             team=team,
             final_ball_placement_point=final_ball_placement_point,
         )
+        # Not guaranteed determinism, but gamecontroller packets are unpredictable
+        time.sleep(GC_COMMAND_WAIT_S)
 
     def set_tactics(
         self,
@@ -144,13 +147,13 @@ class TbotsTestRunner:
         """
         if blue_tactics is not None:
             blue_params = self._create_assigned_tactic_params(blue_tactics)
-            self.blue_full_system_proto_unix_io.send_proto(
+            self.blue_fullsystem_proto_unix_io.send_proto(
                 protos.AssignedTacticPlayControlParams, blue_params
             )
 
         if yellow_tactics is not None:
             yellow_params = self._create_assigned_tactic_params(yellow_tactics)
-            self.yellow_full_system_proto_unix_io.send_proto(
+            self.yellow_fullsystem_proto_unix_io.send_proto(
                 protos.AssignedTacticPlayControlParams, yellow_params
             )
 
@@ -160,10 +163,10 @@ class TbotsTestRunner:
         :param blue_play: the play name for the blue team to use
         :param yellow_play: the play name for the yellow team to use
         """
-        self.blue_full_system_proto_unix_io.send_proto(
+        self.blue_fullsystem_proto_unix_io.send_proto(
             protos.Play, protos.Play(name=blue_play)
         )
-        self.yellow_full_system_proto_unix_io.send_proto(
+        self.yellow_fullsystem_proto_unix_io.send_proto(
             protos.Play, protos.Play(name=yellow_play)
         )
 

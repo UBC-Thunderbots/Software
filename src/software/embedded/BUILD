@@ -98,11 +98,6 @@ cc_binary(
 )
 
 sh_binary(
-    name = "setup_robot_software_deps",
-    srcs = ["setup_robot_software_deps.sh"],
-)
-
-sh_binary(
     name = "setup_openocd_deps",
     srcs = ["setup_openocd_deps.sh"],
 )

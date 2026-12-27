@@ -12,7 +12,7 @@ import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 from software.py_constants import (
     DYNAMIC_PARAMETER_UPDATE_REQUEST_PATH,
-    MAX_TIME_TO_EXIT_FULL_SYSTEM_SEC,
+    MAX_TIME_TO_EXIT_FULLSYSTEM_SEC,
     PLAY_OVERRIDE_PATH,
     PRIMITIVE_PATH,
     REPLAY_BOOKMARK_PATH,
@@ -29,50 +29,52 @@ from software.py_constants import (
     WORLD_PATH,
 )
 from software.thunderscope.binary_context_managers.util import (
+    clear_ready_marker,
     is_cmd_running,
     kill_cmd_if_running,
+    wait_for_ready,
 )
 from software.thunderscope.constants import LogLevels
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 
 
-class FullSystem:
-    """Full System Binary Context Manager"""
+class Fullsystem:
+    """Fullsystem Binary Context Manager"""
 
     def __init__(
         self,
         path_to_binary: str,
-        full_system_runtime_dir: os.PathLike = None,
-        debug_full_system: bool = False,
+        fullsystem_runtime_dir: os.PathLike = None,
+        debug_fullsystem: bool = False,
         friendly_colour_yellow: bool = False,
         should_restart_on_crash: bool = True,
         run_sudo: bool = False,
         running_in_realtime: bool = True,
         log_level: LogLevels = LogLevels.DEBUG,
     ) -> None:
-        """Run FullSystem
+        """Run Fullsystem
 
-        :param path_to_binary: The path of the binary used for this unix full system
-        :param full_system_runtime_dir: The directory to run the blue full_system in
-        :param debug_full_system: Whether to run the full_system in debug mode
-        :param friendly_color_yellow: a argument passed into the unix_full_system binary (--friendly_colour_yellow)
+        :param path_to_binary: The path of the binary used for this unix Fullsystem
+        :param fullsystem_runtime_dir: The directory to run the blue Fullsystem in
+        :param debug_fullsystem: Whether to run the Fullsystem in debug mode
+        :param friendly_color_yellow: a argument passed into the fullsystem_main binary (--friendly_colour_yellow)
         :param should_restart_on_crash: whether or not to restart the program after it has been crashed
-        :param run_sudo: true if we should run full system under sudo
-        :param running_in_realtime: True if we are running fullsystem in realtime, else False
+        :param run_sudo: true if we should run Fullsystem under sudo
+        :param running_in_realtime: True if we are running Fullsystem in realtime, else False
         :param log_level: Minimum g3log level that will be printed (DEBUG|INFO|WARNING|FATAL)
         """
         self.path_to_binary = path_to_binary
-        self.full_system_runtime_dir = full_system_runtime_dir
+        self.fullsystem_runtime_dir = fullsystem_runtime_dir
         self.generic_command = [
             # We keep the path relative to match processes that might have been
             # started in different working directories, but keep the runtime dir
-            # the same as this one so we don't kill other fullsystems
+            # the same as this one so we don't kill other Fullsystems
             self.path_to_binary,
-            "--runtime_dir={}".format(self.full_system_runtime_dir),
+            "--runtime_dir={}".format(self.fullsystem_runtime_dir),
         ]
-        self.debug_full_system = debug_full_system
+        self.debug_fullsystem = debug_fullsystem
         self.friendly_colour_yellow = friendly_colour_yellow
-        self.full_system_proc = None
+        self.fullsystem_proc = None
         self.should_restart_on_crash = should_restart_on_crash
         self.should_run_under_sudo = run_sudo
         self.running_in_realtime = running_in_realtime
@@ -94,35 +96,34 @@ class FullSystem:
         except (subprocess.TimeoutExpired, FileNotFoundError, PermissionError):
             return set()
 
-    def __enter__(self) -> FullSystem:
-        """Enter the full_system context manager.
+    def __enter__(self) -> Fullsystem:
+        """Enter the Fullsystem context manager.
 
         If the debug mode is enabled then the binary is _not_ run and the
         command to debug under gdb is printed. The  context manager will then
         wait for the binary to be launched before continuing.
 
-        :return: full_system context managed instance
+        :return: Fullsystem context managed instance
 
         """
         # Setup unix socket directory
         try:
-            os.makedirs(self.full_system_runtime_dir)
+            os.makedirs(self.fullsystem_runtime_dir)
         except OSError:
             pass
+        clear_ready_marker(self.fullsystem_runtime_dir)
 
         supported_flags = self.discover_supported_flags(self.path_to_binary)
 
-        cmd_parts = [self.path_to_binary]
-        # runtime_dir is always required (core functionality)
-        cmd_parts.append("--runtime_dir={}".format(self.full_system_runtime_dir))
+        self.fullsystem_cmd = self.generic_command
 
         # Optional flags - only add if supported
         if self.friendly_colour_yellow and "friendly_colour_yellow" in supported_flags:
-            cmd_parts.append("--friendly_colour_yellow")
+            self.fullsystem_cmd.append("--friendly_colour_yellow")
         if not self.running_in_realtime and "ci" in supported_flags:
-            cmd_parts.append("--ci")
+            self.fullsystem_cmd.append("--ci")
         if "log_level" in supported_flags:
-            cmd_parts.append("--log_level={}".format(self.log_level.value))
+            self.fullsystem_cmd.append("--log_level={}".format(self.log_level.value))
 
         # Log supported flags info based on importance level
         if supported_flags:
@@ -134,23 +135,21 @@ class FullSystem:
                 )
             )
 
-        self.full_system = " ".join(cmd_parts)
-
         if self.should_run_under_sudo:
             if not is_cmd_running(self.generic_command):
                 logging.info(
                     (
                         f"""
 Run Fullsystem under sudo ==============
-1. Build the full system:
+1. Build Fullsystem:
 
-./tbots.py build unix_full_system
+./tbots.py build fullsystem_main
 
 2. Run the following binaries from src to run under sudo:
 
-sudo bazel-bin/{self.full_system}
+sudo bazel-bin/{" ".join(self.fullsystem_cmd)}
 
-3. Rerun this binary once the fullsystem is running
+3. Rerun this binary once the Fullsystem is running
 """
                     )
                 )
@@ -159,7 +158,7 @@ sudo bazel-bin/{self.full_system}
                 while True:
                     time.sleep(1)
 
-        elif self.debug_full_system:
+        elif self.debug_fullsystem:
             # We don't want to check the exact command because this binary could
             # be debugged from clion or somewhere other than gdb
             if not is_cmd_running(self.generic_command):
@@ -168,13 +167,13 @@ sudo bazel-bin/{self.full_system}
                         f"""
 
 Debugging Fullsystem ==============
-1. Build the full system in debug mode:
+1. Build Fullsystem in debug mode:
 
-./tbots.py -d build unix_full_system
+./tbots.py -d build fullsystem_main
 
-2. Run the following binaries from src to debug full system:
+2. Run the following binaries from src to debug Fullsystem:
 
-gdb --args bazel-bin/{self.full_system}
+gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
 
 3. Rerun this binary once the gdb instance is setup
 """
@@ -187,7 +186,7 @@ gdb --args bazel-bin/{self.full_system}
 
         else:
             kill_cmd_if_running(self.generic_command)
-            self.full_system_proc = Popen(self.full_system.split(" "))
+            self.fullsystem_proc = Popen(self.fullsystem_cmd)
             if self.should_restart_on_crash:
                 self.thread.start()
 
@@ -197,13 +196,13 @@ gdb --args bazel-bin/{self.full_system}
         """Background loop that relaunches full_system if it crashes."""
         while self.should_restart_on_crash:
             if not is_cmd_running(self.generic_command):
-                self.full_system_proc = Popen(self.full_system.split(" "))
-                logging.info("FullSystem has restarted.")
+                self.fullsystem_proc = Popen(self.fullsystem_cmd)
+                logging.info("Fullsystem has restarted.")
 
             time.sleep(1)
 
     def __exit__(self, type, value, traceback) -> None:
-        """Exit the full_system context manager.
+        """Exit the Fullsystem context manager.
 
         :param type: The type of exception that was raised
         :param value: The exception that was raised
@@ -211,18 +210,20 @@ gdb --args bazel-bin/{self.full_system}
         """
         self.should_restart_on_crash = False
 
-        if self.full_system_proc:
-            # It's important to terminate full system instead of killing
+        if self.fullsystem_proc:
+            # It's important to terminate Fullsystem instead of killing
             # it to allow it to clean up its resources.
-            self.full_system_proc.terminate()
+            self.fullsystem_proc.terminate()
 
             # Kill the process if it doesn't exit in the given time plus some buffer.
             try:
-                self.full_system_proc.wait(
-                    timeout=MAX_TIME_TO_EXIT_FULL_SYSTEM_SEC + 0.1
-                )
+                self.fullsystem_proc.wait(timeout=MAX_TIME_TO_EXIT_FULLSYSTEM_SEC + 0.1)
             except TimeoutExpired:
-                self.full_system_proc.kill()
+                self.fullsystem_proc.kill()
+
+    def wait_until_ready(self) -> None:
+        """Wait until full system has bound all sockets and wired up its observers"""
+        wait_for_ready(self.fullsystem_runtime_dir)
 
     def restart(self) -> None:
         """Kill and relaunch the full_system process at the same runtime dir."""
@@ -230,11 +231,11 @@ gdb --args bazel-bin/{self.full_system}
         self.full_system_proc = Popen(self.full_system.split(" "))
 
     def setup_proto_unix_io(self, proto_unix_io: ProtoUnixIO) -> None:
-        """Helper to run full system and attach the appropriate unix senders/listeners
+        """Helper to run Fullsystem and attach the appropriate unix senders/listeners
 
-        :param proto_unix_io: The unix io to setup for this full_system instance
+        :param proto_unix_io: The unix io to setup for this Fullsystem instance
         """
-        # Setup LOG(VISUALIZE) handling from full system. We set from_log_visualize
+        # Setup LOG(VISUALIZE) handling from Fullsystem. We set from_log_visualize
         # to true to decode from base64.
         for proto_class in [
             protos.PathVisualization,
@@ -248,24 +249,24 @@ gdb --args bazel-bin/{self.full_system}
             protos.BallPlacementVisualization,
         ]:
             proto_unix_io.attach_unix_receiver(
-                runtime_dir=self.full_system_runtime_dir,
+                runtime_dir=self.fullsystem_runtime_dir,
                 proto_class=proto_class,
                 from_log_visualize=True,
             )
 
         proto_unix_io.attach_unix_receiver(
-            self.full_system_runtime_dir, "/log", protos.RobotLog
+            self.fullsystem_runtime_dir, "/log", protos.RobotLog
         )
 
-        # Outputs from full_system
+        # Outputs from Fullsystem
         proto_unix_io.attach_unix_receiver(
-            self.full_system_runtime_dir, WORLD_PATH, protos.World
+            self.fullsystem_runtime_dir, WORLD_PATH, protos.World
         )
         proto_unix_io.attach_unix_receiver(
-            self.full_system_runtime_dir, PRIMITIVE_PATH, protos.PrimitiveSet
+            self.fullsystem_runtime_dir, PRIMITIVE_PATH, protos.PrimitiveSet
         )
 
-        # Inputs to full_system
+        # Inputs to Fullsystem
         for arg in [
             (ROBOT_STATUS_PATH, protos.RobotStatus),
             (SSL_WRAPPER_PATH, protos.SSL_WrapperPacket),
@@ -281,4 +282,4 @@ gdb --args bazel-bin/{self.full_system}
             (REPLAY_BOOKMARK_PATH, protos.ReplayBookmark),
             (SIMULATOR_STATE_PATH, SimulatorState),
         ]:
-            proto_unix_io.attach_unix_sender(self.full_system_runtime_dir, *arg)
+            proto_unix_io.attach_unix_sender(self.fullsystem_runtime_dir, *arg)

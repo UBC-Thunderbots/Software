@@ -40,10 +40,9 @@ std::unique_ptr<TbotsProto::PrimitiveSet> Play::get(
         ZoneNamedN(_tracy_tactics, "Play: Get Tactics from Play", true);
 
         updateTactics(PlayUpdate(
-            world_ptr, num_tactics,
-            [&priority_tactics](PriorityTacticVector new_tactics)
-            { priority_tactics = std::move(new_tactics); },
-            inter_play_communication, set_inter_play_communication_fun));
+            world_ptr, num_tactics, [&priority_tactics](PriorityTacticVector new_tactics)
+            { priority_tactics = std::move(new_tactics); }, inter_play_communication,
+            set_inter_play_communication_fun));
     }
 
     auto primitives_to_run = std::make_unique<TbotsProto::PrimitiveSet>();
@@ -84,6 +83,9 @@ std::unique_ptr<TbotsProto::PrimitiveSet> Play::get(
             {
                 robot_trajectories.erase(goalie_robot_id);
             }
+
+            *(primitive_proto->mutable_robot_state()) =
+                *createRobotStateProto(goalie_robot.value());
 
             primitives_to_run->mutable_robot_primitives()->insert(
                 {goalie_robot_id, *primitive_proto});
@@ -214,7 +216,7 @@ Play::assignTactics(const WorldPtr& world_ptr, TacticVector tactic_vector,
     {
         for (size_t col = 0; col < num_cols; col++)
         {
-            Robot robot                    = robots_to_assign.at(row);
+            const Robot& robot             = robots_to_assign.at(row);
             std::shared_ptr<Tactic> tactic = tactic_vector.at(col);
             auto primitives                = primitive_sets.at(col);
             CHECK(primitives.contains(robot.id()))
@@ -266,7 +268,8 @@ Play::assignTactics(const WorldPtr& world_ptr, TacticVector tactic_vector,
             auto val = matrix(row, col);
             if (val == 0)
             {
-                RobotId robot_id = robots_to_assign.at(row).id();
+                const Robot& robot     = robots_to_assign.at(row);
+                const RobotId robot_id = robot.id();
                 current_tactic_robot_id_assignment.emplace(tactic_vector.at(col),
                                                            robot_id);
                 tactic_vector.at(col)->setLastExecutionRobot(robot_id);
@@ -295,13 +298,15 @@ Play::assignTactics(const WorldPtr& world_ptr, TacticVector tactic_vector,
                     robot_trajectories.erase(robot_id);
                 }
 
+                *(primitive_proto->mutable_robot_state()) = *createRobotStateProto(robot);
+
                 primitives_to_run->mutable_robot_primitives()->insert(
                     {robot_id, *primitive_proto});
                 remaining_robots.erase(
-                    std::remove_if(remaining_robots.begin(), remaining_robots.end(),
-                                   [robots_to_assign, row](const Robot& robot) {
-                                       return robot.id() == robots_to_assign.at(row).id();
-                                   }),
+                    std::remove_if(
+                        remaining_robots.begin(), remaining_robots.end(),
+                        [robots_to_assign, row](const Robot& robot)
+                        { return robot.id() == robots_to_assign.at(row).id(); }),
                     remaining_robots.end());
 
                 primitives[robot_id]->getVisualizationProtos(obstacle_list,

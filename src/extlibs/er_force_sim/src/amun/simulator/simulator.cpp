@@ -209,7 +209,7 @@ static bool checkCameraID(const int cameraId, const btVector3& p,
         // distributed normally)
         float distance = std::abs(cameraPositions[i].x() - p.x()) +
                          std::abs(cameraPositions[i].y() - p.y());
-        minDistance = std::min(minDistance, distance);
+        minDistance    = std::min(minDistance, distance);
         if (i == cameraId)
         {
             ownDistance = distance;

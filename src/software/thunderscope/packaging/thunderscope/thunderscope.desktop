@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Thunderscope
+Comment=Thunderbots visualization and debugging tool
+Exec="@BUNDLE_DIR@/launcher"
+Path=@BUNDLE_DIR@
+Icon=thunderscope
+Terminal=false
+Categories=Development;Engineering;
+StartupNotify=true

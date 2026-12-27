@@ -30,7 +30,7 @@ BOOST_GEOMETRY_REGISTER_POINT_2D_GET_SET(Point, double, cs::cartesian, x, y, set
 template <>
 struct boost::polygon::geometry_concept<Point>
 {
-    typedef point_concept type;
+    using type = point_concept;
 };
 template <>
 struct boost::polygon::point_traits<Point>

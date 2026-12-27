@@ -6,12 +6,6 @@
 #include "software/geom/rectangle.h"
 #include "software/util/make_enum/make_enum.hpp"
 
-typedef enum
-{
-    POS_X,  // positive X side according to vision
-    NEG_X   // negative X side
-} FieldSide;
-
 /**
  * Exposes the dimensions of various parts of the field.
  *

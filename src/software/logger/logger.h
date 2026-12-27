@@ -75,19 +75,10 @@ class LoggerSingleton
                     const bool reduce_repetition, const LEVELS minimum_log_level)
     {
         logWorker = g3::LogWorker::createLogWorker();
-        // Default locations
-        // Full system: bazel-out/k8-fastbuild/bin/software/full_system.runfiles/__main__/
-        // Robot diagnostics:
-        // bazel-out/k8-fastbuild/bin/software/gui/robot_diagnostics/robot_diagnostics_main.runfiles/__main__/
-        // Standalone Simulator:
-        // bazel-out/k8-fastbuild/bin/software/simulation/standalone_simulator_main.runfiles/__main__/
-        // Simulated
-        // tests:bazel-out/k8-fastbuild/bin/software/gameplay_tests/TEST_NAME.runfiles/__main__/
-        //   where TEST_NAME is the name of the simulated test
 
-        // Log locations can also be defined by setting the --logging_dir command-line
-        // arg. Note: log locations are defaulted to the bazel-out folder due to Bazel's
-        // hermetic build principles
+        // Log locations can be defined by setting the --logging_dir command-line arg.
+        // Note: log locations are defaulted to the bazel-out folder due to Bazel's
+        // hermetic build principles.
 
         // if log dir doesn't exist, create it
         if (!fs::exists(runtime_dir))

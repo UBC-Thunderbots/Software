@@ -142,6 +142,20 @@ http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "ht
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
 
 http_archive(
+    name = "ansible_posix",
+    build_file = "@//extlibs:ansible_posix.bzl",
+    # Relocate collection to ansible_collections/ansible/posix so that
+    # ansible's collection loader can find it
+    patch_cmds = [
+        "mkdir -p ansible_collections/ansible/posix",
+        "mv plugins meta galaxy.yml ansible_collections/ansible/posix/",
+    ],
+    sha256 = "e60c51de6799c468bd1899940b012dcc46f264a266af48707c5dd43270d7f9ef",
+    strip_prefix = "ansible.posix-1.6.2",
+    urls = ["https://github.com/ansible-collections/ansible.posix/archive/refs/tags/1.6.2.tar.gz"],
+)
+
+http_archive(
     name = "tigers_autoref",
     build_file = "@//extlibs:tigers_autoref.bzl",
     sha256 = "31bc916126e262093d539a15a60418e3b54712ba6525f4758adc7ff3109e8ed6",
@@ -235,6 +249,10 @@ archive_override(
 http_archive(
     name = "bullet",
     build_file = "@//extlibs:bullet.bzl",
+    # The tarball's top-level `VERSION` file (CMake's project version) shadows
+    # libc++'s <version> header because Bazel puts external repo roots on the
+    # include path. It isn't used by the Bazel build, so we delete it for clangd lsp to work.
+    patch_cmds = ["rm -f version"],
     sha256 = "0af974ece80e528182ac47a0c0b1506b5aeeb570fdb7d4fd7044efe67babc7a1",
     strip_prefix = "bullet3-272c7099d3ba8ac9e8c142e361e8d4cf5d91b8f2",
     url = "https://github.com/bulletphysics/bullet3/archive/272c7099d3ba8ac9e8c142e361e8d4cf5d91b8f2.tar.gz",
@@ -251,9 +269,9 @@ http_archive(
 http_archive(
     name = "tracy",
     build_file = "@//extlibs:tracy.bzl",
-    sha256 = "c24ce6179df7efb8a114fe409d197e26e4b937c6fc1258bea15840b15b1f79ff",
-    strip_prefix = "tracy-37aff70dfa50cf6307b3fee6074d627dc2929143",
-    url = "https://github.com/wolfpld/tracy/archive/37aff70dfa50cf6307b3fee6074d627dc2929143.tar.gz",
+    sha256 = "12e847c3a50e4dba3f7d05d3b0abce4c8d635fec979b6ba9395ce8e863d96dec",
+    strip_prefix = "tracy-f2a4f2529e7e71844c9e434b877770a21ecf7587",
+    url = "https://github.com/wolfpld/tracy/archive/f2a4f2529e7e71844c9e434b877770a21ecf7587.tar.gz",
 )
 
 http_archive(
@@ -346,19 +364,7 @@ arm_toolchain = use_extension("@toolchains_arm_gnu//:extensions.bzl", "arm_toolc
 arm_toolchain.arm_none_eabi()
 use_repo(arm_toolchain, "arm_none_eabi")
 
-register_toolchains("//toolchains/stm:motor_board_toolchain")
-
-##############################################
-# New local repos for our toolchains/compilers
-##############################################
-new_local_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:local.bzl", "new_local_repository")
-
-# libclang-dev is installed into the system through setup_software.sh
-new_local_repository(
-    name = "libclang",
-    build_file = "@//extlibs:libclang.bzl",
-    path = "/usr/lib/llvm-6.0/",
-)
+register_toolchains("//toolchains:motor_board_toolchain")
 
 ##############################################
 # Workarounds and Fixes Below (hacks)

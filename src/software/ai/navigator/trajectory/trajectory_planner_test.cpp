@@ -50,7 +50,7 @@ class TrajectoryPlannerTest : public testing::Test
             double t_sec = i *
                            std::min(trajectory.getTotalTime(), MAX_COLLISION_CHECK_TIME) /
                            NUM_SUB_POINTS;
-            Point pos = trajectory.getPosition(t_sec);
+            Point pos    = trajectory.getPosition(t_sec);
             for (const ObstaclePtr& obstacle : obstacles)
             {
                 ASSERT_FALSE(obstacle->contains(pos))

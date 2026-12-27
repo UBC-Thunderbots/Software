@@ -321,7 +321,7 @@ def test_passing_receive_speed(
         (
             tbots_cpp.Point(0.8, 0),
             tbots_cpp.Vector(0.0, 0.0),
-            tbots_cpp.Point(1, 0),
+            tbots_cpp.Point(1, -0.5),
             [tbots_cpp.Point(2.5, 2.5), tbots_cpp.Point(-1, 0)],
             [tbots_cpp.Angle.half(), tbots_cpp.Angle.zero()],
             [],

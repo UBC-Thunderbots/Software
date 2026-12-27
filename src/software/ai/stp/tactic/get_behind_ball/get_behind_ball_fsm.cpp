@@ -5,7 +5,7 @@
 
 GetBehindBallFSM::GetBehindBallFSM(
     std::shared_ptr<const TbotsProto::AiConfig> ai_config_ptr)
-    : TacticFSM<GetBehindBallFSM>(ai_config_ptr){};
+    : TacticFSM<GetBehindBallFSM>(ai_config_ptr) {};
 
 void GetBehindBallFSM::updateMove(const Update& event)
 {

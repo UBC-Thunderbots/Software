@@ -21,7 +21,11 @@ from software.logger.logger import create_logger
 from software.thunderscope.binary_context_managers.full_system import FullSystem
 from software.thunderscope.binary_context_managers.game_controller import Gamecontroller
 from software.thunderscope.binary_context_managers.simulator import Simulator
-from software.thunderscope.constants import EstopMode, IndividualRobotMode
+from software.thunderscope.constants import (
+    EstopMode,
+    IndividualRobotMode,
+    RuntimeManagerConstants,
+)
 from software.thunderscope.estop_helpers import get_estop_config
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.robot_communication import RobotCommunication
@@ -139,8 +143,8 @@ def simulated_session(args, runtime_subpath):
     :yields: A SessionContext with the live ProtoUnixIOs and gamecontroller.
     """
     simulator_proto_unix_io = ProtoUnixIO()
-    yellow_full_system_proto_unix_io = ProtoUnixIO()
-    blue_full_system_proto_unix_io = ProtoUnixIO()
+    yellow_fullsystem_proto_unix_io = ProtoUnixIO()
+    blue_fullsystem_proto_unix_io = ProtoUnixIO()
 
     with (
         Simulator(
@@ -204,8 +208,8 @@ def field_session(args, runtime_subpath):
         robot communication, and estop mode.
     """
     simulator_proto_unix_io = ProtoUnixIO()
-    yellow_full_system_proto_unix_io = ProtoUnixIO()
-    blue_full_system_proto_unix_io = ProtoUnixIO()
+    yellow_fullsystem_proto_unix_io = ProtoUnixIO()
+    blue_fullsystem_proto_unix_io = ProtoUnixIO()
 
     debug_full_sys = args.debug_blue_full_system
     runtime_dir = f"{args.blue_full_system_runtime_dir}/{runtime_subpath}"
@@ -221,10 +225,10 @@ def field_session(args, runtime_subpath):
     )
 
     with (
-        FullSystem(
-            "software/unix_full_system",
-            full_system_runtime_dir=runtime_dir,
-            debug_full_system=debug_full_sys,
+        Fullsystem(
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
+            fullsystem_runtime_dir=runtime_dir,
+            debug_fullsystem=debug_fullsystem,
             friendly_colour_yellow=args.run_yellow,
             should_restart_on_crash=False,
         ) as friendly_fs,
@@ -236,7 +240,7 @@ def field_session(args, runtime_subpath):
         WifiCommunicationManager(
             current_proto_unix_io=friendly_proto_unix_io,
             multicast_channel=getRobotMulticastChannel(args.channel),
-            should_setup_full_system=True,
+            should_setup_fullsystem=True,
             interface=args.interface,
             referee_port=gamecontroller.get_referee_port()
             if gamecontroller
@@ -252,8 +256,8 @@ def field_session(args, runtime_subpath):
         friendly_fs.setup_proto_unix_io(friendly_proto_unix_io)
 
         gamecontroller.setup_proto_unix_io(
-            blue_full_system_proto_unix_io=blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io=yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=simulator_proto_unix_io,
         )
 

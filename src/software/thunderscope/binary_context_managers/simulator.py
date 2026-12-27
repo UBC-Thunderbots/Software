@@ -11,7 +11,7 @@ from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 from software.py_constants import (
     BLUE_PRIMITIVE_SET,
     BLUE_ROBOT_STATUS_PATH,
-    BLUE_SSL_WRAPPER_PATH,
+    BLUE_SENSOR_PROTO_PATH,
     BLUE_WORLD_PATH,
     SIMULATION_TICK_PATH,
     SIMULATOR_STATE_PATH,
@@ -20,12 +20,14 @@ from software.py_constants import (
     WORLD_STATE_RECEIVED_TRIGGER_PATH,
     YELLOW_PRIMITIVE_SET,
     YELLOW_ROBOT_STATUS_PATH,
-    YELLOW_SSL_WRAPPER_PATH,
+    YELLOW_SENSOR_PROTO_PATH,
     YELLOW_WORLD_PATH,
 )
 from software.thunderscope.binary_context_managers.util import (
+    clear_ready_marker,
     is_cmd_running,
     kill_cmd_if_running,
+    wait_for_ready,
 )
 from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
@@ -76,6 +78,7 @@ class Simulator:
             os.makedirs(self.simulator_runtime_dir)
         except OSError:
             pass
+        clear_ready_marker(self.simulator_runtime_dir)
 
         simulator_command = "software/er_force_simulator_main --runtime_dir={}".format(
             self.simulator_runtime_dir
@@ -120,7 +123,7 @@ gdb --args bazel-bin/{simulator_command}
         return self
 
     def __exit__(self, type, value, traceback) -> None:
-        """Exit the full_system context manager.
+        """Exit the Fullsystem context manager.
 
         :param type: The type of exception that was raised
         :param value: The exception that was raised
@@ -138,15 +141,15 @@ gdb --args bazel-bin/{simulator_command}
     def setup_proto_unix_io(
         self,
         simulator_proto_unix_io: ProtoUnixIO,
-        blue_full_system_proto_unix_io: ProtoUnixIO,
-        yellow_full_system_proto_unix_io: ProtoUnixIO,
+        blue_fullsystem_proto_unix_io: ProtoUnixIO,
+        yellow_fullsystem_proto_unix_io: ProtoUnixIO,
         autoref_proto_unix_io: ProtoUnixIO = None,
     ) -> None:
         """Setup the proto unix io for the simulator
 
         :param simulator_proto_unix_io: The proto unix io of the simulator.
-        :param blue_full_system_proto_unix_io: The proto unix io of the blue full system.
-        :param yellow_full_system_proto_unix_io: The proto unix io of the yellow full system.
+        :param blue_fullsystem_proto_unix_io: The proto unix io of the blue Fullsystem.
+        :param yellow_fullsystem_proto_unix_io: The proto unix io of the yellow Fullsystem.
         :param autoref_proto_unix_io: the proto unix io for the autoref
         """
         # inputs to er_force_simulator_main
@@ -162,37 +165,37 @@ gdb --args bazel-bin/{simulator_command}
             protos.WorldStateReceivedTrigger,
         )
 
-        # setup blue full system unix io
+        # setup blue Fullsystem unix io
         for arg in [
             (BLUE_WORLD_PATH, protos.World),
             (BLUE_PRIMITIVE_SET, protos.PrimitiveSet),
         ]:
-            blue_full_system_proto_unix_io.attach_unix_sender(
+            blue_fullsystem_proto_unix_io.attach_unix_sender(
                 self.simulator_runtime_dir, *arg
             )
 
         for arg in [
-            (BLUE_SSL_WRAPPER_PATH, protos.SSL_WrapperPacket),
+            (BLUE_SENSOR_PROTO_PATH, protos.SensorProto),
             (BLUE_ROBOT_STATUS_PATH, protos.RobotStatus),
         ]:
-            blue_full_system_proto_unix_io.attach_unix_receiver(
+            blue_fullsystem_proto_unix_io.attach_unix_receiver(
                 self.simulator_runtime_dir, *arg
             )
 
-        # setup yellow full system unix io
+        # setup yellow Fullsystem unix io
         for arg in [
             (YELLOW_WORLD_PATH, protos.World),
             (YELLOW_PRIMITIVE_SET, protos.PrimitiveSet),
         ]:
-            yellow_full_system_proto_unix_io.attach_unix_sender(
+            yellow_fullsystem_proto_unix_io.attach_unix_sender(
                 self.simulator_runtime_dir, *arg
             )
 
         for arg in [
-            (YELLOW_SSL_WRAPPER_PATH, protos.SSL_WrapperPacket),
+            (YELLOW_SENSOR_PROTO_PATH, protos.SensorProto),
             (YELLOW_ROBOT_STATUS_PATH, protos.RobotStatus),
         ]:
-            yellow_full_system_proto_unix_io.attach_unix_receiver(
+            yellow_fullsystem_proto_unix_io.attach_unix_receiver(
                 self.simulator_runtime_dir, *arg
             )
 
@@ -205,12 +208,12 @@ gdb --args bazel-bin/{simulator_command}
         )
         simulator_proto_unix_io.register_observer(SimulatorState, forward_buffer)
 
-        # TODO(#4053): Drop this thread once Simulator has the full-system runtime dirs.
+        # TODO(#4053): Drop this thread once Simulator has the Fullsystem runtime dirs.
         def forward_simulator_state() -> None:
             while True:
                 msg = forward_buffer.get(block=True, return_cached=False)
-                blue_full_system_proto_unix_io.send_proto(SimulatorState, msg)
-                yellow_full_system_proto_unix_io.send_proto(SimulatorState, msg)
+                blue_fullsystem_proto_unix_io.send_proto(SimulatorState, msg)
+                yellow_fullsystem_proto_unix_io.send_proto(SimulatorState, msg)
 
         Thread(target=forward_simulator_state, daemon=True).start()
 

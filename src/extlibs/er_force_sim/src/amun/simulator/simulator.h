@@ -50,7 +50,7 @@ struct SimulatorData;
 class camun::simulator::Simulator
 {
    public:
-    typedef std::map<unsigned int, std::unique_ptr<SimRobot>> RobotMap;
+    using RobotMap = std::map<unsigned int, std::unique_ptr<SimRobot>>;
 
     /**
      * Creates a simulator with the given set up
@@ -142,7 +142,7 @@ class camun::simulator::Simulator
 
     std::map<size_t, unsigned int> m_lastFrameNumber;
 
-    std::mt19937 rand_shuffle_src = std::mt19937(std::random_device()());
+    std::mt19937 rand_shuffle_src = std::mt19937(0);
 };
 
 

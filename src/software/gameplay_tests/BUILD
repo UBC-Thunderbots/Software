@@ -28,7 +28,7 @@ py_library(
         "//software/thunderscope:config",
         "//software/thunderscope:constants",
         "//software/thunderscope:time_provider",
-        "//software/thunderscope/binary_context_managers:full_system",
+        "//software/thunderscope/binary_context_managers:fullsystem",
         "//software/thunderscope/binary_context_managers:game_controller",
         "//software/thunderscope/binary_context_managers:simulator",
     ],
@@ -47,7 +47,7 @@ py_library(
         "//proto:import_all_protos",
         "//software/logger:py_logger",
         "//software/thunderscope",
-        "//software/thunderscope/binary_context_managers:full_system",
+        "//software/thunderscope/binary_context_managers:fullsystem",
         "//software/thunderscope/binary_context_managers:game_controller",
         "//software/thunderscope/binary_context_managers:simulator",
         requirement("pytest"),
@@ -84,7 +84,7 @@ py_library(
         "//software/thunderscope",
         "//software/thunderscope:estop_helpers",
         "//software/thunderscope:robot_communication",
-        "//software/thunderscope/binary_context_managers:full_system",
+        "//software/thunderscope/binary_context_managers:fullsystem",
         "//software/thunderscope/binary_context_managers:game_controller",
         "//software/thunderscope/binary_context_managers:simulator",
         requirement("pytest"),
@@ -115,6 +115,20 @@ py_library(
     ],
     deps = [
         "//software/thunderscope:qt_dependency_bootstrap",
+        requirement("pytest"),
+    ],
+)
+
+py_test(
+    name = "determinism_test",
+    timeout = "long",
+    srcs = ["determinism_test.py"],
+    deps = [
+        ":util",
+        "//software:conftest",
+        "//software/ai/stp/play/defense:defense_play_test_lib",
+        "//software/ai/stp/play/offense:offense_play_test_lib",
+        "//software/ai/stp/tactic/goalie:goalie_tactic_test_lib",
         requirement("pytest"),
     ],
 )

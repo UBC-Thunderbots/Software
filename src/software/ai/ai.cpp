@@ -63,8 +63,7 @@ std::unique_ptr<TbotsProto::PrimitiveSet> Ai::getPrimitives(const WorldPtr& worl
     fsm->process_event(PlaySelectionFSM::Update(world_ptr->gameState(), *ai_config_ptr));
 
     auto primitive_set = static_cast<PlaySelectionFSM&>(*fsm).getSelectedPlay().get(
-        world_ptr, inter_play_communication,
-        [this](InterPlayCommunication comm)
+        world_ptr, inter_play_communication, [this](InterPlayCommunication comm)
         { inter_play_communication = std::move(comm); });
 
     FrameMarkEnd(TracyConstants::AI_FRAME_MARKER);

@@ -69,7 +69,7 @@ std::vector<DefenderAssignment> getAllDefenderAssignments(
         auto lane            = Segment(threat_position, field.friendlyGoalCenter());
         double threat_rating = (static_cast<double>(relevant_threats.size()) - i) *
                                config.goal_lane_threat_multiplier();
-        auto angle_to_goal = lane.reverse().toVector().orientation();
+        auto angle_to_goal   = lane.reverse().toVector().orientation();
         goal_lanes.emplace_back(GoalLane{{lane, threat_rating}, angle_to_goal});
     }
 
@@ -111,8 +111,7 @@ std::vector<DefenderAssignment> getAllDefenderAssignments(
         assignments.end());
 
     // Sort the potential assignments by coverage rating in descending order
-    std::sort(assignments.begin(), assignments.end(),
-              [](const auto& a, const auto& b)
+    std::sort(assignments.begin(), assignments.end(), [](const auto& a, const auto& b)
               { return a.coverage_rating > b.coverage_rating; });
 
     return assignments;
@@ -180,8 +179,7 @@ std::vector<std::vector<GoalLane>> groupGoalLanesByDensity(
     }
 
     // Sort goal lanes by angle to the goal in increasing order
-    std::sort(goal_lanes.begin(), goal_lanes.end(),
-              [](const auto& a, const auto& b)
+    std::sort(goal_lanes.begin(), goal_lanes.end(), [](const auto& a, const auto& b)
               { return a.angle_to_goal < b.angle_to_goal; });
 
     std::vector<std::vector<GoalLane>> groups;

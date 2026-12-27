@@ -2,6 +2,10 @@ import argparse
 import os
 import subprocess
 
+# Use YAML format when outputting error/debug messages (human-friendly and easier to read)
+# Need to set env vars before importing ansible since they are read at import time
+os.environ["ANSIBLE_CALLBACK_RESULT_FORMAT"] = "yaml"
+
 from ansible import context
 from ansible.cli import CLI
 from ansible.executor.playbook_executor import PlaybookExecutor

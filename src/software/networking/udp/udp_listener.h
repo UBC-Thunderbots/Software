@@ -2,7 +2,7 @@
 
 #include <boost/asio.hpp>
 
-typedef std::function<void(const char*, const size_t&)> ReceiveCallback;
+using ReceiveCallback = std::function<void(const char*, const size_t&)>;
 
 /**
  * Creates a UDP listener that can listen on a given port and interface.
