@@ -104,7 +104,9 @@ function run_clang_tidy() {
     printf "Running clang-tidy over all files...\n\n"
     cd $BAZEL_ROOT_DIR
 
-    run-clang-tidy -fix -p . '/src/(software|shared)/'
+    bazel build --config=clang-tidy --keep_going \
+        //software/... \
+        //shared/...
 
     if [[ "$?" != 0 ]]; then
         printf "\n***Failed to run clang-tidy over all files!***\n\n"
