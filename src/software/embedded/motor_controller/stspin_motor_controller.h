@@ -8,6 +8,7 @@
 #include "software/embedded/motor_controller/motor_fault_indicator.h"
 #include "software/embedded/motor_controller/motor_index.h"
 #include "software/embedded/motor_controller/stspin_types.h"
+#include "software/world/robot_state.h"
 
 /**
  * Motor controller for controlling our 6th generation STSPIN motor drivers.
@@ -19,8 +20,8 @@
 class StSpinMotorController : public MotorController
 {
    public:
-    explicit StSpinMotorController(
-        const robot_constants::RobotConstants& robot_constants);
+    explicit StSpinMotorController(const robot_constants::RobotConstants& robot_constants,
+                                   const RobotId robot_id);
 
     void setup() override;
 
@@ -74,6 +75,7 @@ class StSpinMotorController : public MotorController
     static constexpr std::chrono::milliseconds WAIT_ALIGNED_RUNNING_TIMEOUT{5000};
 
     robot_constants::RobotConstants robot_constants_;
+    RobotId robot_id_;
 
     // SPI file descriptors
     std::unordered_map<MotorIndex, int> spi_fds_;

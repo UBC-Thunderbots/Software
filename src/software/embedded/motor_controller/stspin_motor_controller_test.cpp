@@ -36,7 +36,10 @@ class StSpinMotorControllerTest
         PidOption speed_pid;
     };
 
-    explicit StSpinMotorControllerTest(CommandLineArgs args) : args_(std::move(args)) {}
+    explicit StSpinMotorControllerTest(CommandLineArgs args, RobotId robot_id)
+        : args_(std::move(args)), robot_id_(robot_id)
+    {
+    }
 
     void runMotorTest() const
     {
@@ -50,7 +53,7 @@ class StSpinMotorControllerTest
         LOG(INFO) << "Enabled motors: " << ss.str();
 
         const auto motor_controller = std::make_unique<StSpinMotorController>(
-            robot_constants::createRobotConstants());
+            robot_constants::createRobotConstants(), robot_id_);
         motor_controller->setup();
 
         LOG(INFO) << "Motor controller setup complete";
@@ -137,6 +140,7 @@ class StSpinMotorControllerTest
 
    private:
     CommandLineArgs args_;
+    RobotId robot_id_;
 };
 
 static std::vector<int16_t> parseSetpoints(const std::string& setpoints_str)
@@ -290,7 +294,7 @@ int main(int argc, char** argv)
 
     std::signal(SIGINT, [](int) { g_stop_requested = true; });
 
-    StSpinMotorControllerTest stspin_motor_controller_test(args);
+    StSpinMotorControllerTest stspin_motor_controller_test(args, robot_id);
     stspin_motor_controller_test.runMotorTest();
 
     return 0;

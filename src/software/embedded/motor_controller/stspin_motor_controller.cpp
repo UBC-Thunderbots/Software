@@ -23,8 +23,9 @@
 using Crc8Autosar = crc_utils::crc<uint8_t, 0x2F, 0xFF, false, false, 0xFF>;
 
 StSpinMotorController::StSpinMotorController(
-    const robot_constants::RobotConstants& robot_constants)
+    const robot_constants::RobotConstants& robot_constants, const RobotId robot_id)
     : robot_constants_(robot_constants),
+      robot_id_(robot_id),
       reset_gpio_(std::make_unique<GpioCharDev>(RESET_GPIO_PIN, GpioDirection::OUTPUT,
                                                 GpioState::HIGH))
 {
@@ -500,13 +501,15 @@ void StSpinMotorController::sendMotorStatusToPlotJuggler(const MotorIndex motor)
 
     const MotorStatus& motor_status = motor_status_.at(motor);
 
+    const std::string robot_prefix = "robot_" + std::to_string(robot_id_) + "/";
+
     LOG(PLOTJUGGLER) << *createPlotJugglerValue({
-        {motor + "/speed", motor_status.speed},
-        {motor + "/speed_ref", motor_status.speed_ref},
-        {motor + "/iq", motor_status.iq},
-        {motor + "/iq_ref", motor_status.iq_ref},
-        {motor + "/id", motor_status.id},
-        {motor + "/id_ref", motor_status.id_ref},
+        {robot_prefix + motor + "/speed", motor_status.speed},
+        {robot_prefix + motor + "/speed_ref", motor_status.speed_ref},
+        {robot_prefix + motor + "/iq", motor_status.iq},
+        {robot_prefix + motor + "/iq_ref", motor_status.iq_ref},
+        {robot_prefix + motor + "/id", motor_status.id},
+        {robot_prefix + motor + "/id_ref", motor_status.id_ref},
     });
 }
 

@@ -136,7 +136,7 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
 #endif
 
 #ifndef DISABLE_MOTOR_SERVICE
-    motor_service_              = std::make_unique<MotorService>(robot_constants);
+    motor_service_ = std::make_unique<MotorService>(robot_constants, robot_id);
     crash_context.motor_service = motor_service_.get();
     motor_service_->setup();
 
@@ -225,7 +225,8 @@ void Thunderloop::runLoop()
 
 
 #ifndef DISABLE_MOTOR_SERVICE
-        motor_service_->poll(direct_control_primitive, robot_status_, delta_time);
+        motor_service_->poll(direct_control_primitive, robot_localizer_->getRobotState(),
+                             robot_status_, delta_time);
 #endif
 
 #ifndef DISABLE_POWER_SERVICE
