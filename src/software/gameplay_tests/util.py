@@ -120,7 +120,7 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
         help="Debug yellow Fullsystem",
     )
     general_group.add_argument(
-        "--show_gamecontroller_logs",
+        "--verbose",
         action="store_true",
         default=False,
         help="Show gamecontroller logs",
