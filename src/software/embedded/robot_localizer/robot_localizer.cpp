@@ -1,5 +1,6 @@
 #include "robot_localizer.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "proto/message_translation/tbots_geometry.h"
@@ -89,6 +90,12 @@ void RobotLocalizer::update(const VisionData& data)
         filter_.predict(Eigen::Vector<double, CONTROL_SIZE>::Zero());
     }
 
+    // Time that the filter state now corresponds to. This is the vision sample's time,
+    // unless vision is older than all of history, in which case the restored state is
+    // already newer than the sample. Must be computed before the rollback point is erased.
+    const double replay_start_time_seconds =
+        std::max(vision_time_seconds, rollback_point->time_seconds);
+
     // 2. Drop the rollback point and everything older than it. Its operation is
     //    already reflected in the state we just restored, so it doesn't need to be
     //    replayed again.
@@ -98,9 +105,9 @@ void RobotLocalizer::update(const VisionData& data)
     updateFilterWithVision(data.position, data.orientation);
 
     // 4. Replay the remaining (newer) history, from oldest to newest, recomputing each
-    //    predict step's elapsed time from the vision sample's true timestamp so the
+    //    predict step's elapsed time from the time of the restored state so the
     //    inserted correction doesn't skew the replayed intervals.
-    double prev_time = vision_time_seconds;
+    double prev_time = replay_start_time_seconds;
     for (auto it = history.rbegin(); it != history.rend(); ++it)
     {
         if (const auto* predict_step = std::get_if<PredictStep>(&it->step))
