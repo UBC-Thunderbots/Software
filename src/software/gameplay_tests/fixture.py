@@ -91,17 +91,14 @@ def bound_runner(session):
     context = session.context
     test_name = get_pytest_name()
 
+    # Relaunch the full systems so each test starts from clean state.
+    # The ProtoUnixIOs reconnect automatically.
+    context.blue_fullsystem.restart()
+    context.yellow_fullsystem.restart()
+    context.blue_fullsystem.wait_until_ready(session.cancel_event)
+    context.yellow_fullsystem.wait_until_ready(session.cancel_event)
+
     if session.run_field_test:
-        # Relaunch the full systems so each test starts from clean state.
-        # The ProtoUnixIOs reconnect automatically.
-        if not session.cancel_event.is_set():
-            context.blue_fullsystem.restart()
-            context.yellow_fullsystem.restart()
-
-            if not session.cancel_event.is_set():
-                context.blue_fullsystem.wait_until_ready(session.cancel_event)
-                context.yellow_fullsystem.wait_until_ready(session.cancel_event)
-
         runner = FieldTestRunner(
             test_name=test_name,
             blue_fullsystem_proto_unix_io=context.blue_fullsystem_proto_unix_io,
@@ -114,18 +111,8 @@ def bound_runner(session):
             cancel_event=session.cancel_event,
         )
     else:
-        # Relaunch the simulator and full systems so each test starts from clean state.
-        # The ProtoUnixIOs reconnect automatically.
-        if not session.cancel_event.is_set():
-            context.simulator.restart()
-            context.blue_fullsystem.restart()
-            context.yellow_fullsystem.restart()
-
-            if not session.cancel_event.is_set():
-                context.simulator.wait_until_ready(session.cancel_event)
-                context.blue_fullsystem.wait_until_ready(session.cancel_event)
-                context.yellow_fullsystem.wait_until_ready(session.cancel_event)
-
+        context.simulator.restart()
+        context.simulator.wait_until_ready(session.cancel_event)
         runner = SimulatedTestRunner(
             test_name,
             session.thunderscope,

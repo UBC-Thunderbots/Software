@@ -18,7 +18,7 @@ class TestRunnerWidget(QWidget):
     Displays a searchable list of discovered tests and a button to run the selected one.
     """
 
-    __run_finished_signal = pyqtSignal(str)
+    __display_status_signal = pyqtSignal(str)
 
     def __init__(
         self,
@@ -62,7 +62,7 @@ class TestRunnerWidget(QWidget):
         layout.addWidget(self.status_label)
         self.setLayout(layout)
 
-        self.__run_finished_signal.connect(self.status_label.setText)
+        self.__display_status_signal.connect(self.status_label.setText)
         self.__populate_test_list(search_term=None)
 
     def __populate_test_list(self, search_term: str | None) -> None:
@@ -114,13 +114,13 @@ class TestRunnerWidget(QWidget):
             if threading.current_thread() is not self.__run_thread:
                 return
             if cancel_event.is_set():
-                self.__run_finished_signal.emit("CANCELLED")
+                self.__display_status_signal.emit("CANCELLED")
                 return
             status = self.run_callback(test_path, cancel_event)
             # Only report status if this is still the latest requested run, so a
             # cancelled run does not overwrite the new run's status.
             if threading.current_thread() is self.__run_thread:
-                self.__run_finished_signal.emit(status)
+                self.__display_status_signal.emit(status)
 
         self.__run_thread = threading.Thread(target=run, daemon=True)
         self.__run_thread.start()
