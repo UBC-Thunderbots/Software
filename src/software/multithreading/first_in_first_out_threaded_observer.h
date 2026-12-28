@@ -1,7 +1,5 @@
 #pragma once
 
-#include <optional>
-
 #include "software/multithreading/threaded_observer.hpp"
 
 /**
@@ -27,12 +25,11 @@ class FirstInFirstOutThreadedObserver : public ThreadedObserver<T>
     explicit FirstInFirstOutThreadedObserver<T>(size_t buffer_size,
                                                 bool log_buffer_full = true)
         : ThreadedObserver<T>(buffer_size, log_buffer_full){};
-    std::optional<T> getNextValue(const Duration& max_wait_time) final override;
+    std::optional<T> getNextValue(std::stop_token st) final override;
 };
 
 template <typename T>
-std::optional<T> FirstInFirstOutThreadedObserver<T>::getNextValue(
-    const Duration& max_wait_time)
+std::optional<T> FirstInFirstOutThreadedObserver<T>::getNextValue(std::stop_token st)
 {
-    return this->popLeastRecentlyReceivedValue(max_wait_time);
+    return this->popLeastRecentlyReceivedValue(st);
 }

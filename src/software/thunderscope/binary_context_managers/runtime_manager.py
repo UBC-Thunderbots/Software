@@ -8,7 +8,7 @@ from software.thunderscope.binary_context_managers.runtime_loader import (
 
 
 class RuntimeManager:
-    """Class for interfacing with AI runtimes/backends (full system or external) on the disk"""
+    """Class for interfacing with AI runtimes/backends (Fullsystem or external) on the disk"""
 
     def __init__(self):
         self.runtime_installer = RuntimeInstaller()
