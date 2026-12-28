@@ -1,5 +1,11 @@
 #pragma once
 
+#include "software/ai/navigator/trajectory/bang_bang_trajectory_1d_angular.h"
+#include "software/ai/navigator/trajectory/trajectory_path.h"
+#include "software/geom/angle.h"
+#include "software/geom/angular_velocity.h"
+#include "software/geom/point.h"
+#include "software/geom/vector.h"
 #include "software/time/duration.h"
 
 /**
@@ -13,6 +19,8 @@ template <typename StateType, typename TrajectoryType, typename OutputType>
 class MotionController
 {
    public:
+    virtual ~MotionController() = default;
+
     /**
      * Evaluates a single time step of the control loop and returns an output to minimize
      * error between the current state and target trajectory.
@@ -32,3 +40,8 @@ class MotionController
      */
     virtual void reset() = 0;
 };
+
+using PositionController = MotionController<Point, TrajectoryPath, Vector>;
+
+using OrientationController =
+    MotionController<Angle, BangBangTrajectory1DAngular, AngularVelocity>;

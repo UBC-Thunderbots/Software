@@ -104,6 +104,8 @@ ErForceSimulator::ErForceSimulator(const TbotsProto::FieldType& field_type,
       blue_robot_with_ball(std::nullopt),
       yellow_robot_with_ball(std::nullopt),
       enable_robot_localizer(realism_config->enable_robot_localizer()),
+      enable_open_loop_position_control(
+          realism_config->enable_open_loop_position_control()),
       robot_sensor_noise(realism_config->robot_sensor_noise())
 {
     std::string full_filename = CONFIG_DIRECTORY;
@@ -315,6 +317,7 @@ void ErForceSimulator::setRobots(
     for (uint32_t id : getSortedKeys(robots))
     {
         simulated_robots->try_emplace(id, id, robot_constants, enable_robot_localizer,
+                                      enable_open_loop_position_control,
                                       robot_sensor_noise);
     }
 

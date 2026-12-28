@@ -55,6 +55,8 @@ const std::string ROBOT_NETWORK_INTERFACE_CONFIG_KEY = "network_interface";
 const std::string ROBOT_KICK_CONSTANT_CONFIG_KEY     = "kick_constant";
 const std::string ROBOT_KICK_EXP_COEFF_CONFIG_KEY    = "kick_coeff";
 const std::string ROBOT_CHIP_PULSE_WIDTH_CONFIG_KEY  = "chip_pulse_width";
+const std::string ROBOT_OPEN_LOOP_POSITION_CONTROL_CONFIG_KEY =
+    "open_loop_position_control";
 
 const std::string SSL_VISION_ADDRESS          = "224.5.23.2";
 static constexpr unsigned int SSL_VISION_PORT = 10006;

@@ -242,6 +242,7 @@ class ErForceSimulator
     std::optional<RobotId> yellow_robot_with_ball;
 
     const bool enable_robot_localizer;
+    const bool enable_open_loop_position_control;
     const SimulatedRobotSensorNoise robot_sensor_noise;
 
     const std::string CONFIG_FILE      = "simulator/2020";

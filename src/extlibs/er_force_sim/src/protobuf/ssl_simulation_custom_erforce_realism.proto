@@ -61,6 +61,9 @@ message RealismConfigErForce
     // Whether simulated robots execute primitives on the robot localizer's estimate
     // instead of the true state
     optional bool enable_robot_localizer = 101;
+    // Whether simulated robots execute trajectories with open loop position control
+    // instead of closed loop position control
+    optional bool enable_open_loop_position_control = 102;
 }
 
 

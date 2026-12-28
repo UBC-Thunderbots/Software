@@ -47,6 +47,7 @@ void TomlConfigClient::loadConfig()
             {"battery_voltage", "0.0"},
             {"current_draw", "0.0"},
             {"cap_voltage", "0.0"},
+            {"open_loop_position_control", false},
         };
         writeConfig();
         return;
