@@ -1,5 +1,9 @@
+from __future__ import annotations
+
+import argparse
 import contextlib
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import pytest
 from software.gameplay_tests.field_test_runner import FieldTestRunner
@@ -32,6 +36,10 @@ from software.thunderscope.thunderscope_config import (
     configure_simulated_test_view,
 )
 from software.thunderscope.wifi_communication_manager import WifiCommunicationManager
+
+if TYPE_CHECKING:
+    from software.gameplay_tests.test_mode import TestModeSession
+    from software.thunderscope.thunderscope_types import TScopeWidget
 
 logger = create_logger(__name__)
 
@@ -79,7 +87,7 @@ def gameplay_test_runner():
         yield from simulated_test_runner(args)
 
 
-def bound_runner(session):
+def bound_runner(session: TestModeSession):
     """Yields a test runner bound to a test-mode session's live binaries.
 
     The runner does not own the Thunderscope (it must outlive the test), and its
@@ -133,7 +141,7 @@ def bound_runner(session):
 
 
 @contextlib.contextmanager
-def simulated_session(args, runtime_subpath):
+def simulated_session(args: argparse.Namespace, runtime_subpath: str):
     """Launches the simulator, blue/yellow full systems, and gamecontroller.
 
     :param args: Parsed command-line arguments.
@@ -200,7 +208,7 @@ def simulated_session(args, runtime_subpath):
 
 
 @contextlib.contextmanager
-def field_session(args, runtime_subpath):
+def field_session(args: argparse.Namespace, runtime_subpath: str):
     """Launches the friendly full system, gamecontroller, WiFi, and robot comms.
 
     :param args: Parsed command-line arguments.
@@ -291,7 +299,11 @@ def field_session(args, runtime_subpath):
         )
 
 
-def wire_field_keyboard_estop(thunderscope, robot_communication, estop_mode):
+def wire_field_keyboard_estop(
+    thunderscope: Thunderscope,
+    robot_communication: RobotCommunication | None,
+    estop_mode: EstopMode | None,
+):
     """Connects Thunderscope's keyboard estop shortcut to robot communication.
 
     :param thunderscope: The Thunderscope instance.
@@ -311,7 +323,11 @@ def wire_field_keyboard_estop(thunderscope, robot_communication, estop_mode):
         )
 
 
-def build_simulated_test_thunderscope(session, layout_path, extra_widgets=[]):
+def build_simulated_test_thunderscope(
+    session: SessionContext,
+    layout_path: str | None,
+    extra_widgets: list[TScopeWidget] = [],
+):
     """Builds a Thunderscope with the simulated-test view bound to a session.
 
     :param session: the SessionContext whose ProtoUnixIOs to visualize.
@@ -331,7 +347,10 @@ def build_simulated_test_thunderscope(session, layout_path, extra_widgets=[]):
 
 
 def build_field_test_thunderscope(
-    session, yellow_is_friendly, layout_path, extra_widgets=[]
+    session: SessionContext,
+    yellow_is_friendly: bool,
+    layout_path: str | None,
+    extra_widgets: list[TScopeWidget] = [],
 ):
     """Builds a Thunderscope with the field-test view bound to a session.
 
@@ -357,7 +376,7 @@ def build_field_test_thunderscope(
     return thunderscope
 
 
-def simulated_test_runner(args):
+def simulated_test_runner(args: argparse.Namespace):
     """Starts the simulated-test binaries and yields a SimulatedTestRunner.
 
     :param args: Parsed command-line arguments.
@@ -384,7 +403,7 @@ def simulated_test_runner(args):
         yield runner
 
 
-def field_test_runner(args):
+def field_test_runner(args: argparse.Namespace):
     """Starts the field-test binaries and yields a FieldTestRunner.
 
     :param args: Parsed command-line arguments.

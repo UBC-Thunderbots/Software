@@ -1,11 +1,25 @@
+from __future__ import annotations
+
 import threading
 import time
 from abc import abstractmethod
-from typing import Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 import proto.import_all_protos as protos
 import pytest
+from google.protobuf.message import Message
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
+
+if TYPE_CHECKING:
+    import software.python_bindings as tbots_cpp
+    from proto.ssl_gc_common_pb2 import Team as SslTeam
+    from software.gameplay_tests.validation.validation import Validation
+    from software.thunderscope.binary_context_managers.game_controller import (
+        Gamecontroller,
+    )
+    from software.thunderscope.proto_unix_io import ProtoUnixIO
+    from software.thunderscope.thunderscope import Thunderscope
 
 GC_COMMAND_WAIT_S = 0.5
 PAUSE_AFTER_FAIL_DELAY_S = 3
@@ -17,13 +31,13 @@ class TbotsTestRunner:
 
     def __init__(
         self,
-        test_name,
-        thunderscope,
-        blue_fullsystem_proto_unix_io,
-        yellow_fullsystem_proto_unix_io,
-        gamecontroller,
-        is_yellow_friendly=False,
-        owns_thunderscope=True,
+        test_name: str,
+        thunderscope: Thunderscope | None,
+        blue_fullsystem_proto_unix_io: ProtoUnixIO,
+        yellow_fullsystem_proto_unix_io: ProtoUnixIO,
+        gamecontroller: Gamecontroller,
+        is_yellow_friendly: bool = False,
+        owns_thunderscope: bool = True,
     ):
         """Initialize the TestRunner.
 
@@ -61,7 +75,12 @@ class TbotsTestRunner:
                 self.blue_fullsystem_proto_unix_io, protos.World, self.world_buffer
             )
 
-    def _register_observer(self, proto_unix_io, proto_class, buffer):
+    def _register_observer(
+        self,
+        proto_unix_io: ProtoUnixIO,
+        proto_class: type[Message],
+        buffer: ThreadSafeBuffer,
+    ):
         """Register an observer buffer and remember it for cleanup().
 
         :param proto_unix_io: The ProtoUnixIO to register the buffer on
@@ -87,9 +106,9 @@ class TbotsTestRunner:
 
     def send_gamecontroller_command(
         self,
-        gc_command: protos.Command,
-        team: protos.Team,
-        final_ball_placement_point=None,
+        gc_command: protos.Command.Type,
+        team: SslTeam,
+        final_ball_placement_point: tbots_cpp.Point | None = None,
     ):
         """Sends a gamecontroller command that is to be broadcasted to the given team
 
@@ -152,11 +171,11 @@ class TbotsTestRunner:
 
     def run_test(
         self,
-        setup: (lambda: None),
-        always_validation_sequence_set=[],
-        eventually_validation_sequence_set=[],
-        test_timeout_s=3,
-        gc_cmd_with_delay=[],
+        setup: Callable[[], None],
+        always_validation_sequence_set: list[list[Validation]] = [],
+        eventually_validation_sequence_set: list[list[Validation]] = [],
+        test_timeout_s: float = 3,
+        gc_cmd_with_delay: list[tuple[float, protos.Command.Type, SslTeam]] = [],
     ):
         """Begins validating a test based on incoming world protos.
         Runs the test in a background thread if thunderscope is enabled.
@@ -196,10 +215,10 @@ class TbotsTestRunner:
     @abstractmethod
     def _runner(
         self,
-        always_validation_sequence_set,
-        eventually_validation_sequence_set,
-        test_timeout_s,
-        gc_cmd_with_delay,
+        always_validation_sequence_set: list[list[Validation]],
+        eventually_validation_sequence_set: list[list[Validation]],
+        test_timeout_s: float,
+        gc_cmd_with_delay: list[tuple[float, protos.Command.Type, SslTeam]],
     ):
         """Internal test loop; implemented by subclasses.
 
@@ -208,14 +227,14 @@ class TbotsTestRunner:
         raise NotImplementedError("abstract class method called _runner")
 
     @abstractmethod
-    def _pre_run_setup(self, setup: (lambda: None)):
+    def _pre_run_setup(self, setup: Callable[[], None]):
         """Hook called before the test loop starts
 
         :param setup: Function that sets up the world state
         """
         raise NotImplementedError("abstract class method called _pre_run_setup")
 
-    def _stopper(self, delay=PROCESS_BUFFER_DELAY_S):
+    def _stopper(self, delay: float = PROCESS_BUFFER_DELAY_S):
         """Stop running the test
 
         :param delay: How long to wait before closing everything, defaults
@@ -228,7 +247,7 @@ class TbotsTestRunner:
         if self.thunderscope and self.owns_thunderscope:
             self.thunderscope.close()
 
-    def _excepthook(self, args):
+    def _excepthook(self, args: threading.ExceptHookArgs):
         """This function is _critical_ for show_thunderscope to work.
         If the test Thread will raises an exception we won't be able to close
         the window from the main thread.

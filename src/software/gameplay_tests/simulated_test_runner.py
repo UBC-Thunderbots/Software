@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import queue
 import time
-from typing import override
+from collections.abc import Callable
+from typing import TYPE_CHECKING, override
 
 import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
@@ -13,6 +16,15 @@ from software.py_constants import (
 )
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 
+if TYPE_CHECKING:
+    from proto.ssl_gc_common_pb2 import Team as SslTeam
+    from software.gameplay_tests.validation.validation import Validation
+    from software.thunderscope.binary_context_managers.game_controller import (
+        Gamecontroller,
+    )
+    from software.thunderscope.proto_unix_io import ProtoUnixIO
+    from software.thunderscope.thunderscope import Thunderscope
+
 logger = create_logger(__name__)
 
 TICK_DURATION_S = DEFAULT_SIMULATOR_TICK_RATE_SECONDS_PER_TICK
@@ -23,14 +35,14 @@ class SimulatedTestRunner(TbotsTestRunner):
 
     def __init__(
         self,
-        test_name,
-        thunderscope,
-        simulator_proto_unix_io,
-        blue_fullsystem_proto_unix_io,
-        yellow_fullsystem_proto_unix_io,
-        gamecontroller,
-        ci_mode=False,
-        owns_thunderscope=True,
+        test_name: str,
+        thunderscope: Thunderscope | None,
+        simulator_proto_unix_io: ProtoUnixIO,
+        blue_fullsystem_proto_unix_io: ProtoUnixIO,
+        yellow_fullsystem_proto_unix_io: ProtoUnixIO,
+        gamecontroller: Gamecontroller,
+        ci_mode: bool = False,
+        owns_thunderscope: bool = True,
     ):
         """Initialize the SimulatorTestRunner
 
@@ -70,7 +82,7 @@ class SimulatedTestRunner(TbotsTestRunner):
         self.simulator_proto_unix_io.send_proto(protos.WorldState, worldstate)
 
     @override
-    def _pre_run_setup(self, setup: (lambda: None)):
+    def _pre_run_setup(self, setup: Callable[[], None]):
         """Run setup and wait until simulator has received game state
 
         :param setup: Function that sets up the world state
@@ -98,7 +110,7 @@ class SimulatedTestRunner(TbotsTestRunner):
             except queue.Empty:
                 continue
 
-    def _get_buffer_or_cancelled(self, buffer):
+    def _get_buffer_or_cancelled(self, buffer: ThreadSafeBuffer):
         """Wait for a new message, returning None if the run is cancelled.
 
         :param buffer: The ThreadSafeBuffer to read from
@@ -114,10 +126,10 @@ class SimulatedTestRunner(TbotsTestRunner):
     @override
     def _runner(
         self,
-        always_validation_sequence_set,
-        eventually_validation_sequence_set,
-        test_timeout_s,
-        gc_cmd_with_delay,
+        always_validation_sequence_set: list[list[Validation]],
+        eventually_validation_sequence_set: list[list[Validation]],
+        test_timeout_s: float,
+        gc_cmd_with_delay: list[tuple[float, protos.Command.Type, SslTeam]],
     ):
         time_elapsed_s = 0
         eventually_validation_proto_set = None

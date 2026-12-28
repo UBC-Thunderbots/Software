@@ -1,11 +1,26 @@
-import queue
-import time
-from typing import override
+from __future__ import annotations
 
+import queue
+import threading
+import time
+from collections.abc import Callable
+from typing import TYPE_CHECKING, override
+
+import proto.import_all_protos as protos
 from proto.import_all_protos import ValidationProtoSet, WorldState
 from software.gameplay_tests.tbots_test_runner import TbotsTestRunner
 from software.gameplay_tests.validation import validation
 from software.logger.logger import create_logger
+
+if TYPE_CHECKING:
+    from proto.ssl_gc_common_pb2 import Team as SslTeam
+    from software.gameplay_tests.validation.validation import Validation
+    from software.thunderscope.binary_context_managers.game_controller import (
+        Gamecontroller,
+    )
+    from software.thunderscope.proto_unix_io import ProtoUnixIO
+    from software.thunderscope.robot_communication import RobotCommunication
+    from software.thunderscope.thunderscope import Thunderscope
 
 logger = create_logger(__name__)
 
@@ -17,15 +32,15 @@ class FieldTestRunner(TbotsTestRunner):
 
     def __init__(
         self,
-        test_name,
-        thunderscope,
-        blue_fullsystem_proto_unix_io,
-        yellow_fullsystem_proto_unix_io,
-        gamecontroller,
-        robot_communication,
-        is_yellow_friendly=False,
-        owns_thunderscope=True,
-        cancel_event=None,
+        test_name: str,
+        thunderscope: Thunderscope | None,
+        blue_fullsystem_proto_unix_io: ProtoUnixIO,
+        yellow_fullsystem_proto_unix_io: ProtoUnixIO,
+        gamecontroller: Gamecontroller,
+        robot_communication: RobotCommunication,
+        is_yellow_friendly: bool = False,
+        owns_thunderscope: bool = True,
+        cancel_event: threading.Event | None = None,
     ):
         """Initialize the FieldTestRunner
 
@@ -64,7 +79,7 @@ class FieldTestRunner(TbotsTestRunner):
         )
 
     @override
-    def _pre_run_setup(self, setup: (lambda: None)):
+    def _pre_run_setup(self, setup: Callable[[], None]):
         """Wait for estop to be in play state before running setup
 
         :param setup: Function that sets up the world state
@@ -77,10 +92,10 @@ class FieldTestRunner(TbotsTestRunner):
     @override
     def _runner(
         self,
-        always_validation_sequence_set,
-        eventually_validation_sequence_set,
-        test_timeout_s,
-        gc_cmd_with_delay,
+        always_validation_sequence_set: list[list[Validation]],
+        eventually_validation_sequence_set: list[list[Validation]],
+        test_timeout_s: float,
+        gc_cmd_with_delay: list[tuple[float, protos.Command.Type, SslTeam]],
     ):
         time_elapsed_s = 0
         eventually_validation_proto_set = None

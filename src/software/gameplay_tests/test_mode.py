@@ -1,6 +1,10 @@
+from __future__ import annotations
+
+import argparse
 import copy
 import threading
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import pytest
 from software.gameplay_tests import fixture
@@ -10,6 +14,9 @@ from software.thunderscope.test_runner_widget import TestRunnerWidget
 from software.thunderscope.thunderscope import Thunderscope
 from software.thunderscope.thunderscope_config import initialize_application
 from software.thunderscope.thunderscope_types import TScopeWidget, WidgetPosition
+
+if TYPE_CHECKING:
+    from _pytest.reports import TestReport
 
 logger = create_logger(__name__)
 
@@ -35,11 +42,11 @@ class TestModeSession:
 class ResultCollector:
     """A pytest plugin that records the pass/fail outcome of a run's tests."""
 
-    def __init__(self, cancel_event) -> None:
+    def __init__(self, cancel_event: threading.Event) -> None:
         self.cancel_event = cancel_event
         self.outcomes = []
 
-    def pytest_runtest_setup(self, item) -> None:
+    def pytest_runtest_setup(self, item: pytest.Item) -> None:
         """Abort the whole run (skipping remaining tests) once it is cancelled.
 
         A single run executes every test in the file, so this stops the next
@@ -50,7 +57,7 @@ class ResultCollector:
         if self.cancel_event.is_set():
             pytest.exit("Test run cancelled", returncode=pytest.ExitCode.INTERRUPTED)
 
-    def pytest_runtest_logreport(self, report) -> None:
+    def pytest_runtest_logreport(self, report: TestReport) -> None:
         """Record the outcome of each test's call phase (and any setup failures).
 
         :param report: the pytest TestReport for a phase of a test
@@ -60,7 +67,7 @@ class ResultCollector:
         ):
             self.outcomes.append(report.outcome)
 
-    def summary(self, exit_code) -> str:
+    def summary(self, exit_code: int | pytest.ExitCode) -> str:
         """Summarize the recorded outcomes into a status string.
 
         :param exit_code: the pytest.ExitCode returned by pytest.main
@@ -111,7 +118,7 @@ def run_selected_test(
     return collector.summary(exit_code)
 
 
-def launch_test_mode(main_args) -> None:
+def launch_test_mode(main_args: argparse.Namespace) -> None:
     """Launches Thunderscope in test mode and runs the Qt event loop.
 
     :param main_args: parsed thunderscope_main command-line arguments.

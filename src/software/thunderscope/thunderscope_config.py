@@ -104,7 +104,7 @@ def connect_robot_view_to_robot_communication(
         )
 
 
-def configure_estop(proto_unix_io):
+def configure_estop(proto_unix_io: ProtoUnixIO):
     """Returns Widget Data for the Estop widget
 
     :param proto_unix_io: the proto unix io to configure the widget with

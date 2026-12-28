@@ -7,6 +7,7 @@ import subprocess
 import threading
 import time
 from subprocess import Popen, TimeoutExpired
+from types import TracebackType
 
 import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
@@ -207,7 +208,12 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
 
             time.sleep(1)
 
-    def __exit__(self, type, value, traceback) -> None:
+    def __exit__(
+        self,
+        type: type[BaseException] | None,
+        value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         """Exit the Fullsystem context manager.
 
         :param type: The type of exception that was raised
@@ -227,7 +233,7 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
             except TimeoutExpired:
                 self.fullsystem_proc.kill()
 
-    def wait_until_ready(self, cancel_event=None) -> bool:
+    def wait_until_ready(self, cancel_event: threading.Event | None = None) -> bool:
         """Wait until full system has bound all sockets and wired up its observers
 
         :param cancel_event: Optional event that stops waiting early when set

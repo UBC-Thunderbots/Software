@@ -4,7 +4,8 @@ import logging
 import os
 import time
 from subprocess import Popen
-from threading import Thread
+from threading import Event, Thread
+from types import TracebackType
 
 import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
@@ -122,7 +123,12 @@ gdb --args bazel-bin/{simulator_command}
 
         return self
 
-    def __exit__(self, type, value, traceback) -> None:
+    def __exit__(
+        self,
+        type: type[BaseException] | None,
+        value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         """Exit the Fullsystem context manager.
 
         :param type: The type of exception that was raised
@@ -139,7 +145,7 @@ gdb --args bazel-bin/{simulator_command}
         clear_ready_marker(self.simulator_runtime_dir)
         self.er_force_simulator_proc = Popen(self.simulator_command.split(" "))
 
-    def wait_until_ready(self, cancel_event=None) -> bool:
+    def wait_until_ready(self, cancel_event: Event | None = None) -> bool:
         """Wait until simulator has bound all sockets and wired up its observers
 
         :param cancel_event: Optional event that stops waiting early when set

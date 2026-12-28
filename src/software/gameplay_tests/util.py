@@ -5,8 +5,6 @@
 #       load before any Qt libs. Perhaps could be fixed by bazel changes.
 # ruff: noqa: E402
 
-import time
-
 from software.thunderscope.qt_dependency_bootstrap import prepare
 
 prepare()
@@ -203,7 +201,7 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
     return parser.parse_known_args()[0] if allow_unrecognized else parser.parse_args()
 
 
-def pytest_main(file):
+def pytest_main(file: str):
     """Runs the pytest file
 
     :param file: The test file to run
