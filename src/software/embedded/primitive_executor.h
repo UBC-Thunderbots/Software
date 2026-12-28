@@ -74,6 +74,29 @@ class PrimitiveExecutor
 
    private:
     /**
+     * Whether the current linear trajectory should be replaced: there is none, the
+     * route or speed mode changed, or the robot is too far from where the trajectory
+     * says it should be.
+     *
+     * @param params The trajectory params of the newest primitive
+     *
+     * @return true if the linear trajectory should be replanned
+     */
+    bool shouldReplanLinearTrajectory(
+        const TbotsProto::TrajectoryPathParams2D& params) const;
+
+    /**
+     * Whether the current angular trajectory should be replaced: there is none, the
+     * target changed, or the robot is too far from where the trajectory says it should
+     * be.
+     *
+     * @param final_angle The target orientation of the newest primitive
+     *
+     * @return true if the angular trajectory should be replanned
+     */
+    bool shouldReplanAngularTrajectory(const Angle& final_angle) const;
+
+    /**
      * Tracks the planned trajectory to compute the robot's next target local linear
      * velocity, respecting the robot's speed and acceleration limits.
      *
@@ -121,6 +144,9 @@ class PrimitiveExecutor
     std::optional<TrajectoryPath> trajectory_path_;
     std::optional<BangBangTrajectory1DAngular> angular_trajectory_;
 
+    // The params trajectory_path_ was planned from
+    TbotsProto::TrajectoryPathParams2D planned_xy_traj_params_;
+
     Duration time_since_linear_trajectory_creation_;
     Duration time_since_angular_trajectory_creation_;
 
@@ -132,15 +158,16 @@ class PrimitiveExecutor
     Vector prev_target_global_velocity_;
     AngularVelocity prev_target_angular_velocity_;
 
-    // Estimated delay between a vision frame to AI processing to robot executing
-    static constexpr double VISION_TO_ROBOT_DELAY_S = 0.03;
-
     // The distance away from the destination at which we start dampening the velocity
     // to avoid jittering around the destination.
     static constexpr double MAX_DAMPENING_VELOCITY_DISTANCE_M = 0.05;
 
-    // If distance between current linear trajectory destination and new one is larger
-    // than this, we change trajectories.
-    static constexpr double LINEAR_DESTINATION_THRESHOLD_METERS   = 0.03;
-    static constexpr double ANGULAR_DESTINATION_THRESHOLD_DEGREES = 4;
+    // Replan if the destination moves by more than this, or if the robot is further than
+    // this from the destination once the trajectory has finished
+    static constexpr double LINEAR_DESTINATION_THRESHOLD_METERS   = 0.01;
+    static constexpr double ANGULAR_DESTINATION_THRESHOLD_DEGREES = 2;
+
+    // Replan if the robot is further than this from an unfinished trajectory
+    static constexpr double LINEAR_TRACKING_ERROR_MAX_METERS   = 0.15;
+    static constexpr double ANGULAR_TRACKING_ERROR_MAX_DEGREES = 15;
 };
