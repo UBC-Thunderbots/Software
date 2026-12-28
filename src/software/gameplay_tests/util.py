@@ -217,6 +217,7 @@ def pytest_main(file):
         )
     )
 
+
 def _file_has_gameplay_test(path: str) -> bool:
     """Returns whether a Python file defines a test using gameplay_test_runner.
 

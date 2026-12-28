@@ -1,7 +1,6 @@
 import contextlib
 import time
 from dataclasses import dataclass
-from typing import Optional
 
 import pytest
 from software.gameplay_tests.field_test_runner import FieldTestRunner
@@ -55,11 +54,11 @@ class SessionContext:
     yellow_fullsystem_proto_unix_io: ProtoUnixIO
     simulator_proto_unix_io: ProtoUnixIO
     gamecontroller: Gamecontroller
-    robot_communication: Optional[RobotCommunication] = None
-    estop_mode: Optional[EstopMode] = None
-    simulator: Optional[Simulator] = None
-    blue_fullsystem: Optional[Fullsystem] = None
-    yellow_fullsystem: Optional[Fullsystem] = None
+    robot_communication: RobotCommunication | None = None
+    estop_mode: EstopMode | None = None
+    simulator: Simulator | None = None
+    blue_fullsystem: Fullsystem | None = None
+    yellow_fullsystem: Fullsystem | None = None
 
 
 @pytest.fixture
@@ -155,7 +154,7 @@ def simulated_session(args, runtime_subpath):
             RuntimeManagerConstants.DEFAULT_BINARY_PATH,
             f"{args.blue_fullsystem_runtime_dir}/{runtime_subpath}",
             args.debug_blue_fullsystem,
-            False,
+            friendly_colour_yellow=False,
             should_restart_on_crash=False,
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
         ) as blue_fs,
@@ -163,7 +162,7 @@ def simulated_session(args, runtime_subpath):
             RuntimeManagerConstants.DEFAULT_BINARY_PATH,
             f"{args.yellow_fullsystem_runtime_dir}/{runtime_subpath}",
             args.debug_yellow_fullsystem,
-            True,
+            friendly_colour_yellow=True,
             should_restart_on_crash=False,
             running_in_realtime=args.enable_thunderscope and not args.ci_mode,
         ) as yellow_fs,
@@ -182,7 +181,7 @@ def simulated_session(args, runtime_subpath):
         gamecontroller.setup_proto_unix_io(
             blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
             yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
-            simulator_proto_unix_io=None,  # None so that gamecontroller doesn't set robot limit
+            simulator_proto_unix_io=None,
         )
 
         time.sleep(LAUNCH_DELAY_S)
@@ -208,17 +207,17 @@ def field_session(args, runtime_subpath):
         robot communication, and estop mode.
     """
     simulator_proto_unix_io = ProtoUnixIO()
-    yellow_fullsystem_proto_unix_io = ProtoUnixIO()
     blue_fullsystem_proto_unix_io = ProtoUnixIO()
+    yellow_fullsystem_proto_unix_io = ProtoUnixIO()
 
-    debug_full_sys = args.debug_blue_fullsystem
-    runtime_dir = f"{args.blue_fullsystem_runtime_dir}/{runtime_subpath}"
-    friendly_proto_unix_io = blue_fullsystem_proto_unix_io
+    blue_runtime_dir = f"{args.blue_fullsystem_runtime_dir}/{runtime_subpath}"
+    yellow_runtime_dir = f"{args.yellow_fullsystem_runtime_dir}/{runtime_subpath}"
 
-    if args.run_yellow:
-        debug_full_sys = args.debug_yellow_fullsystem
-        runtime_dir = f"{args.yellow_fullsystem_runtime_dir}/{runtime_subpath}"
-        friendly_proto_unix_io = yellow_fullsystem_proto_unix_io
+    friendly_proto_unix_io = (
+        yellow_fullsystem_proto_unix_io
+        if args.run_yellow
+        else blue_fullsystem_proto_unix_io
+    )
 
     estop_mode, estop_path = get_estop_config(
         args.keyboard_estop, args.disable_communication
@@ -227,11 +226,18 @@ def field_session(args, runtime_subpath):
     with (
         Fullsystem(
             RuntimeManagerConstants.DEFAULT_BINARY_PATH,
-            fullsystem_runtime_dir=runtime_dir,
-            debug_fullsystem=debug_fullsystem,
-            friendly_colour_yellow=args.run_yellow,
+            fullsystem_runtime_dir=blue_runtime_dir,
+            debug_fullsystem=args.debug_blue_fullsystem,
+            friendly_colour_yellow=False,
             should_restart_on_crash=False,
-        ) as friendly_fs,
+        ) as blue_fs,
+        Fullsystem(
+            RuntimeManagerConstants.DEFAULT_BINARY_PATH,
+            fullsystem_runtime_dir=yellow_runtime_dir,
+            debug_fullsystem=args.debug_yellow_fullsystem,
+            friendly_colour_yellow=True,
+            should_restart_on_crash=False,
+        ) as yellow_fs,
         Gamecontroller(
             # we would be using conventional port if and only if we are playing in robocup.
             suppress_logs=(not args.verbose),
@@ -253,8 +259,8 @@ def field_session(args, runtime_subpath):
             estop_path=estop_path,
         ) as rc_friendly,
     ):
-        friendly_fs.setup_proto_unix_io(friendly_proto_unix_io)
-
+        blue_fs.setup_proto_unix_io(blue_fullsystem_proto_unix_io)
+        yellow_fs.setup_proto_unix_io(yellow_fullsystem_proto_unix_io)
         gamecontroller.setup_proto_unix_io(
             blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
             yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,

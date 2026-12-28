@@ -44,7 +44,7 @@ class Fullsystem:
     def __init__(
         self,
         path_to_binary: str,
-        fullsystem_runtime_dir: os.PathLike = None,
+        fullsystem_runtime_dir: os.PathLike | None = None,
         debug_fullsystem: bool = False,
         friendly_colour_yellow: bool = False,
         should_restart_on_crash: bool = True,

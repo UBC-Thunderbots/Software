@@ -243,8 +243,8 @@ class Gamecontroller:
         self,
         blue_fullsystem_proto_unix_io: ProtoUnixIO,
         yellow_fullsystem_proto_unix_io: ProtoUnixIO,
-        autoref_proto_unix_io: ProtoUnixIO = None,
-        simulator_proto_unix_io: ProtoUnixIO = None,
+        autoref_proto_unix_io: ProtoUnixIO | None = None,
+        simulator_proto_unix_io: ProtoUnixIO | None = None,
     ) -> None:
         """Setup gamecontroller io
 
