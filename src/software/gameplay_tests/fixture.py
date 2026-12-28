@@ -36,8 +36,6 @@ from software.thunderscope.wifi_communication_manager import WifiCommunicationMa
 
 logger = create_logger(__name__)
 
-LAUNCH_DELAY_S = 0.1
-
 # The test-mode session bound to the currently running test
 ACTIVE_SESSION = None
 
@@ -111,7 +109,10 @@ def bound_runner(session):
         context.simulator.restart()
         context.blue_fullsystem.restart()
         context.yellow_fullsystem.restart()
-        time.sleep(LAUNCH_DELAY_S)
+
+        context.simulator.wait_until_ready()
+        context.blue_fullsystem.wait_until_ready()
+        context.yellow_fullsystem.wait_until_ready()
 
         runner = SimulatedTestRunner(
             test_name,
@@ -170,6 +171,10 @@ def simulated_session(args, runtime_subpath):
             suppress_logs=(not args.verbose), parallelized=True
         ) as gamecontroller,
     ):
+        blue_fs.wait_until_ready()
+        yellow_fs.wait_until_ready()
+        simulator.wait_until_ready()
+
         blue_fs.setup_proto_unix_io(blue_fullsystem_proto_unix_io)
         yellow_fs.setup_proto_unix_io(yellow_fullsystem_proto_unix_io)
         simulator.setup_proto_unix_io(
@@ -183,8 +188,6 @@ def simulated_session(args, runtime_subpath):
             yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=None,
         )
-
-        time.sleep(LAUNCH_DELAY_S)
 
         yield SessionContext(
             blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
@@ -259,6 +262,9 @@ def field_session(args, runtime_subpath):
             estop_path=estop_path,
         ) as rc_friendly,
     ):
+        blue_fs.wait_until_ready()
+        yellow_fs.wait_until_ready()
+
         blue_fs.setup_proto_unix_io(blue_fullsystem_proto_unix_io)
         yellow_fs.setup_proto_unix_io(yellow_fullsystem_proto_unix_io)
         gamecontroller.setup_proto_unix_io(
@@ -273,8 +279,6 @@ def field_session(args, runtime_subpath):
                 robot_id,
                 IndividualRobotMode.AI,
             )
-
-        time.sleep(LAUNCH_DELAY_S)
 
         yield SessionContext(
             blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
