@@ -50,7 +50,7 @@ class Thunderscope:
         # them in thunderscope. So we need to switch over to the dependency
         # injected ProtoUnixIOs when provided.
 
-        # Also NOTE: We have two separate IOs for each full system because the
+        # Also NOTE: We have two separate IOs for each Fullsystem because the
         # er force simulator expects two inputs of the same protobuf type but
         # from the blue or yellow team. We also would like to visualize the same
         # protobuf types on two separate widgets.

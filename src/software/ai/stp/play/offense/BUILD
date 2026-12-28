@@ -1,6 +1,6 @@
 load("@gameplay_tests_deps//:requirements.bzl", "requirement")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -30,8 +30,8 @@ cc_library(
     alwayslink = True,
 )
 
-py_test(
-    name = "offense_play_test",
+py_library(
+    name = "offense_play_test_lib",
     srcs = [
         "offense_play_test.py",
     ],
@@ -39,5 +39,15 @@ py_test(
         "//software:conftest",
         "//software/gameplay_tests/validation:validations",
         requirement("pytest"),
+    ],
+)
+
+py_test(
+    name = "offense_play_test",
+    srcs = [
+        "offense_play_test.py",
+    ],
+    deps = [
+        ":offense_play_test_lib",
     ],
 )

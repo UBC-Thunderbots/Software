@@ -64,7 +64,7 @@ Thunderscope.app/Contents/
     Thunderscope.icns             # Thunderscope icon
     python3 -> Thunderscope.runfiles/.../bin/python3
     Thunderscope.runfiles/
-      _main/software/...          # Python sources, FullSystem, Game Controller
+      _main/software/...          # Python sources, Fullsystem, Game Controller
       rules_python++python+...    # interpreter + stdlib
       rules_python++pip+...       # pip wheels, including PyQt6/Qt6
       rules_java++toolchains+...  # JDK 21
@@ -87,7 +87,7 @@ thunderscope/
 The application entry point (launcher) sets `RUNFILES_DIR` and `JAVA_RUNFILES`
 to the bundled tree, changes directory to `Thunderscope.runfiles/_main`, and
 starts the bundled Python interpreter. This preserves the paths the existing
-code expects: `software/unix_full_system`, `software/er_force_simulator_main`,
+code expects: `software/fullsystem_main`, `software/er_force_simulator_main`,
 the logo and icon assets, and Bazel runfiles lookups for the Game Controller
 and AutoRef.
 

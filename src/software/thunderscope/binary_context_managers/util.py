@@ -1,7 +1,10 @@
 import logging
+import os
+import time
 from collections.abc import Iterator
 
 import psutil
+from software.py_constants import BINARY_READY_MARKER_PATH
 
 
 def _find_cmd(command: list[str]) -> Iterator[psutil.Process]:
@@ -49,3 +52,43 @@ def kill_cmd_if_running(command: list[str]) -> None:
             proc.wait(timeout=3)
         except (psutil.NoSuchProcess, psutil.TimeoutExpired):
             pass
+
+
+def clear_ready_marker(runtime_dir: os.PathLike) -> None:
+    """Remove any stale ready marker left in the runtime directory by a previous
+    process, so wait_for_ready does not return before the new process is ready.
+
+    :param runtime_dir: The runtime directory shared with the process
+    """
+    try:
+        os.remove(_ready_marker_path(runtime_dir))
+    except FileNotFoundError:
+        pass
+
+
+def wait_for_ready(runtime_dir: os.PathLike, timeout_s: float = 30.0) -> None:
+    """Block until the process running in the given runtime directory signals that
+    it has bound all of its sockets and wired up its observers.
+
+    :param runtime_dir: The runtime directory shared with the process
+    :param timeout_s: How long to wait before giving up
+    :raises TimeoutError: If the process does not become ready in time
+    """
+    ready_marker = _ready_marker_path(runtime_dir)
+    deadline = time.monotonic() + timeout_s
+    while not os.path.exists(ready_marker):
+        if time.monotonic() >= deadline:
+            raise TimeoutError(
+                f"Timed out after {timeout_s}s waiting for process in "
+                f"{runtime_dir} to become ready"
+            )
+        time.sleep(0.01)
+
+
+def _ready_marker_path(runtime_dir: os.PathLike) -> str:
+    """Get the path of the ready marker in the given runtime directory
+
+    :param runtime_dir: The runtime directory shared with the process
+    :return: The path to the ready marker file
+    """
+    return os.path.join(runtime_dir, BINARY_READY_MARKER_PATH.lstrip("/"))

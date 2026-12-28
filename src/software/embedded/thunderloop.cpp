@@ -115,10 +115,10 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
         .multicast_ip             = std::string(ROBOT_MULTICAST_CHANNELS.at(channel_id)),
         .primitive_listener_port  = PRIMITIVE_PORT,
         .robot_status_sender_port = ROBOT_STATUS_PORT,
-        .full_system_to_robot_ip_notification_port =
-            FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
-        .robot_to_full_system_ip_notification_port =
-            ROBOT_TO_FULL_SYSTEM_IP_NOTIFICATION_PORT,
+        .fullsystem_to_robot_ip_notification_port =
+            FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
+        .robot_to_fullsystem_ip_notification_port =
+            ROBOT_TO_FULLSYSTEM_IP_NOTIFICATION_PORT,
         .interface = network_interface,
     };
 
@@ -254,12 +254,11 @@ void Thunderloop::runLoop()
 
 void Thunderloop::updateRobotLocalizer(const TbotsProto::Primitive& primitive)
 {
-    if (primitive.has_move())
+    if (primitive.has_robot_state())
     {
-        const Point position =
-            createPoint(primitive.move().xy_traj_params().start_position());
+        const Point position = createPoint(primitive.robot_state().global_position());
         const Angle orientation =
-            createAngle(primitive.move().w_traj_params().start_angle());
+            createAngle(primitive.robot_state().global_orientation());
         robot_localizer_->update(
             RobotLocalizer::VisionData{position, orientation, RTT_S / 2});
     }
