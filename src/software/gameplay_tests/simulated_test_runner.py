@@ -1,5 +1,9 @@
+from __future__ import annotations
+
+import queue
 import time
-from typing import override
+from collections.abc import Callable
+from typing import TYPE_CHECKING, override
 
 import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
@@ -12,6 +16,15 @@ from software.py_constants import (
 )
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 
+if TYPE_CHECKING:
+    from proto.ssl_gc_common_pb2 import Team as SslTeam
+    from software.gameplay_tests.validation.validation import Validation
+    from software.thunderscope.binary_context_managers.game_controller import (
+        Gamecontroller,
+    )
+    from software.thunderscope.proto_unix_io import ProtoUnixIO
+    from software.thunderscope.thunderscope import Thunderscope
+
 logger = create_logger(__name__)
 
 TICK_DURATION_S = DEFAULT_SIMULATOR_TICK_RATE_SECONDS_PER_TICK
@@ -22,13 +35,14 @@ class SimulatedTestRunner(TbotsTestRunner):
 
     def __init__(
         self,
-        test_name,
-        thunderscope,
-        simulator_proto_unix_io,
-        blue_fullsystem_proto_unix_io,
-        yellow_fullsystem_proto_unix_io,
-        gamecontroller,
-        ci_mode=False,
+        test_name: str,
+        thunderscope: Thunderscope | None,
+        simulator_proto_unix_io: ProtoUnixIO,
+        blue_fullsystem_proto_unix_io: ProtoUnixIO,
+        yellow_fullsystem_proto_unix_io: ProtoUnixIO,
+        gamecontroller: Gamecontroller,
+        ci_mode: bool = False,
+        owns_thunderscope: bool = True,
     ):
         """Initialize the SimulatorTestRunner
 
@@ -39,6 +53,8 @@ class SimulatedTestRunner(TbotsTestRunner):
         :param yellow_fullsystem_proto_unix_io: The yellow Fullsystem proto unix io to use
         :param gamecontroller: The gamecontroller context managed instance
         :param ci_mode: Run test as fast as possible
+        :param owns_thunderscope: Whether this runner controls the Thunderscope
+            lifecycle (False when binding to an open Thunderscope in test mode)
         """
         super(SimulatedTestRunner, self).__init__(
             test_name,
@@ -46,14 +62,15 @@ class SimulatedTestRunner(TbotsTestRunner):
             blue_fullsystem_proto_unix_io,
             yellow_fullsystem_proto_unix_io,
             gamecontroller,
+            owns_thunderscope=owns_thunderscope,
         )
         self.simulator_proto_unix_io = simulator_proto_unix_io
         self.simulator_state_buffer = ThreadSafeBuffer(1, SimulatorState)
         self.ci_mode = ci_mode
         self.simulator_state_log = []
 
-        simulator_proto_unix_io.register_observer(
-            SimulatorState, self.simulator_state_buffer
+        self._register_observer(
+            simulator_proto_unix_io, SimulatorState, self.simulator_state_buffer
         )
 
     @override
@@ -65,36 +82,62 @@ class SimulatedTestRunner(TbotsTestRunner):
         self.simulator_proto_unix_io.send_proto(protos.WorldState, worldstate)
 
     @override
-    def _pre_run_setup(self, setup: (lambda: None)):
+    def _pre_run_setup(self, setup: Callable[[], None]):
         """Run setup and wait until simulator has received game state
 
         :param setup: Function that sets up the world state
         """
+        if self._is_cancelled():
+            return
+
         world_state_received_buffer = ThreadSafeBuffer(
             1, protos.WorldStateReceivedTrigger
         )
-        self.simulator_proto_unix_io.register_observer(
-            protos.WorldStateReceivedTrigger, world_state_received_buffer
+        self._register_observer(
+            self.simulator_proto_unix_io,
+            protos.WorldStateReceivedTrigger,
+            world_state_received_buffer,
         )
 
         setup()
 
-        world_state_received_buffer.get(block=True, timeout=None, return_cached=False)
+        while not self._is_cancelled():
+            try:
+                world_state_received_buffer.get(
+                    block=True, timeout=0.1, return_cached=False
+                )
+                return
+            except queue.Empty:
+                continue
+
+    def _get_buffer_or_cancelled(self, buffer: ThreadSafeBuffer):
+        """Wait for a new message, returning None if the run is cancelled.
+
+        :param buffer: The ThreadSafeBuffer to read from
+        :return: The next message, or None if the run was cancelled
+        """
+        while not self._is_cancelled():
+            try:
+                return buffer.get(block=True, timeout=0.1, return_cached=False)
+            except queue.Empty:
+                continue
+        return None
 
     @override
     def _runner(
         self,
-        always_validation_sequence_set,
-        eventually_validation_sequence_set,
-        test_timeout_s,
-        gc_cmd_with_delay,
+        always_validation_sequence_set: list[list[Validation]],
+        eventually_validation_sequence_set: list[list[Validation]],
+        test_timeout_s: float,
+        gc_cmd_with_delay: list[tuple[float, protos.Command.Type, SslTeam]],
     ):
         time_elapsed_s = 0
+        eventually_validation_proto_set = None
         has_eventually_validations = any(
             len(seq) > 0 for seq in eventually_validation_sequence_set
         )
 
-        while time_elapsed_s < test_timeout_s:
+        while time_elapsed_s < test_timeout_s and not self._is_cancelled():
             processing_start_time = time.time()
 
             # Send scheduled GC commands
@@ -109,12 +152,14 @@ class SimulatedTestRunner(TbotsTestRunner):
             self.simulator_proto_unix_io.send_proto(protos.SimulatorTick, tick)
             time_elapsed_s += TICK_DURATION_S
 
-            world = self.world_buffer.get(block=True, timeout=None, return_cached=False)
+            world = self._get_buffer_or_cancelled(self.world_buffer)
+            if world is None:
+                break
 
             # We block until the simulator finishes a tick.
-            sim_state = self.simulator_state_buffer.get(
-                block=True, timeout=None, return_cached=False
-            )
+            sim_state = self._get_buffer_or_cancelled(self.simulator_state_buffer)
+            if sim_state is None or self._is_cancelled():
+                break
 
             self.simulator_state_log.append(sim_state)
 
@@ -171,7 +216,9 @@ class SimulatedTestRunner(TbotsTestRunner):
                 except AssertionError:
                     pass
 
-        # Check that all eventually validations are eventually valid
-        validation.check_validation(eventually_validation_proto_set)
+        # Check that all eventually validations are eventually valid unless
+        # the run was cancelled before completing.
+        if eventually_validation_proto_set is not None and not self._is_cancelled():
+            validation.check_validation(eventually_validation_proto_set)
 
         self._stopper()

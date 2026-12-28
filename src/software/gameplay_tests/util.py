@@ -10,6 +10,7 @@ from software.thunderscope.qt_dependency_bootstrap import prepare
 prepare()
 
 import argparse
+import ast
 import os
 import sys
 
@@ -119,7 +120,7 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
         help="Debug yellow Fullsystem",
     )
     general_group.add_argument(
-        "--show_gamecontroller_logs",
+        "--verbose",
         action="store_true",
         default=False,
         help="Show gamecontroller logs",
@@ -200,7 +201,7 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
     return parser.parse_known_args()[0] if allow_unrecognized else parser.parse_args()
 
 
-def pytest_main(file):
+def pytest_main(file: str):
     """Runs the pytest file
 
     :param file: The test file to run
@@ -214,3 +215,51 @@ def pytest_main(file):
             ["-svv", "-W ignore::DeprecationWarning", "-k", args.test_filter, file]
         )
     )
+
+
+def discover_tests() -> list[tuple[str, str]]:
+    """Discovers gameplay tests from the workspace source tree.
+
+    :return: list of (display_name, absolute_path) tuples, sorted by name.
+    """
+    workspace = os.environ.get("BUILD_WORKSPACE_DIRECTORY")
+    if not workspace:
+        return []
+
+    tests = []
+    for root, a, files in os.walk(workspace):
+        for name in files:
+            if not name.endswith("_test.py"):
+                continue
+
+            path = os.path.join(root, name)
+            if _file_has_gameplay_test(path):
+                tests.append((os.path.relpath(path, workspace), path))
+
+    return sorted(tests)
+
+
+def _file_has_gameplay_test(path: str) -> bool:
+    """Returns whether a Python file defines a test using gameplay_test_runner.
+
+    :param path: absolute path to the Python file to inspect.
+    :return: True if the file contains a gameplay_test_runner test.
+    """
+    try:
+        with open(path) as test_file:
+            tree = ast.parse(test_file.read(), filename=path)
+    except (OSError, SyntaxError):
+        return False
+
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if not node.name.startswith("test"):
+            continue
+        arg_names = {
+            arg.arg
+            for arg in node.args.posonlyargs + node.args.args + node.args.kwonlyargs
+        }
+        if "gameplay_test_runner" in arg_names:
+            return True
+    return False

@@ -8,7 +8,9 @@ import queue
 import random
 import socket
 import time
+from collections.abc import MutableMapping
 from subprocess import Popen
+from types import TracebackType
 from typing import Any, Final
 
 import netifaces
@@ -158,7 +160,12 @@ class Gamecontroller:
 
         return self
 
-    def __exit__(self, type, value, traceback) -> None:
+    def __exit__(
+        self,
+        type: type[BaseException] | None,
+        value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         """Exit the gamecontroller context manager.
 
         :param type: The type of exception that was raised
@@ -190,7 +197,7 @@ class Gamecontroller:
             )
             manual_command = self.command_override_buffer.get(return_cached=False)
 
-    def is_valid_port(self, port):
+    def is_valid_port(self, port: int):
         """Determine whether or not a given port is valid
 
         :param port: the port we are checking
@@ -243,8 +250,8 @@ class Gamecontroller:
         self,
         blue_fullsystem_proto_unix_io: ProtoUnixIO,
         yellow_fullsystem_proto_unix_io: ProtoUnixIO,
-        autoref_proto_unix_io: ProtoUnixIO = None,
-        simulator_proto_unix_io: ProtoUnixIO = None,
+        autoref_proto_unix_io: ProtoUnixIO | None = None,
+        simulator_proto_unix_io: ProtoUnixIO | None = None,
     ) -> None:
         """Setup gamecontroller io
 
@@ -617,7 +624,7 @@ class Gamecontroller:
 
     @staticmethod
     def __update_robot_count(
-        robot_states,
+        robot_states: MutableMapping[int, protos.RobotState],
         team: protos.Team,
         max_robots: int,
         removed_robot_ids: queue.Queue[int],

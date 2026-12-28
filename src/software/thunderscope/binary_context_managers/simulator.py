@@ -4,7 +4,8 @@ import logging
 import os
 import time
 from subprocess import Popen
-from threading import Thread
+from threading import Event, Thread
+from types import TracebackType
 
 import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
@@ -87,6 +88,9 @@ class Simulator:
         if self.enable_realism:
             simulator_command += " --enable_realism"
 
+        # Stored so the process can be relaunched via restart()
+        self.simulator_command = simulator_command
+
         if self.debug_simulator:
             # We don't want to check the exact command because this binary could
             # be debugged from clion or somewhere other than gdb
@@ -119,7 +123,12 @@ gdb --args bazel-bin/{simulator_command}
 
         return self
 
-    def __exit__(self, type, value, traceback) -> None:
+    def __exit__(
+        self,
+        type: type[BaseException] | None,
+        value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         """Exit the Fullsystem context manager.
 
         :param type: The type of exception that was raised
@@ -130,9 +139,19 @@ gdb --args bazel-bin/{simulator_command}
             self.er_force_simulator_proc.kill()
             self.er_force_simulator_proc.wait()
 
-    def wait_until_ready(self) -> None:
-        """Wait until simulator has bound all sockets and wired up its observers"""
-        wait_for_ready(self.simulator_runtime_dir)
+    def restart(self) -> None:
+        """Kill and relaunch the simulator process at the same runtime dir."""
+        kill_cmd_if_running(self.generic_command)
+        clear_ready_marker(self.simulator_runtime_dir)
+        self.er_force_simulator_proc = Popen(self.simulator_command.split(" "))
+
+    def wait_until_ready(self, cancel_event: Event | None = None) -> bool:
+        """Wait until simulator has bound all sockets and wired up its observers
+
+        :param cancel_event: Optional event that stops waiting early when set
+        :return: True if the simulator became ready, False if cancelled
+        """
+        return wait_for_ready(self.simulator_runtime_dir, cancel_event=cancel_event)
 
     def setup_proto_unix_io(
         self,

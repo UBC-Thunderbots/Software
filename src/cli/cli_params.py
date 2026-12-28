@@ -88,6 +88,21 @@ TestSuiteOption = Annotated[
 EnableThunderscopeOption = Annotated[bool, Option("-t", "--enable_thunderscope")]
 StopAIOnStartOption = Annotated[bool, Option("-s", "--stop_ai_on_start")]
 
+TestModeOption = Annotated[
+    bool,
+    Option(
+        "--test_mode",
+        help="Launch Thunderscope with a widget to select and run gameplay tests",
+    ),
+]
+RunFieldTestOption = Annotated[
+    bool,
+    Option(
+        "--run_field_test",
+        help="In test mode, run field tests instead of simulated tests",
+    ),
+]
+
 JobsOption = Annotated[str, Option("-j", "--jobs")]
 RunsOption = Annotated[
     int,
@@ -118,6 +133,8 @@ class BuildConfig:
     test_suite: bool = False
     enable_thunderscope: bool = False
     stop_ai_on_start: bool = False
+    test_mode: bool = False
+    run_field_test: bool = False
     jobs_option: str | None = None
     runs: int | None = None
     robot_name: str | None = None
@@ -216,6 +233,7 @@ class InteractiveCli:
         RUN_BLUE = "run_blue"
         RUN_YELLOW = "run_yellow"
         RUN_DIAG_AND_AI = "run_diagnostics_and_ai"
+        TEST_MODE = "test_mode"
 
     # Thunderscope "Launch mode?" menu.
     LAUNCH_MODE_CHOICES = [
@@ -243,6 +261,29 @@ class InteractiveCli:
             title="Diagnostics and AI",
             value=("in diagnostic mode with AI ", LaunchMode.RUN_DIAG_AND_AI),
             description="Run diagnostics alongside AI as the blue or yellow team",
+        ),
+        questionary.Choice(
+            title="Test mode",
+            value=("to run gameplay tests ", LaunchMode.TEST_MODE),
+            description="Launch with a widget to select and run gameplay tests",
+        ),
+    ]
+
+    class TestType(str, Enum):
+        SIMULATED = "simulated"
+        FIELD = "field"
+
+    # Thunderscope test mode "Test type?" menu.
+    TEST_TYPE_CHOICES = [
+        questionary.Choice(
+            title="Simulated tests",
+            value=("as simulated tests ", TestType.SIMULATED),
+            description="Run gameplay tests against the simulator",
+        ),
+        questionary.Choice(
+            title="Field tests",
+            value=("as field tests ", TestType.FIELD),
+            description="Run gameplay tests against real robots (requires an interface)",
         ),
     ]
 
@@ -478,6 +519,20 @@ class InteractiveCli:
                                     validate=lambda x: x.isdigit(),
                                 ).unsafe_ask()
                                 extra_args.extend([duration])
+                elif launch_mode == InteractiveCli.LaunchMode.TEST_MODE:
+                    extra_args.append("--test_mode")
+                    test_label, test_type = questionary.select(
+                        "Test type?",
+                        choices=InteractiveCli.TEST_TYPE_CHOICES,
+                        style=InteractiveCli.INTERACTIVE_STYLE,
+                    ).unsafe_ask()
+                    cmd_title += test_label
+
+                    if test_type == InteractiveCli.TestType.FIELD:
+                        iface = questionary.text(
+                            "Network interface?", style=InteractiveCli.INTERACTIVE_STYLE
+                        ).unsafe_ask()
+                        extra_args.extend(["--run_field_test", "--interface", iface])
                 else:
                     if launch_mode == InteractiveCli.LaunchMode.RUN_DIAG_AND_AI:
                         team_label, team_mode = questionary.select(

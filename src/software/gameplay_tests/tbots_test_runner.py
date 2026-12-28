@@ -1,11 +1,25 @@
+from __future__ import annotations
+
 import threading
 import time
 from abc import abstractmethod
-from typing import Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 import proto.import_all_protos as protos
 import pytest
+from google.protobuf.message import Message
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
+
+if TYPE_CHECKING:
+    import software.python_bindings as tbots_cpp
+    from proto.ssl_gc_common_pb2 import Team as SslTeam
+    from software.gameplay_tests.validation.validation import Validation
+    from software.thunderscope.binary_context_managers.game_controller import (
+        Gamecontroller,
+    )
+    from software.thunderscope.proto_unix_io import ProtoUnixIO
+    from software.thunderscope.thunderscope import Thunderscope
 
 GC_COMMAND_WAIT_S = 0.5
 PAUSE_AFTER_FAIL_DELAY_S = 3
@@ -17,12 +31,13 @@ class TbotsTestRunner:
 
     def __init__(
         self,
-        test_name,
-        thunderscope,
-        blue_fullsystem_proto_unix_io,
-        yellow_fullsystem_proto_unix_io,
-        gamecontroller,
-        is_yellow_friendly=False,
+        test_name: str,
+        thunderscope: Thunderscope | None,
+        blue_fullsystem_proto_unix_io: ProtoUnixIO,
+        yellow_fullsystem_proto_unix_io: ProtoUnixIO,
+        gamecontroller: Gamecontroller,
+        is_yellow_friendly: bool = False,
+        owns_thunderscope: bool = True,
     ):
         """Initialize the TestRunner.
 
@@ -32,6 +47,10 @@ class TbotsTestRunner:
         :param yellow_fullsystem_proto_unix_io: The yellow Fullsystem proto unix io to use
         :param gamecontroller: The gamecontroller context managed instance
         :param: is_yellow_friendly: if yellow is the friendly team
+        :param owns_thunderscope: Whether this runner controls the Thunderscope
+            lifecycle. True (default) when the runner launched its own
+            Thunderscope; False when binding to an already-open Thunderscope
+            (test mode), in which case the runner must not show or close it.
         """
         self.test_name = test_name
         self.thunderscope = thunderscope
@@ -39,25 +58,57 @@ class TbotsTestRunner:
         self.yellow_fullsystem_proto_unix_io = yellow_fullsystem_proto_unix_io
         self.gamecontroller = gamecontroller
         self.is_yellow_friendly = is_yellow_friendly
-
+        self.owns_thunderscope = owns_thunderscope
+        self.cancel_event = None
         self.world_buffer = ThreadSafeBuffer(buffer_size=1, protobuf_type=protos.World)
         self.last_exception = None
 
+        self._registered_observers = []
+
         # We'll only use validations with friendly sensor-fused world.
         if self.is_yellow_friendly:
-            self.yellow_fullsystem_proto_unix_io.register_observer(
-                protos.World, self.world_buffer
+            self._register_observer(
+                self.yellow_fullsystem_proto_unix_io, protos.World, self.world_buffer
             )
         else:
-            self.blue_fullsystem_proto_unix_io.register_observer(
-                protos.World, self.world_buffer
+            self._register_observer(
+                self.blue_fullsystem_proto_unix_io, protos.World, self.world_buffer
             )
+
+    def _register_observer(
+        self,
+        proto_unix_io: ProtoUnixIO,
+        proto_class: type[Message],
+        buffer: ThreadSafeBuffer,
+    ):
+        """Register an observer buffer and remember it for cleanup().
+
+        :param proto_unix_io: The ProtoUnixIO to register the buffer on
+        :param proto_class: Class of protobuf to consume
+        :param buffer: buffer to register
+        """
+        proto_unix_io.register_observer(proto_class, buffer)
+        self._registered_observers.append((proto_unix_io, proto_class, buffer))
+
+    def cleanup(self):
+        """Deregister all observers this runner placed on the shared ProtoUnixIOs.
+
+        Must be called when binding to long-lived ProtoUnixIOs (test mode) so
+        that buffers from finished runs do not accumulate across runs.
+        """
+        for proto_unix_io, proto_class, buffer in self._registered_observers:
+            proto_unix_io.deregister_observer(proto_class, buffer)
+        self._registered_observers = []
+
+    def _is_cancelled(self):
+        """Returns whether this test run has been asked to stop early."""
+        return self.cancel_event is not None and self.cancel_event.is_set()
 
     def send_gamecontroller_command(
         self,
-        gc_command: protos.Command,
-        team: protos.Team,
-        final_ball_placement_point=None,
+        gc_command: protos.Command.Type,
+        team: SslTeam,
+        final_ball_placement_point: tbots_cpp.Point | None = None,
     ):
         """Sends a gamecontroller command that is to be broadcasted to the given team
 
@@ -120,11 +171,11 @@ class TbotsTestRunner:
 
     def run_test(
         self,
-        setup: (lambda: None),
-        always_validation_sequence_set=[],
-        eventually_validation_sequence_set=[],
-        test_timeout_s=3,
-        gc_cmd_with_delay=[],
+        setup: Callable[[], None],
+        always_validation_sequence_set: list[list[Validation]] = [],
+        eventually_validation_sequence_set: list[list[Validation]] = [],
+        test_timeout_s: float = 3,
+        gc_cmd_with_delay: list[tuple[float, protos.Command.Type, SslTeam]] = [],
     ):
         """Begins validating a test based on incoming world protos.
         Runs the test in a background thread if thunderscope is enabled.
@@ -137,8 +188,6 @@ class TbotsTestRunner:
         """
         self._pre_run_setup(setup)
 
-        threading.excepthook = self._excepthook
-
         args = (
             always_validation_sequence_set,
             eventually_validation_sequence_set,
@@ -146,7 +195,11 @@ class TbotsTestRunner:
             gc_cmd_with_delay,
         )
 
-        if self.thunderscope:
+        # Only show/own the Thunderscope if this runner launched it. In test
+        # mode Thunderscope is already running on the main thread.
+        if self.thunderscope and self.owns_thunderscope:
+            threading.excepthook = self._excepthook
+
             run_test_thread = threading.Thread(
                 target=self._runner, daemon=True, args=args
             )
@@ -162,10 +215,10 @@ class TbotsTestRunner:
     @abstractmethod
     def _runner(
         self,
-        always_validation_sequence_set,
-        eventually_validation_sequence_set,
-        test_timeout_s,
-        gc_cmd_with_delay,
+        always_validation_sequence_set: list[list[Validation]],
+        eventually_validation_sequence_set: list[list[Validation]],
+        test_timeout_s: float,
+        gc_cmd_with_delay: list[tuple[float, protos.Command.Type, SslTeam]],
     ):
         """Internal test loop; implemented by subclasses.
 
@@ -174,14 +227,14 @@ class TbotsTestRunner:
         raise NotImplementedError("abstract class method called _runner")
 
     @abstractmethod
-    def _pre_run_setup(self, setup: (lambda: None)):
+    def _pre_run_setup(self, setup: Callable[[], None]):
         """Hook called before the test loop starts
 
         :param setup: Function that sets up the world state
         """
         raise NotImplementedError("abstract class method called _pre_run_setup")
 
-    def _stopper(self, delay=PROCESS_BUFFER_DELAY_S):
+    def _stopper(self, delay: float = PROCESS_BUFFER_DELAY_S):
         """Stop running the test
 
         :param delay: How long to wait before closing everything, defaults
@@ -189,10 +242,12 @@ class TbotsTestRunner:
         """
         time.sleep(delay)
 
-        if self.thunderscope:
+        # Only close a Thunderscope that this runner owns. In test mode the
+        # Thunderscope outlives the test, so it must be left open.
+        if self.thunderscope and self.owns_thunderscope:
             self.thunderscope.close()
 
-    def _excepthook(self, args):
+    def _excepthook(self, args: threading.ExceptHookArgs):
         """This function is _critical_ for show_thunderscope to work.
         If the test Thread will raises an exception we won't be able to close
         the window from the main thread.

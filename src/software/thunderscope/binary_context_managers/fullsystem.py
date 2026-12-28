@@ -7,6 +7,7 @@ import subprocess
 import threading
 import time
 from subprocess import Popen, TimeoutExpired
+from types import TracebackType
 
 import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
@@ -44,7 +45,7 @@ class Fullsystem:
     def __init__(
         self,
         path_to_binary: str,
-        fullsystem_runtime_dir: os.PathLike = None,
+        fullsystem_runtime_dir: os.PathLike | None = None,
         debug_fullsystem: bool = False,
         friendly_colour_yellow: bool = False,
         should_restart_on_crash: bool = True,
@@ -79,7 +80,7 @@ class Fullsystem:
         self.should_run_under_sudo = run_sudo
         self.running_in_realtime = running_in_realtime
         self.log_level = log_level
-        self.thread = threading.Thread(target=self.__restart__, daemon=True)
+        self.thread = threading.Thread(target=self._restart_on_crash_loop, daemon=True)
 
     def discover_supported_flags(self, path_to_binary: str) -> set[str]:
         """Discover what binary flags are supported by provided binary
@@ -192,8 +193,14 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
 
         return self
 
-    def __restart__(self) -> None:
-        """Restarts Fullsystem."""
+    def restart(self) -> None:
+        """Kill and relaunch the fullsystem process at the same runtime dir."""
+        kill_cmd_if_running(self.generic_command)
+        clear_ready_marker(self.fullsystem_runtime_dir)
+        self.fullsystem_proc = Popen(self.fullsystem_cmd)
+
+    def _restart_on_crash_loop(self) -> None:
+        """Background loop that relaunches fullsystem if it crashes."""
         while self.should_restart_on_crash:
             if not is_cmd_running(self.generic_command):
                 self.fullsystem_proc = Popen(self.fullsystem_cmd)
@@ -201,7 +208,12 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
 
             time.sleep(1)
 
-    def __exit__(self, type, value, traceback) -> None:
+    def __exit__(
+        self,
+        type: type[BaseException] | None,
+        value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         """Exit the Fullsystem context manager.
 
         :param type: The type of exception that was raised
@@ -221,9 +233,13 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
             except TimeoutExpired:
                 self.fullsystem_proc.kill()
 
-    def wait_until_ready(self) -> None:
-        """Wait until full system has bound all sockets and wired up its observers"""
-        wait_for_ready(self.fullsystem_runtime_dir)
+    def wait_until_ready(self, cancel_event: threading.Event | None = None) -> bool:
+        """Wait until full system has bound all sockets and wired up its observers
+
+        :param cancel_event: Optional event that stops waiting early when set
+        :return: True if the fullsystem became ready, False if cancelled
+        """
+        return wait_for_ready(self.fullsystem_runtime_dir, cancel_event=cancel_event)
 
     def setup_proto_unix_io(self, proto_unix_io: ProtoUnixIO) -> None:
         """Helper to run Fullsystem and attach the appropriate unix senders/listeners
