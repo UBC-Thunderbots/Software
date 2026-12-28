@@ -171,10 +171,6 @@ def simulated_session(args, runtime_subpath):
             suppress_logs=(not args.verbose), parallelized=True
         ) as gamecontroller,
     ):
-        blue_fs.wait_until_ready()
-        yellow_fs.wait_until_ready()
-        simulator.wait_until_ready()
-
         blue_fs.setup_proto_unix_io(blue_fullsystem_proto_unix_io)
         yellow_fs.setup_proto_unix_io(yellow_fullsystem_proto_unix_io)
         simulator.setup_proto_unix_io(
@@ -188,6 +184,10 @@ def simulated_session(args, runtime_subpath):
             yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=None,
         )
+
+        blue_fs.wait_until_ready()
+        yellow_fs.wait_until_ready()
+        simulator.wait_until_ready()
 
         yield SessionContext(
             blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
@@ -262,9 +262,6 @@ def field_session(args, runtime_subpath):
             estop_path=estop_path,
         ) as rc_friendly,
     ):
-        blue_fs.wait_until_ready()
-        yellow_fs.wait_until_ready()
-
         blue_fs.setup_proto_unix_io(blue_fullsystem_proto_unix_io)
         yellow_fs.setup_proto_unix_io(yellow_fullsystem_proto_unix_io)
         gamecontroller.setup_proto_unix_io(
@@ -272,6 +269,9 @@ def field_session(args, runtime_subpath):
             yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=simulator_proto_unix_io,
         )
+
+        blue_fs.wait_until_ready()
+        yellow_fs.wait_until_ready()
 
         # Set control mode for all robots to AI so that packets are sent to the robots
         for robot_id in range(MAX_ROBOT_IDS_PER_SIDE):
