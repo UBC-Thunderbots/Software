@@ -16,10 +16,10 @@ const std::string PRIMITIVE_PATH                         = "/primitive";
 const std::string ROBOT_STATUS_PATH                      = "/robot_status";
 const std::string DEFENDING_SIDE                         = "/defending_side";
 const std::string SSL_WRAPPER_PATH                       = "/ssl_wrapper";
-const std::string BLUE_SSL_WRAPPER_PATH                  = "/blue_ssl_wrapper";
-const std::string YELLOW_SSL_WRAPPER_PATH                = "/yellow_ssl_wrapper";
 const std::string SSL_REFEREE_PATH                       = "/ssl_referee";
 const std::string SENSOR_PROTO_PATH                      = "/sensor_proto";
+const std::string BLUE_SENSOR_PROTO_PATH                 = "/blue_sensor_proto_wrapper";
+const std::string YELLOW_SENSOR_PROTO_PATH               = "/yellow_sensor_proto_wrapper";
 const std::string WORLD_STATE_PATH                       = "/world_state";
 const std::string BLUE_ROBOT_STATUS_PATH                 = "/blue_robot_status";
 const std::string YELLOW_ROBOT_STATUS_PATH               = "/yellow_robot_status";
@@ -37,12 +37,16 @@ const std::string DYNAMIC_PARAMETER_UPDATE_REQUEST_PATH  = "/dynamic_parameter_r
 const std::string DYNAMIC_PARAMETER_UPDATE_RESPONSE_PATH = "/dynamic_parameter_response";
 const std::string WORLD_STATE_RECEIVED_TRIGGER_PATH = "/world_state_received_trigger";
 const std::string VIRTUAL_OBSTACLES_UNIX_PATH       = "/virtual_obstacles";
+const std::string BINARY_READY_MARKER_PATH          = "/ready";
 
 const unsigned UNIX_BUFFER_SIZE = 20000;
 
 static const double BALL_TO_FRONT_OF_ROBOT_DISTANCE_WHEN_DRIBBLING =
     BALL_MAX_RADIUS_METERS -
     2 * BALL_MAX_RADIUS_METERS * MAX_FRACTION_OF_BALL_COVERED_BY_ROBOT;
+
+// A tolerance less than the distance the chicker travels
+static const double CHICKER_TRAVEL_DISTANCE_TOLERANCE_METERS = 0.04;
 
 // TOML Config Keys
 const std::string ROBOT_ID_CONFIG_KEY                = "robot_id";

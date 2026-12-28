@@ -16,8 +16,8 @@
 #include "software/world/robot_state.h"
 
 /**
- * A service that handles communication with fullsystem over the network.
- * We receive primitives from fullsystem and send back the robot status.
+ * A service that handles communication with Fullsystem over the network.
+ * We receive primitives from Fullsystem and send back the robot status.
  */
 class NetworkService
 {
@@ -39,11 +39,11 @@ class NetworkService
         // The port to send robot status
         unsigned short robot_status_sender_port;
 
-        // The port to listen for full system IP discovery notification
-        unsigned short full_system_to_robot_ip_notification_port;
+        // The port to listen for Fullsystem IP discovery notification
+        unsigned short fullsystem_to_robot_ip_notification_port;
 
         // The port to send robot IP discovery notification
-        unsigned short robot_to_full_system_ip_notification_port;
+        unsigned short robot_to_fullsystem_ip_notification_port;
 
         // The network interface to listen and send on
         std::string interface;
@@ -57,7 +57,7 @@ class NetworkService
     explicit NetworkService(const NetworkConfig& config);
 
     /**
-     * Polls the network service: sends the robot status to fullsystem, and,
+     * Polls the network service: sends the robot status to Fullsystem, and,
      * if a new primitive has been received, returns it.
      *
      * Note that each received primitive is returned at most once by this method;
@@ -138,11 +138,11 @@ class NetworkService
     void primitiveCallback(const TbotsProto::Primitive& input);
 
     /**
-     * Handler for received full system IP notification packets
+     * Handler for received Fullsystem IP notification packets
      *
      * @param ip_notification The IP notification packet received
      */
-    void onFullSystemIpNotification(const TbotsProto::IpNotification& ip_notification);
+    void onFullsystemIpNotification(const TbotsProto::IpNotification& ip_notification);
 
     /**
      * Send a robot status message over the network
@@ -161,7 +161,7 @@ class NetworkService
     // Timeout after a failed ping request
     static constexpr int PING_RETRY_DELAY_S = 1;
 
-    // Mutex protects the fullsystem IP address
+    // Mutex protects the Fullsystem IP address
     std::mutex fullsystem_ip_mutex;
     std::optional<std::string> fullsystem_ip;
 

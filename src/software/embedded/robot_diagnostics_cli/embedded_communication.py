@@ -8,7 +8,7 @@ from rich.progress import track
 from software.embedded.constants.py_constants import EstopMode, get_estop_config
 from software.embedded.robot_diagnostics_cli.embedded_data import EmbeddedData
 from software.py_constants import (
-    FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
+    FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
     PRIMITIVE_PORT,
     ROBOT_STATUS_PORT,
     getRobotMulticastChannel,
@@ -38,7 +38,7 @@ class EmbeddedCommunication:
         # Localhost IP Broadcaster
         self.fullsystem_ip_broadcaster = tbots_cpp.FullsystemIpBroadcastProtoUdpSender(
             getRobotMulticastChannel(int(self.embedded_data.get_channel_id())),
-            FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
+            FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
             self.embedded_data.get_network_interface(),
             True,
         )

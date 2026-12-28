@@ -14,7 +14,7 @@ class RuntimeConfig:
         blue_runtime: str | None = None,
         yellow_runtime: str | None = None,
     ) -> None:
-        """Create runtime config, replacing invalid runtimes with default FullSystem
+        """Create runtime config, replacing invalid runtimes with default Fullsystem
         :param blue_runtime: blue runtime name, None if default
         :param yellow_runtime: yellow runtime name, None if default
         """
@@ -33,26 +33,26 @@ class RuntimeConfig:
 
     def get_blue_runtime_path(self) -> str:
         """Returns the path of the stored yellow runtime
-        :return: the absolute path of the binary as a string, or the relative path of our FullSystem
+        :return: the absolute path of the binary as a string, or the relative path of our Fullsystem
         """
         return self._get_runtime_path(self.blue_runtime)
 
     def get_yellow_runtime_path(self) -> str:
         """Returns the path of the stored yellow runtime
-        :return: the absolute path of the binary as a string, or the relative path of our FullSystem
+        :return: the absolute path of the binary as a string, or the relative path of our Fullsystem
         """
         return self._get_runtime_path(self.yellow_runtime)
 
     def _get_runtime_path(self, selected_runtime: str) -> str:
-        """Gets the absolute path of a binary given its name, or the path of our default FullSystem
+        """Gets the absolute path of a binary given its name, or the path of our default Fullsystem
         if the binary is not valid.
         :param selected_runtime: the name of the selected runtime binary
-        :return: the absolute path of the binary as a string, or the relative path of our FullSystem
+        :return: the absolute path of the binary as a string, or the relative path of our Fullsystem
         """
         file_path = os.path.join(
             RuntimeManagerConstants.EXTERNAL_RUNTIMES_PATH, selected_runtime
         )
-        # Default to local FullSystem if it is selected or the selected binary isn't a valid runtime
+        # Default to local Fullsystem if it is selected or the selected binary isn't a valid runtime
         if (
             selected_runtime == RuntimeManagerConstants.DEFAULT_BINARY_NAME
             or not self._is_valid_runtime_path(file_path)
