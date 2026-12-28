@@ -70,7 +70,8 @@ class ProtoUnixIO:
             proto = receive_buffer.get()
 
             if proto.DESCRIPTOR.full_name in self.proto_observers:
-                for buffer in self.proto_observers[proto.DESCRIPTOR.full_name]:
+                # Iterate over a snapshot because observers can be deregistered from another thread.
+                for buffer in list(self.proto_observers[proto.DESCRIPTOR.full_name]):
                     try:
                         buffer.put(proto, block=False)
                     except queue.Full:
@@ -130,7 +131,8 @@ class ProtoUnixIO:
         :param timeout: If block is True, then wait for this many seconds
         """
         if proto_class.DESCRIPTOR.full_name in self.proto_observers:
-            for buffer in self.proto_observers[proto_class.DESCRIPTOR.full_name]:
+            # Iterate over a snapshot because observers can be deregistered from another thread.
+            for buffer in list(self.proto_observers[proto_class.DESCRIPTOR.full_name]):
                 buffer.put(data, block, timeout)
         for buffer in self.all_proto_observers:
             try:

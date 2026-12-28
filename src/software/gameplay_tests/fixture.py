@@ -1,5 +1,4 @@
 import contextlib
-import time
 from dataclasses import dataclass
 
 import pytest
@@ -93,6 +92,16 @@ def bound_runner(session):
     test_name = get_pytest_name()
 
     if session.run_field_test:
+        # Relaunch the full systems so each test starts from clean state.
+        # The ProtoUnixIOs reconnect automatically.
+        if not session.cancel_event.is_set():
+            context.blue_fullsystem.restart()
+            context.yellow_fullsystem.restart()
+
+            if not session.cancel_event.is_set():
+                context.blue_fullsystem.wait_until_ready(session.cancel_event)
+                context.yellow_fullsystem.wait_until_ready(session.cancel_event)
+
         runner = FieldTestRunner(
             test_name=test_name,
             blue_fullsystem_proto_unix_io=context.blue_fullsystem_proto_unix_io,
@@ -102,17 +111,20 @@ def bound_runner(session):
             robot_communication=context.robot_communication,
             is_yellow_friendly=session.is_yellow_friendly,
             owns_thunderscope=False,
+            cancel_event=session.cancel_event,
         )
     else:
         # Relaunch the simulator and full systems so each test starts from clean state.
         # The ProtoUnixIOs reconnect automatically.
-        context.simulator.restart()
-        context.blue_fullsystem.restart()
-        context.yellow_fullsystem.restart()
+        if not session.cancel_event.is_set():
+            context.simulator.restart()
+            context.blue_fullsystem.restart()
+            context.yellow_fullsystem.restart()
 
-        context.simulator.wait_until_ready()
-        context.blue_fullsystem.wait_until_ready()
-        context.yellow_fullsystem.wait_until_ready()
+            if not session.cancel_event.is_set():
+                context.simulator.wait_until_ready(session.cancel_event)
+                context.blue_fullsystem.wait_until_ready(session.cancel_event)
+                context.yellow_fullsystem.wait_until_ready(session.cancel_event)
 
         runner = SimulatedTestRunner(
             test_name,
@@ -287,6 +299,8 @@ def field_session(args, runtime_subpath):
             gamecontroller=gamecontroller,
             robot_communication=rc_friendly,
             estop_mode=estop_mode,
+            blue_fullsystem=blue_fs,
+            yellow_fullsystem=yellow_fs,
         )
 
 

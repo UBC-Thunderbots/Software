@@ -66,6 +66,8 @@ class ResultCollector:
         :param exit_code: the pytest.ExitCode returned by pytest.main
         :return: a human-readable status string
         """
+        if self.cancel_event.is_set():
+            return "CANCELLED"
         if not self.outcomes:
             return f"No tests ran (exit code {int(exit_code)})"
 
@@ -75,18 +77,21 @@ class ResultCollector:
         return f"{status}: {passed}/{total} passed"
 
 
-def run_selected_test(session: TestModeSession, test_path: str) -> str:
+def run_selected_test(
+    session: TestModeSession, test_path: str, cancel_event: threading.Event
+) -> str:
     """Runs a single gameplay test bound to the given session.
 
     :param session: the active TestModeSession.
     :param test_path: absolute path to the test file to run.
+    :param cancel_event: cancellation event created for this run.
     :return: a human-readable status string describing the outcome.
     """
     fixture.ACTIVE_SESSION = session
-    # Clear once per run (not per test in the file) so a cancel set during the
-    # run stops every remaining test, not just the current one.
-    session.cancel_event.clear()
-    collector = ResultCollector(session.cancel_event)
+    # Use a fresh event per run so cancelling this or an earlier run cannot be
+    # lost by resetting a shared event.
+    session.cancel_event = cancel_event
+    collector = ResultCollector(cancel_event)
     try:
         # Pass the fixture module as a plugin so gameplay_test_runner is available
         # regardless of where pytest resolves conftest.py for the source-tree test.
@@ -128,15 +133,12 @@ def launch_test_mode(main_args) -> None:
 
         session = None
 
-        def run_callback(test_path: str) -> str:
-            return run_selected_test(session, test_path)
-
-        def cancel_callback() -> None:
-            session.cancel_event.set()
+        def run_callback(test_path: str, cancel_event: threading.Event) -> str:
+            return run_selected_test(session, test_path, cancel_event)
 
         test_runner_widget = TScopeWidget(
             name="Test Runner",
-            widget=TestRunnerWidget(tests, run_callback, cancel_callback),
+            widget=TestRunnerWidget(tests, run_callback),
             anchor="Logs",
             position=WidgetPosition.ABOVE,
             has_refresh_func=False,

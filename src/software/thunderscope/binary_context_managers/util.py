@@ -1,5 +1,6 @@
 import logging
 import os
+import threading
 import time
 from collections.abc import Iterator
 
@@ -66,23 +67,32 @@ def clear_ready_marker(runtime_dir: os.PathLike) -> None:
         pass
 
 
-def wait_for_ready(runtime_dir: os.PathLike, timeout_s: float = 30.0) -> None:
+def wait_for_ready(
+    runtime_dir: os.PathLike,
+    timeout_s: float = 30.0,
+    cancel_event: threading.Event | None = None,
+) -> bool:
     """Block until the process running in the given runtime directory signals that
     it has bound all of its sockets and wired up its observers.
 
     :param runtime_dir: The runtime directory shared with the process
     :param timeout_s: How long to wait before giving up
+    :param cancel_event: Optional event that stops waiting early when set
+    :return: True if the process became ready, False if waiting was cancelled
     :raises TimeoutError: If the process does not become ready in time
     """
     ready_marker = _ready_marker_path(runtime_dir)
     deadline = time.monotonic() + timeout_s
     while not os.path.exists(ready_marker):
+        if cancel_event is not None and cancel_event.is_set():
+            return False
         if time.monotonic() >= deadline:
             raise TimeoutError(
                 f"Timed out after {timeout_s}s waiting for process in "
                 f"{runtime_dir} to become ready"
             )
         time.sleep(0.01)
+    return True
 
 
 def _ready_marker_path(runtime_dir: os.PathLike) -> str:

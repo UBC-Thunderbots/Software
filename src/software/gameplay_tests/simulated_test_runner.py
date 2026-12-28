@@ -1,3 +1,4 @@
+import queue
 import time
 from typing import override
 
@@ -56,8 +57,8 @@ class SimulatedTestRunner(TbotsTestRunner):
         self.ci_mode = ci_mode
         self.simulator_state_log = []
 
-        simulator_proto_unix_io.register_observer(
-            SimulatorState, self.simulator_state_buffer
+        self._register_observer(
+            simulator_proto_unix_io, SimulatorState, self.simulator_state_buffer
         )
 
     @override
@@ -74,16 +75,41 @@ class SimulatedTestRunner(TbotsTestRunner):
 
         :param setup: Function that sets up the world state
         """
+        if self._is_cancelled():
+            return
+
         world_state_received_buffer = ThreadSafeBuffer(
             1, protos.WorldStateReceivedTrigger
         )
-        self.simulator_proto_unix_io.register_observer(
-            protos.WorldStateReceivedTrigger, world_state_received_buffer
+        self._register_observer(
+            self.simulator_proto_unix_io,
+            protos.WorldStateReceivedTrigger,
+            world_state_received_buffer,
         )
 
         setup()
 
-        world_state_received_buffer.get(block=True, timeout=None, return_cached=False)
+        while not self._is_cancelled():
+            try:
+                world_state_received_buffer.get(
+                    block=True, timeout=0.1, return_cached=False
+                )
+                return
+            except queue.Empty:
+                continue
+
+    def _get_buffer_or_cancelled(self, buffer):
+        """Wait for a new message, returning None if the run is cancelled.
+
+        :param buffer: The ThreadSafeBuffer to read from
+        :return: The next message, or None if the run was cancelled
+        """
+        while not self._is_cancelled():
+            try:
+                return buffer.get(block=True, timeout=0.1, return_cached=False)
+            except queue.Empty:
+                continue
+        return None
 
     @override
     def _runner(
@@ -94,8 +120,9 @@ class SimulatedTestRunner(TbotsTestRunner):
         gc_cmd_with_delay,
     ):
         time_elapsed_s = 0
+        eventually_validation_proto_set = None
 
-        while time_elapsed_s < test_timeout_s:
+        while time_elapsed_s < test_timeout_s and not self._is_cancelled():
             processing_start_time = time.time()
 
             # Send scheduled GC commands
@@ -110,12 +137,14 @@ class SimulatedTestRunner(TbotsTestRunner):
             self.simulator_proto_unix_io.send_proto(protos.SimulatorTick, tick)
             time_elapsed_s += TICK_DURATION_S
 
-            world = self.world_buffer.get(block=True, timeout=None, return_cached=False)
+            world = self._get_buffer_or_cancelled(self.world_buffer)
+            if world is None:
+                break
 
             # We block until the simulator finishes a tick.
-            sim_state = self.simulator_state_buffer.get(
-                block=True, timeout=None, return_cached=False
-            )
+            sim_state = self._get_buffer_or_cancelled(self.simulator_state_buffer)
+            if sim_state is None or self._is_cancelled():
+                break
 
             self.simulator_state_log.append(sim_state)
 
@@ -172,7 +201,9 @@ class SimulatedTestRunner(TbotsTestRunner):
                 except AssertionError:
                     pass
 
-        # Check that all eventually validations are eventually valid
-        validation.check_validation(eventually_validation_proto_set)
+        # Check that all eventually validations are eventually valid unless
+        # the run was cancelled before completing.
+        if eventually_validation_proto_set is not None and not self._is_cancelled():
+            validation.check_validation(eventually_validation_proto_set)
 
         self._stopper()

@@ -169,8 +169,6 @@ class TbotsTestRunner:
         """
         self._pre_run_setup(setup)
 
-        threading.excepthook = self._excepthook
-
         args = (
             always_validation_sequence_set,
             eventually_validation_sequence_set,
@@ -178,7 +176,11 @@ class TbotsTestRunner:
             gc_cmd_with_delay,
         )
 
-        if self.thunderscope:
+        # Only show/own the Thunderscope if this runner launched it. In test
+        # mode Thunderscope is already running on the main thread.
+        if self.thunderscope and self.owns_thunderscope:
+            threading.excepthook = self._excepthook
+
             run_test_thread = threading.Thread(
                 target=self._runner, daemon=True, args=args
             )

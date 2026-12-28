@@ -25,6 +25,7 @@ class FieldTestRunner(TbotsTestRunner):
         robot_communication,
         is_yellow_friendly=False,
         owns_thunderscope=True,
+        cancel_event=None,
     ):
         """Initialize the FieldTestRunner
 
@@ -34,9 +35,10 @@ class FieldTestRunner(TbotsTestRunner):
         :param yellow_fullsystem_proto_unix_io: The yellow Fullsystem proto unix io to use
         :param gamecontroller: The gamecontroller context managed instance
         :param robot_communication: The robot communication instance
-        :param: is_yellow_friendly: if yellow is the friendly team
+        :param is_yellow_friendly: if yellow is the friendly team
         :param owns_thunderscope: Whether this runner controls the Thunderscope
             lifecycle (False when binding to an open Thunderscope in test mode)
+        :param cancel_event: Optional event that signals the test was cancelled
         """
         super(FieldTestRunner, self).__init__(
             test_name,
@@ -49,6 +51,7 @@ class FieldTestRunner(TbotsTestRunner):
         )
         self.is_yellow_friendly = is_yellow_friendly
         self.robot_communication = robot_communication
+        self.cancel_event = cancel_event
 
         self._survey_field_robots()
 
@@ -67,6 +70,8 @@ class FieldTestRunner(TbotsTestRunner):
         :param setup: Function that sets up the world state
         """
         self._wait_for_estop_play()
+        if self._is_cancelled():
+            return
         setup()
 
     @override
@@ -78,8 +83,9 @@ class FieldTestRunner(TbotsTestRunner):
         gc_cmd_with_delay,
     ):
         time_elapsed_s = 0
+        eventually_validation_proto_set = None
 
-        while time_elapsed_s < test_timeout_s:
+        while time_elapsed_s < test_timeout_s and not self._is_cancelled():
             processing_start_time = time.time()
 
             # Check for new GC commands at this time step
@@ -93,12 +99,21 @@ class FieldTestRunner(TbotsTestRunner):
 
             # Try to get the world; if can't receive for timeout,
             # something went wrong with either Fullsystem or SSL Vision
-            try:
-                world = self.world_buffer.get(block=True, timeout=WORLD_BUFFER_TIMEOUT)
-            except queue.Empty:
-                raise Exception(
-                    f"No World was received for {WORLD_BUFFER_TIMEOUT} seconds. Ending test early."
-                )
+            world = None
+            world_wait_start = time.time()
+            while not self._is_cancelled():
+                try:
+                    world = self.world_buffer.get(
+                        block=True, timeout=0.1, return_cached=False
+                    )
+                    break
+                except queue.Empty:
+                    if time.time() - world_wait_start >= WORLD_BUFFER_TIMEOUT:
+                        raise Exception(
+                            f"No World was received for {WORLD_BUFFER_TIMEOUT} seconds. Ending test early."
+                        )
+            if world is None:
+                break
 
             # Validate
             (
@@ -142,18 +157,22 @@ class FieldTestRunner(TbotsTestRunner):
 
             time_elapsed_s += time.time() - processing_start_time
 
-        # Check that all eventually validations are eventually valid
-        validation.check_validation(eventually_validation_proto_set)
+        # Check that all eventually validations are eventually valid unless
+        # the run was cancelled before completing.
+        if eventually_validation_proto_set is not None and not self._is_cancelled():
+            validation.check_validation(eventually_validation_proto_set)
 
         self._stopper()
 
     def _wait_for_estop_play(self):
-        """Blocks until the estop is in the PLAY state"""
+        """Blocks until the estop is in the PLAY state, or the run is cancelled."""
         if self.robot_communication.estop_is_playing:
             return
 
         logger.info("\x1b[33m" + "Waiting for Estop to be in PLAY state..." + "\x1b[0m")
         while not self.robot_communication.estop_is_playing:
+            if self._is_cancelled():
+                return
             time.sleep(0.1)
         logger.info(
             "\x1b[32m" + "Estop is in PLAY state. Proceeding with test." + "\x1b[0m"
@@ -164,9 +183,14 @@ class FieldTestRunner(TbotsTestRunner):
         # survey field for available robot ids
         survey_start_time = time.time()
         self.friendly_robot_ids_field = []
-        while time.time() - survey_start_time < WORLD_BUFFER_TIMEOUT:
+        while (
+            time.time() - survey_start_time < WORLD_BUFFER_TIMEOUT
+            and not self._is_cancelled()
+        ):
             try:
-                world = self.world_buffer.get(block=True, timeout=0.1)
+                world = self.world_buffer.get(
+                    block=True, timeout=0.1, return_cached=False
+                )
                 self.initial_world = world
                 self.friendly_robot_ids_field = [
                     robot.id for robot in world.friendly_team.team_robots
@@ -178,5 +202,7 @@ class FieldTestRunner(TbotsTestRunner):
             except queue.Empty:
                 continue
 
+        if self._is_cancelled():
+            return
         if len(self.friendly_robot_ids_field) == 0:
             raise Exception("no friendly robots found on field within timeout")

@@ -23,22 +23,21 @@ class TestRunnerWidget(QWidget):
     def __init__(
         self,
         tests: list[tuple[str, str]],
-        run_callback: Callable[[str], str],
-        cancel_callback: Callable[[], None],
+        run_callback: Callable[[str, threading.Event], str],
     ) -> None:
         """Create the test runner widget.
 
         :param tests: list of (display_name, test_path) tuples to choose from
         :param run_callback: called on a background thread with the selected
-            test's path; should run the test and return a status string to show
-        :param cancel_callback: called to signal an in-progress test to stop
+            test's path and a cancellation event; should run the test and
+            return a status string to show
         """
         super().__init__()
 
         self.tests = dict(tests)
         self.run_callback = run_callback
-        self.cancel_callback = cancel_callback
         self.__run_thread = None
+        self.__run_cancel_event = None
 
         self.search_query = QLineEdit()
         self.search_query.setPlaceholderText("Search tests")
@@ -50,12 +49,16 @@ class TestRunnerWidget(QWidget):
         self.run_button = QPushButton("Run Test")
         self.run_button.clicked.connect(self.__run_selected_test)
 
+        self.cancel_button = QPushButton("Cancel Test")
+        self.cancel_button.clicked.connect(self.__cancel_test)
+
         self.status_label = QLabel("Select a test to run")
 
         layout = QVBoxLayout()
         layout.addWidget(self.search_query)
         layout.addWidget(self.test_list)
         layout.addWidget(self.run_button)
+        layout.addWidget(self.cancel_button)
         layout.addWidget(self.status_label)
         self.setLayout(layout)
 
@@ -79,6 +82,13 @@ class TestRunnerWidget(QWidget):
         """
         self.__populate_test_list(search_term)
 
+    def __cancel_test(self) -> None:
+        """Cancel the test currently in progress, if any."""
+        if self.__run_thread is not None and self.__run_thread.is_alive():
+            if self.__run_cancel_event is not None:
+                self.__run_cancel_event.set()
+            self.status_label.setText("Cancelling...")
+
     def __run_selected_test(self) -> None:
         """Run the selected test, cancelling any test already in progress."""
         selected = self.test_list.currentItem()
@@ -88,14 +98,25 @@ class TestRunnerWidget(QWidget):
         test_path = self.tests[selected.text()]
         self.status_label.setText(f"Running {selected.text()}...")
 
-        # Signal any in-progress run to stop; the new run waits for it to finish.
-        self.cancel_callback()
+        # Signal any in-progress or queued run to stop; the new run waits for
+        # it to finish.
+        if self.__run_cancel_event is not None:
+            self.__run_cancel_event.set()
+        cancel_event = threading.Event()
+        self.__run_cancel_event = cancel_event
         previous_thread = self.__run_thread
 
         def run() -> None:
             if previous_thread is not None:
                 previous_thread.join()
-            status = self.run_callback(test_path)
+            # A newer run may have been requested while joining; let it run
+            # instead of this superseded request.
+            if threading.current_thread() is not self.__run_thread:
+                return
+            if cancel_event.is_set():
+                self.__run_finished_signal.emit("CANCELLED")
+                return
+            status = self.run_callback(test_path, cancel_event)
             # Only report status if this is still the latest requested run, so a
             # cancelled run does not overwrite the new run's status.
             if threading.current_thread() is self.__run_thread:

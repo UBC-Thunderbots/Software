@@ -136,11 +136,16 @@ gdb --args bazel-bin/{simulator_command}
     def restart(self) -> None:
         """Kill and relaunch the simulator process at the same runtime dir."""
         kill_cmd_if_running(self.generic_command)
+        clear_ready_marker(self.simulator_runtime_dir)
         self.er_force_simulator_proc = Popen(self.simulator_command.split(" "))
 
-    def wait_until_ready(self) -> None:
-        """Wait until simulator has bound all sockets and wired up its observers"""
-        wait_for_ready(self.simulator_runtime_dir)
+    def wait_until_ready(self, cancel_event=None) -> bool:
+        """Wait until simulator has bound all sockets and wired up its observers
+
+        :param cancel_event: Optional event that stops waiting early when set
+        :return: True if the simulator became ready, False if cancelled
+        """
+        return wait_for_ready(self.simulator_runtime_dir, cancel_event=cancel_event)
 
     def setup_proto_unix_io(
         self,
