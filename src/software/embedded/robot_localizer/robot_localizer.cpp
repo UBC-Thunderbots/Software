@@ -92,7 +92,8 @@ void RobotLocalizer::update(const VisionData& data)
 
     // Time that the filter state now corresponds to. This is the vision sample's time,
     // unless vision is older than all of history, in which case the restored state is
-    // already newer than the sample. Must be computed before the rollback point is erased.
+    // already newer than the sample. Must be computed before the rollback point is
+    // erased.
     const double replay_start_time_seconds =
         std::max(vision_time_seconds, rollback_point->time_seconds);
 
