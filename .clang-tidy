@@ -1,0 +1,9 @@
+Checks: >
+  -*,
+  -bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  concurrency-*,
+  performance-*
+
+WarningsAsErrors: >
+  bugprone-*

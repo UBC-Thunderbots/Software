@@ -2703,6 +2703,20 @@
             "https://files.pythonhosted.org/packages/ec/09/20709cf2d0e52188df061fa035d055a2e34b7243e826a4eef1eb8fd5f8eb/clang_format-23.1.5-py2.py3-none-musllinux_1_2_ppc64le.whl": "3808bdbb8d90020e9a45d533f0b210698afb298e215286827db72bddbac16830",
             "https://files.pythonhosted.org/packages/f3/59/0f6e3073b8d696e133cc3ae3b8a21e9fc21a8c49c149560550e0ddb107e2/clang_format-23.1.5-py2.py3-none-win32.whl": "144befc5299213b114b3012fc09e37f747686941eaa45e1f22413acaa28273b2"
           },
+          "clang-tidy": {
+            "https://files.pythonhosted.org/packages/23/7e/f0e0440a24aabd15ad29f20011c8dbfc00add162637c749cb62b0444e273/clang_tidy-23.1.8-py2.py3-none-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl": "f840527954e358b9f3cbf1aa65d6bf7c6c29e621f439e6143e5155e70049baf0",
+            "https://files.pythonhosted.org/packages/2d/18/eba858f40a6b566d94a1ba970016292e24561510d36ba9864fde4c2459c5/clang_tidy-23.1.8-py2.py3-none-win32.whl": "f4e0e7dcf135b3ef753f4e473d54e093a16b2ea9f841bc5c841a61a343ab6f32",
+            "https://files.pythonhosted.org/packages/5d/23/1547aca28cd69b18ef503070f16e35ded67bfb0c30452f34332b7bbefd08/clang_tidy-23.1.8-py2.py3-none-win_amd64.whl": "ff0670e43cca7ef4d8314442e9907ff494ea23916d90fff78c354d320c86fdd3",
+            "https://files.pythonhosted.org/packages/5d/d7/7b44019ad4b6b173d071c1a643416ae0d85dbaa4f935fdad5cead2724bfc/clang_tidy-23.1.8-py2.py3-none-musllinux_1_2_i686.whl": "494ceeb9d66be5b2ecb16028ef822341fe06eae3c6549024962eed6cbde8a2bb",
+            "https://files.pythonhosted.org/packages/70/a0/82613ab3b8e25fed27badc3d8d964c0d1dd0486f280b83cf8e02e8c7309d/clang_tidy-23.1.8-py2.py3-none-macosx_10_9_x86_64.whl": "a60e986671f5033549f316f6355463ca69df5ea13788cc3276957d5a82e25b3b",
+            "https://files.pythonhosted.org/packages/71/5e/7ba7d3fd167d079576a283fa7b1dd73c7c860e3c45da339c44b494ef5062/clang_tidy-23.1.8-py2.py3-none-macosx_11_0_arm64.whl": "190e514cf9c4bb463200a91c829a9b0066108b776d9e719828d156c842ac0a55",
+            "https://files.pythonhosted.org/packages/73/f9/c3d393126f37b4d9f9286624fff47a5d8130d65074fadaf15dd8a68c287c/clang_tidy-23.1.8.tar.gz": "ea206e4bfae409d8a66974b21091569d56407aa37ed7301b187143a2d99a0958",
+            "https://files.pythonhosted.org/packages/7c/ed/45aca43e7cb9ff130382e2bb9101d60923671c32920a95e45ec29b09394a/clang_tidy-23.1.8-py2.py3-none-musllinux_1_2_x86_64.whl": "3c7e6700872a0b74ac9a5f4ef3bc5eb010f78248c119a10dbe773522d6026a85",
+            "https://files.pythonhosted.org/packages/83/bd/ad1cabc21f9c9e30740ccc03cdffbec2a0c3cfe1f6303e705a227359c841/clang_tidy-23.1.8-py2.py3-none-musllinux_1_2_armv7l.whl": "a0a30616c87a84bbb0409ca5366feb0cb2c2fc205e48d025fcdca2ebcec719fd",
+            "https://files.pythonhosted.org/packages/8e/79/8098ea318ba75e3ee0aa60d52bac6f8823a858307ed90b7de3e3e6dc1392/clang_tidy-23.1.8-py2.py3-none-manylinux_2_28_i686.whl": "7528bbdae8f534f24fa5c5e0f4443773593de6049bf429944e26b37859ca414f",
+            "https://files.pythonhosted.org/packages/a8/9e/6fd835380ad84182b1c45c5dda71138625093523697940fbe3f9bd1cad14/clang_tidy-23.1.8-py2.py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "d16f6fce21253a8794c0a4b9ac60eb79b60ede5c4386d5b5f853c9fb2ebab61f",
+            "https://files.pythonhosted.org/packages/f7/3f/7909b50c3ed54209395fb55cec2b6ec04446a721c82d7393c0a8266671c3/clang_tidy-23.1.8-py2.py3-none-manylinux_2_31_armv7l.whl": "ba82f79c85fe3ee29868af9e456ca86db1008a7456732d96b41c779616323800"
+          },
           "click": {
             "https://files.pythonhosted.org/packages/00/2e/d53fa4befbf2cfa713304affc7ca780ce4fc1fd8710527771b58311a3229/click-8.1.7-py3-none-any.whl": "ae74fb96c20a0277a1d615f1e4d73c8414f5a98db8b799a7931d1582f3390c28",
             "https://files.pythonhosted.org/packages/58/50/6c0d534c5f134586a8e1ba4e330569e32f057e33372ae556463212fb4cd3/click-8.5.0-py3-none-any.whl": "255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360",
