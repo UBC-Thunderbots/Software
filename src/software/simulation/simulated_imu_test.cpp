@@ -90,8 +90,8 @@ TEST_F(SimulatedImuServiceTest, same_seed_gives_same_noisy_readings)
     const SimulatedImuService::NoiseConfig noise_config{
         .angular_velocity_stddev_rad_per_s    = 0.05,
         .linear_acceleration_stddev_m_per_s_2 = 0.1};
-    SimulatedImuService first_imu_service(noise_config, ALTERNATE_SEED);
-    SimulatedImuService second_imu_service(noise_config, ALTERNATE_SEED);
+    SimulatedImuService first_imu_service(noise_config, 0x13AC1D);
+    SimulatedImuService second_imu_service(noise_config, 0x13AC1D);
     const RobotState true_state =
         makeTrueState(Vector(1, 0), Angle::zero(), AngularVelocity::fromRadians(0.5));
 
