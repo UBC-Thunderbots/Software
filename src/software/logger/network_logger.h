@@ -26,7 +26,7 @@ class NetworkLoggerSingleton
 
     /**
      * Updates the underlying UDP sender associated with this network sink. Useful when a
-     * new FullSystem is connected.
+     * new Fullsystem is connected.
      */
     static void replaceUdpSender(
         std::shared_ptr<ThreadedProtoUdpSender<TbotsProto::RobotLog>> new_sender);

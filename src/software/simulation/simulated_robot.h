@@ -23,11 +23,13 @@ class SimulatedRobot
      * @param robot_constants The robot constants
      * @param enable_robot_localizer Whether to execute primitives on the
      * robot localizer's estimate instead of the true state
+     * @param enable_open_loop_position_control Whether trajectories should be
+     * executed without position feedback (open loop)
      * @param sensor_noise The noise to add to the sensor readings
      */
     SimulatedRobot(RobotId robot_id,
                    const robot_constants::RobotConstants& robot_constants,
-                   bool enable_robot_localizer,
+                   bool enable_robot_localizer, bool enable_open_loop_position_control,
                    const SimulatedRobotSensorNoise& sensor_noise);
 
     /**

@@ -115,10 +115,10 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
         .multicast_ip             = std::string(ROBOT_MULTICAST_CHANNELS.at(channel_id)),
         .primitive_listener_port  = PRIMITIVE_PORT,
         .robot_status_sender_port = ROBOT_STATUS_PORT,
-        .full_system_to_robot_ip_notification_port =
-            FULL_SYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
-        .robot_to_full_system_ip_notification_port =
-            ROBOT_TO_FULL_SYSTEM_IP_NOTIFICATION_PORT,
+        .fullsystem_to_robot_ip_notification_port =
+            FULLSYSTEM_TO_ROBOT_IP_NOTIFICATION_PORT,
+        .robot_to_fullsystem_ip_notification_port =
+            ROBOT_TO_FULLSYSTEM_IP_NOTIFICATION_PORT,
         .interface = network_interface,
     };
 
@@ -151,7 +151,10 @@ Thunderloop::Thunderloop(const robot_constants::RobotConstants& robot_constants,
     robot_localizer_ = std::make_unique<RobotLocalizer>();
     LOG(INFO) << "THUNDERLOOP: Robot Localizer initialized!";
 
-    primitive_executor_ = std::make_unique<PrimitiveExecutor>(robot_constants, robot_id);
+    const bool open_loop_position_control = static_cast<bool>(
+        std::stoi(toml_config_client_->get(ROBOT_OPEN_LOOP_POSITION_CONTROL_CONFIG_KEY)));
+    primitive_executor_ = std::make_unique<PrimitiveExecutor>(robot_constants, robot_id,
+                                                              open_loop_position_control);
     LOG(INFO) << "THUNDERLOOP: Primitive Executor initialized!";
 
     // Initial version setup
@@ -254,12 +257,11 @@ void Thunderloop::runLoop()
 
 void Thunderloop::updateRobotLocalizer(const TbotsProto::Primitive& primitive)
 {
-    if (primitive.has_move())
+    if (primitive.has_robot_state())
     {
-        const Point position =
-            createPoint(primitive.move().xy_traj_params().start_position());
+        const Point position = createPoint(primitive.robot_state().global_position());
         const Angle orientation =
-            createAngle(primitive.move().w_traj_params().start_angle());
+            createAngle(primitive.robot_state().global_orientation());
         robot_localizer_->update(
             RobotLocalizer::VisionData{position, orientation, RTT_S / 2});
     }

@@ -24,7 +24,7 @@ for path in \
     "$runfiles/_repo_mapping" \
     "$runfiles/_main/software/thunderscope/thunderscope_main" \
     "$runfiles/_main/software/thunderscope/thunderscope-logo.png" \
-    "$runfiles/_main/software/unix_full_system" \
+    "$runfiles/_main/software/fullsystem_main" \
     "$runfiles/_main/software/er_force_simulator_main" \
     "$runfiles/_main/software/thunderscope/binary_context_managers/gamecontroller" \
     "$runfiles/_main/software/autoref/autoref_java" \

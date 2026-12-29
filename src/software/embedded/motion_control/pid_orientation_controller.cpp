@@ -1,6 +1,6 @@
-#include "software/embedded/motion_control/orientation_controller.h"
+#include "software/embedded/motion_control/pid_orientation_controller.h"
 
-AngularVelocity OrientationController::step(
+AngularVelocity PidOrientationController::step(
     const Angle& orientation, const BangBangTrajectory1DAngular& target_trajectory,
     Duration elapsed_time, Duration delta_time)
 {
@@ -24,12 +24,12 @@ AngularVelocity OrientationController::step(
     return angular_velocity;
 }
 
-void OrientationController::reset()
+void PidOrientationController::reset()
 {
     w_pid_.reset();
 }
 
-const PidController<double>& OrientationController::getPid() const
+const PidController<double>& PidOrientationController::getPid() const
 {
     return w_pid_;
 }

@@ -52,7 +52,7 @@ class Thunderloop
    private:
     /**
      * Updates the robot localizer with the vision-derived position and orientation
-     * from a primitive's trajectory parameters.
+     * from a primitive's robot state.
      *
      * @param primitive The primitive to extract the vision measurement from
      */
@@ -77,6 +77,6 @@ class Thunderloop
     int loop_hz_;
 
     // This robot status message is updated by each service and then sent
-    // to fullsystem over the network.
+    // to Fullsystem over the network.
     TbotsProto::RobotStatus robot_status_;
 };

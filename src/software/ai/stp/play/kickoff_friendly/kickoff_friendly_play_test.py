@@ -127,7 +127,7 @@ def test_kickoff_friendly_play(gameplay_test_runner):
         setup=setup,
         eventually_validation_sequence_set=eventually_validation_sequence_set,
         always_validation_sequence_set=always_validation_sequence_set,
-        test_timeout_s=60,
+        test_timeout_s=10,
         gc_cmd_with_delay=[(4, protos.Command.Type.NORMAL_START, SslTeam.BLUE)],
     )
 

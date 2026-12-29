@@ -3,8 +3,11 @@
 #include <google/protobuf/message.h>
 #include <google/protobuf/text_format.h>
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <ranges>
+#include <vector>
 
 #include "extlibs/er_force_sim/src/protobuf/robot.h"
 #include "proto/message_translation/ssl_detection.h"
@@ -18,6 +21,28 @@
 #include "software/logger/logger.h"
 #include "software/physics/velocity_conversion_util.h"
 #include "software/world/robot_state.h"
+
+namespace
+{
+/**
+ * Returns the keys of a protobuf map in ascending order.
+ *
+ * google::protobuf::Map is unordered and its iteration order is not stable across
+ * processes. Anything that feeds into simulation state (for example the order robots
+ * are added to the physics world, which affects Bullet's solver iteration order) must
+ * be iterated deterministically or the simulation will not be reproducible.
+ *
+ * @param map The protobuf map to get the sorted keys of
+ * @return The keys of the map, sorted in ascending order
+ */
+template <typename V>
+std::vector<uint32_t> getSortedKeys(const google::protobuf::Map<uint32_t, V>& map)
+{
+    auto keys = map | std::views::keys | std::ranges::to<std::vector>();
+    std::ranges::sort(keys);
+    return keys;
+}
+}  // namespace
 
 robot::Specs ErForceSimulator::createRobotSpecs(
     const robot_constants::RobotConstants& robot_constants)
@@ -79,6 +104,8 @@ ErForceSimulator::ErForceSimulator(const TbotsProto::FieldType& field_type,
       blue_robot_with_ball(std::nullopt),
       yellow_robot_with_ball(std::nullopt),
       enable_robot_localizer(realism_config->enable_robot_localizer()),
+      enable_open_loop_position_control(
+          realism_config->enable_open_loop_position_control()),
       robot_sensor_noise(realism_config->robot_sensor_noise())
 {
     std::string full_filename = CONFIG_DIRECTORY;
@@ -216,7 +243,7 @@ void ErForceSimulator::setRobots(
         team = simulator_setup_command->mutable_set_team_yellow();
     }
 
-    for (auto& [id, robot_state] : robots)
+    for (uint32_t id : getSortedKeys(robots))
     {
         auto* robot = team->add_robot();
         robot->CopyFrom(robot_specs);
@@ -237,8 +264,9 @@ void ErForceSimulator::setRobots(
     auto command_simulator = std::make_unique<amun::CommandSimulator>();
 
     // Add each robot to be added to the teleport robot repeated field
-    for (auto& [id, robot_state] : robots)
+    for (uint32_t id : getSortedKeys(robots))
     {
+        const auto& robot_state         = robots.at(id);
         auto teleport_robot             = std::make_unique<sslsim::TeleportRobot>();
         gameController::BotId* robot_id = new gameController::BotId();
         robot_id->set_id(static_cast<int>(id));
@@ -286,9 +314,10 @@ void ErForceSimulator::setRobots(
     }
 
     simulated_robots->clear();
-    for (auto& [id, robot_state] : robots)
+    for (uint32_t id : getSortedKeys(robots))
     {
         simulated_robots->try_emplace(id, id, robot_constants, enable_robot_localizer,
+                                      enable_open_loop_position_control,
                                       robot_sensor_noise);
     }
 
@@ -305,7 +334,7 @@ void ErForceSimulator::setYellowRobotPrimitiveSet(
         getRobotIdToRobotStateMap(sim_robots, gameController::Team::YELLOW);
 
     yellow_team_world_msg = std::move(world_msg);
-    for (auto& [robot_id, primitive] : primitive_set_msg.robot_primitives())
+    for (uint32_t robot_id : getSortedKeys(primitive_set_msg.robot_primitives()))
     {
         if (robot_map.contains(robot_id))
         {
@@ -325,7 +354,7 @@ void ErForceSimulator::setBlueRobotPrimitiveSet(
         getRobotIdToRobotStateMap(sim_robots, gameController::Team::BLUE);
 
     blue_team_world_msg = std::move(world_msg);
-    for (auto& [robot_id, primitive] : primitive_set_msg.robot_primitives())
+    for (uint32_t robot_id : getSortedKeys(primitive_set_msg.robot_primitives()))
     {
         if (robot_map.contains(robot_id))
         {
@@ -337,8 +366,7 @@ void ErForceSimulator::setBlueRobotPrimitiveSet(
 
 void ErForceSimulator::setRobotPrimitive(
     RobotId id, const TbotsProto::PrimitiveSet& primitive_set_msg,
-    std::unordered_map<RobotId, SimulatedRobot>& simulated_robots,
-    const RobotState& robot_state)
+    std::map<RobotId, SimulatedRobot>& simulated_robots, const RobotState& robot_state)
 {
     auto simulated_robot_iter = simulated_robots.find(id);
 
@@ -354,7 +382,7 @@ void ErForceSimulator::setRobotPrimitive(
 }
 
 SSLSimulationProto::RobotControl ErForceSimulator::updateSimulatorRobots(
-    std::unordered_map<RobotId, SimulatedRobot>& simulated_robots,
+    std::map<RobotId, SimulatedRobot>& simulated_robots,
     const TbotsProto::World& world_msg, const Duration& time_step,
     gameController::Team side)
 {

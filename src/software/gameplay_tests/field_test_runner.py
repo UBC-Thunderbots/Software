@@ -10,7 +10,6 @@ from software.logger.logger import create_logger
 logger = create_logger(__name__)
 
 WORLD_BUFFER_TIMEOUT = 5.0
-LAUNCH_DELAY_S = 0.1
 
 
 class FieldTestRunner(TbotsTestRunner):
@@ -20,8 +19,8 @@ class FieldTestRunner(TbotsTestRunner):
         self,
         test_name,
         thunderscope,
-        blue_full_system_proto_unix_io,
-        yellow_full_system_proto_unix_io,
+        blue_fullsystem_proto_unix_io,
+        yellow_fullsystem_proto_unix_io,
         gamecontroller,
         robot_communication,
         is_yellow_friendly=False,
@@ -30,8 +29,8 @@ class FieldTestRunner(TbotsTestRunner):
 
         :param test_name: The name of the test to run
         :param thunderscope: The Thunderscope to use, None if not used
-        :param blue_full_system_proto_unix_io: The blue full system proto unix io to use
-        :param yellow_full_system_proto_unix_io: The yellow full system proto unix io to use
+        :param blue_fullsystem_proto_unix_io: The blue Fullsystem proto unix io to use
+        :param yellow_fullsystem_proto_unix_io: The yellow Fullsystem proto unix io to use
         :param gamecontroller: The gamecontroller context managed instance
         :param robot_communication: The robot communication instance
         :param: is_yellow_friendly: if yellow is the friendly team
@@ -39,8 +38,8 @@ class FieldTestRunner(TbotsTestRunner):
         super(FieldTestRunner, self).__init__(
             test_name,
             thunderscope,
-            blue_full_system_proto_unix_io,
-            yellow_full_system_proto_unix_io,
+            blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io,
             gamecontroller,
             is_yellow_friendly,
         )
@@ -74,9 +73,10 @@ class FieldTestRunner(TbotsTestRunner):
         test_timeout_s,
         gc_cmd_with_delay,
     ):
-        time.sleep(LAUNCH_DELAY_S)
-
         time_elapsed_s = 0
+        has_eventually_validations = any(
+            len(seq) > 0 for seq in eventually_validation_sequence_set
+        )
 
         while time_elapsed_s < test_timeout_s:
             processing_start_time = time.time()
@@ -91,7 +91,7 @@ class FieldTestRunner(TbotsTestRunner):
                     gc_cmd_with_delay.remove((delay, cmd, team))
 
             # Try to get the world; if can't receive for timeout,
-            # something went wrong with either FullSystem or SSL Vision
+            # something went wrong with either Fullsystem or SSL Vision
             try:
                 world = self.world_buffer.get(block=True, timeout=WORLD_BUFFER_TIMEOUT)
             except queue.Empty:
@@ -114,25 +114,25 @@ class FieldTestRunner(TbotsTestRunner):
             always_validation_proto_set.test_name = self.test_name
 
             if self.is_yellow_friendly:
-                self.yellow_full_system_proto_unix_io.send_proto(
+                self.yellow_fullsystem_proto_unix_io.send_proto(
                     ValidationProtoSet, eventually_validation_proto_set
                 )
-                self.yellow_full_system_proto_unix_io.send_proto(
+                self.yellow_fullsystem_proto_unix_io.send_proto(
                     ValidationProtoSet, always_validation_proto_set
                 )
             else:
-                self.blue_full_system_proto_unix_io.send_proto(
+                self.blue_fullsystem_proto_unix_io.send_proto(
                     ValidationProtoSet, eventually_validation_proto_set
                 )
-                self.blue_full_system_proto_unix_io.send_proto(
+                self.blue_fullsystem_proto_unix_io.send_proto(
                     ValidationProtoSet, always_validation_proto_set
                 )
 
             if any(len(seq) > 0 for seq in always_validation_sequence_set):
                 # Check that all always validations are always valid
                 validation.check_validation(always_validation_proto_set)
-            else:
-                # If there are no always validations, check eventually validations to end test early
+            elif has_eventually_validations:
+                # If there are eventually validations, check them to end the test early
                 try:
                     validation.check_validation(eventually_validation_proto_set)
                     break

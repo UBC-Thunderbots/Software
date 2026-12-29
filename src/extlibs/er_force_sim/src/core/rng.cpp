@@ -20,8 +20,6 @@
 
 #include "rng.h"
 
-#include <sys/time.h>
-
 #include <cmath>
 #include <cstdlib>
 
