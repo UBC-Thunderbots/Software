@@ -52,14 +52,6 @@ cc_library(
 )
 
 cc_library(
-    name = "spi_utils",
-    hdrs = ["spi_utils.hpp"],
-    deps = [
-        "//software/logger",
-    ],
-)
-
-cc_library(
     name = "thunderloop",
     srcs = ["thunderloop.cpp"],
     hdrs = ["thunderloop.h"],

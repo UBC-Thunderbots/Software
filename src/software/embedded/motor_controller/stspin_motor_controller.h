@@ -1,7 +1,10 @@
 #pragma once
 
 #include <array>
-#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <unordered_map>
+#include <variant>
 
 #include "software/embedded/gpio/gpio.h"
 #include "software/embedded/motor_controller/motor_controller.h"
@@ -12,9 +15,9 @@
 /**
  * Motor controller for controlling our 6th generation STSPIN motor drivers.
  *
- * We communicate with our MDv6 boards over SPI in full-duplex mode using a custom
- * frame-based protocol. This protocol is documented in the MDv6 firmware repo, which
- * can be found at https://github.com/UBC-Thunderbots/MDv6_Firmware
+ * We communicate with our MDv6 boards over CAN using a simple frame-based protocol.
+ * This protocol is documented in the MDv6 firmware repo, which can be found at
+ * https://github.com/UBC-Thunderbots/MDv6_Firmware
  */
 class StSpinMotorController : public MotorController
 {
@@ -39,30 +42,35 @@ class StSpinMotorController : public MotorController
                      SetPidFluxKpKiMessage, SetPidSpeedKpKiMessage,
                      SetSpeedFeedForwardKaKvMessage, SetSpeedFeedForwardKsMessage>;
 
-    // Length of message (in number of bytes)
-    static constexpr unsigned int MESSAGE_SIZE = 10;
+    // Number of data bytes in each CAN frame
+    static constexpr unsigned int MESSAGE_SIZE = 8;
 
-    // Delimiter sequence used to indicate start of a message
-    static constexpr std::array<uint8_t, 3> MESSAGE_DELIMITER = {0xAA, 0xBB, 0xCC};
+    // Name of the SocketCAN interface used to communicate with the MD boards
+    static constexpr std::string_view CAN_INTERFACE = "can0";
 
-    // Maximum number of SPI transfer attempts to wait for an acknowledgement
-    // before giving up. Prevents unresponsive MD (e.g. firmware crash or
-    // SPI desynced) from blocking Thunderloop indefinitely
-    static constexpr unsigned int MAX_SPI_TRANSFER_ATTEMPTS = 100;
-
+    // Each MD has two CAN IDs: one for commands sent by the Pi and one for
+    // responses sent by the MD.
     // clang-format off
-    static const inline std::unordered_map<MotorIndex, const std::string> SPI_PATHS = {
-        {MotorIndex::FRONT_LEFT,  "/dev/spidev0.3"},
-        {MotorIndex::FRONT_RIGHT, "/dev/spidev0.2"},
-        {MotorIndex::BACK_LEFT,   "/dev/spidev0.1"},
-        {MotorIndex::BACK_RIGHT,  "/dev/spidev0.0"},
+    static const inline std::unordered_map<MotorIndex, uint32_t> CAN_COMMAND_IDS = {
+        {MotorIndex::FRONT_LEFT,  0x100},
+        {MotorIndex::FRONT_RIGHT, 0x101},
+        {MotorIndex::BACK_LEFT,   0x102},
+        {MotorIndex::BACK_RIGHT,  0x103},
+        {MotorIndex::DRIBBLER,    0x104},
+    };
+    static const inline std::unordered_map<MotorIndex, uint32_t> CAN_RESPONSE_IDS = {
+        {MotorIndex::FRONT_LEFT,  0x200},
+        {MotorIndex::FRONT_RIGHT, 0x201},
+        {MotorIndex::BACK_LEFT,   0x202},
+        {MotorIndex::BACK_RIGHT,  0x203},
+        {MotorIndex::DRIBBLER,    0x204},
     };
     // clang-format on
 
-    static constexpr uint32_t SPI_SPEED_HZ     = 500000;
-    static constexpr uint32_t MAX_SPI_SPEED_HZ = 250000000;
-    static constexpr uint8_t SPI_BITS          = 8;
-    static constexpr uint32_t SPI_MODE         = 0;
+    // Maximum number of receive attempts to wait for a response from a motor
+    // before giving up. Prevents an unresponsive MD (e.g. firmware crash) from
+    // blocking Thunderloop indefinitely
+    static constexpr unsigned int MAX_RECEIVE_ATTEMPTS = 100;
 
     static constexpr int RESET_GPIO_PIN = 12;
 
@@ -75,14 +83,12 @@ class StSpinMotorController : public MotorController
 
     robot_constants::RobotConstants robot_constants_;
 
-    // SPI file descriptors
-    std::unordered_map<MotorIndex, int> spi_fds_;
+    int can_socket_fd_ = -1;
 
     std::unique_ptr<Gpio> reset_gpio_;
 
     struct MotorStatus
     {
-        uint8_t seq_num;
         StSpinMotorState state = StSpinMotorState::IDLE;
         bool enabled;
         bool aligned;
@@ -98,20 +104,19 @@ class StSpinMotorController : public MotorController
         int16_t vd;
         int16_t phase_current;
         int16_t phase_voltage;
-        std::chrono::steady_clock::time_point last_message_ack_time;
     };
 
     std::unordered_map<MotorIndex, MotorStatus> motor_status_;
 
     /**
-     * Opens a SPI file descriptor for the given motor.
-     *
-     * @param motor the motor to open a SPI file descriptor for
+     * Opens and configures the SocketCAN file descriptor for communicating with
+     * the MD boards over CAN-FD.
      */
-    void openSpiFileDescriptor(MotorIndex motor);
+    void openCanSocket();
 
     /**
-     * Transmits a message to the given motor and receives a message back over SPI.
+     * Transmits a message to the given motor and receives the motor's response
+     * back over CAN-FD.
      *
      * @param motor the motor to send the message to
      * @param outgoing_message the outgoing message to send to the motor
@@ -119,18 +124,17 @@ class StSpinMotorController : public MotorController
     void sendAndReceiveMessage(MotorIndex motor, const OutgoingMessage& outgoing_message);
 
     /**
-     * Populates the transmit buffer with the data from an outgoing message.
+     * Populates the CAN-FD data payload with the data from an outgoing message.
      *
-     * @param motor the motor to send the message to
-     * @param outgoing_message the outgoing message to populate the transmit buffer with
-     * @param tx the transmit buffer to populate with the outgoing message's data
+     * @param outgoing_message the outgoing message to populate the payload with
+     * @param tx the payload buffer to populate with the outgoing message's data
      */
-    void populateTx(MotorIndex motor, const OutgoingMessage& outgoing_message,
+    void populateTx(const OutgoingMessage& outgoing_message,
                     std::array<uint8_t, MESSAGE_SIZE>& tx);
 
     /**
-     * Processes a message received from the given motor, caching any motor status
-     * the message provides.
+     * Processes a CAN-FD response received from the given motor, caching any
+     * motor status the response provides.
      *
      * @param motor the motor that the received message corresponds to
      * @param message the received message to process

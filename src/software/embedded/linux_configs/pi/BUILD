@@ -5,6 +5,7 @@ filegroup(
     data = [
         "10-local.rules",
         "config.txt",
-        "setup.zip",
+        "iwlwifi-ty-a0-gf-a0.pnvm",
+        "iwlwifi-ty-a0-gf-a0-83.ucode",
     ],
 )

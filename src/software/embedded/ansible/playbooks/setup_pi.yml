@@ -191,50 +191,48 @@
             line: "\\1 pcie_aspm=off"
             state: present
 
-    - name: Set up SPI and Wifi drivers
+    - name: Set up CAN and Wifi drivers
       tags: configure_pi
       block:
-        - name: Sync setup files
-          ansible.posix.synchronize:
-            src: ../../linux_configs/pi/setup.zip
-            dest: ~/
-            copy_links: true
-
-        - name: Unzip setup files
-          ansible.builtin.unarchive:
-            src: ~/setup.zip
-            dest: ~/
-            remote_src: true
-
-        - name: Set up Wifi drivers (copy from /home/robot to /lib/firmware)
+        - name: Set up Wifi drivers (copy firmware to /lib/firmware)
           become: true
           become_method: ansible.builtin.sudo
-          ansible.builtin.shell:
-            chdir: "/home/{{ ansible_user }}"
-            cmd: "cp iwlwifi* /lib/firmware/"
-            creates: /lib/firmware/iwlwifi*.ucode
-          register: wifi_fw_copy_status
-        - name: Debug wifi copy status (add -v to command to see output)
-          ansible.builtin.debug:
-            var: wifi_fw_copy_status
-            verbosity: 1
+          ansible.builtin.copy:
+            src: "{{ item }}"
+            dest: /lib/firmware/
+            mode: "0644"
+          loop:
+            - ../../linux_configs/pi/iwlwifi-ty-a0-gf-a0-83.ucode
+            - ../../linux_configs/pi/iwlwifi-ty-a0-gf-a0.pnvm
+
         - name: Set up systemd Wifi interface name rule
           ansible.builtin.import_tasks:
             file: ../tasks/setup_wifi_interface.yml
 
-        - name: Set up SPI overlay
-          become: true
-          become_method: ansible.builtin.sudo
-          ansible.builtin.command:
-            cmd: "mv /home/{{ ansible_user }}/spi0-5cs.dtbo /boot/firmware/overlays/"
-            creates: /boot/firmware/overlays/spi0-5cs.dtbo
-        - name: Update config.txt to select custom SPI overlay
+        - name: Update config.txt to select MCP2518FD CAN overlay
           become: true
           become_method: ansible.builtin.sudo
           ansible.builtin.copy:
             src: ../../linux_configs/pi/config.txt
             dest: /boot/firmware/
             mode: "0444"
+
+        - name: Install SocketCAN interface service
+          become: true
+          become_method: ansible.builtin.sudo
+          ansible.builtin.copy:
+            src: ../../linux_configs/systemd/can0.service
+            dest: /etc/systemd/system/
+            mode: "0644"
+
+        - name: Enable SocketCAN interface service
+          become: true
+          become_method: ansible.builtin.sudo
+          ansible.builtin.systemd:
+            name: can0
+            enabled: true
+            masked: false
+            daemon_reload: true
 
         - name: Update udev configs to map connected devices
           become: true

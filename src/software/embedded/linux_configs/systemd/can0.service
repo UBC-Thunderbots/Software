@@ -1,0 +1,12 @@
+[Unit]
+Description=Bring up CAN0 interface
+
+Before=thunderloop.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/sbin/ip link set can0 up type can bitrate 1000000 dbitrate 5000000 fd on
+
+[Install]
+WantedBy=multi-user.target
