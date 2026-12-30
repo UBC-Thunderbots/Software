@@ -171,10 +171,8 @@ TEST_F(SimulatedMotorServiceTest, same_seed_gives_same_noisy_readings)
 {
     const SimulatedMotorService::NoiseConfig noise_config{.wheel_velocity_stddev_m_per_s =
                                                               0.05};
-    SimulatedMotorService first_motor_service(robot_constants, noise_config,
-                                              0x13AC1D);
-    SimulatedMotorService second_motor_service(robot_constants, noise_config,
-                                               0x13AC1D);
+    SimulatedMotorService first_motor_service(robot_constants, noise_config, 0x13AC1D);
+    SimulatedMotorService second_motor_service(robot_constants, noise_config, 0x13AC1D);
 
     const auto primitive        = makePrimitive(Vector(1.0, 0), AngularVelocity::zero());
     const RobotState true_state = makeTrueState(Vector(1.0, 0), AngularVelocity::zero());
