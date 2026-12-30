@@ -96,7 +96,7 @@ class StSpinMotorController : public MotorController
 
     void openCanSocket();
 
-    void sendAndReceiveMessage(MotorIndex motor, const OutgoingMessage& outgoing_message);
+    bool sendAndReceiveMessage(MotorIndex motor, const OutgoingMessage& outgoing_message);
 
     void populateTx(const OutgoingMessage& outgoing_message,
                     std::array<uint8_t, MESSAGE_SIZE>& tx);

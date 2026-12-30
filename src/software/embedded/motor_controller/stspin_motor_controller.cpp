@@ -270,7 +270,7 @@ void StSpinMotorController::openCanSocket()
         << "can't bind CAN socket: " << strerror(errno);
 }
 
-void StSpinMotorController::sendAndReceiveMessage(const MotorIndex motor,
+bool StSpinMotorController::sendAndReceiveMessage(const MotorIndex motor,
                                                   const OutgoingMessage& outgoing_message)
 {
     const uint32_t command_id = CAN_COMMAND_ID_BASE + MOTOR_IDS.at(motor);
@@ -283,7 +283,7 @@ void StSpinMotorController::sendAndReceiveMessage(const MotorIndex motor,
     {
         LOG(WARNING) << "Can't set CAN filter for motor " << motor << ": "
                      << strerror(errno);
-        return;
+        return false;
     }
 
     drainCanSocket(can_fd_);
@@ -298,7 +298,7 @@ void StSpinMotorController::sendAndReceiveMessage(const MotorIndex motor,
     if (write(can_fd_, &tx, sizeof(tx)) != static_cast<ssize_t>(sizeof(tx)))
     {
         LOG(WARNING) << "CAN write failed for motor " << motor << ": " << strerror(errno);
-        return;
+        return false;
     }
 
     const auto deadline = std::chrono::steady_clock::now() +
@@ -342,10 +342,11 @@ void StSpinMotorController::sendAndReceiveMessage(const MotorIndex motor,
         std::array<uint8_t, MESSAGE_SIZE> message{};
         std::copy(rx.data, rx.data + MESSAGE_SIZE, message.begin());
         processRx(motor, message);
-        return;
+        return true;
     }
 
     LOG(WARNING) << "No CAN reply from motor " << motor;
+    return false;
 }
 
 void StSpinMotorController::populateTx(const OutgoingMessage& outgoing_message,

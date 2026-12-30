@@ -1,10 +1,15 @@
 #include "software/embedded/motor_controller/stspin_motor_controller.h"
 
 #include <boost/program_options.hpp>
+#include <algorithm>
 #include <chrono>
 #include <csignal>
+#include <iomanip>
+#include <limits>
 #include <thread>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "shared/constants.h"
 #include "software/constants.h"
@@ -29,6 +34,7 @@ class StSpinMotorControllerTest
         bool help                = false;
         std::string mode         = "speed";
         int setpoint_duration_ms = 2000;
+        int stress_duration_ms   = 10000;
         std::vector<int16_t> setpoints;
         std::unordered_set<MotorIndex> enabled_motors;
         PidOption torque_pid;
@@ -135,6 +141,123 @@ class StSpinMotorControllerTest
         LOG(INFO) << "Motor Test Complete";
     }
 
+    void runCommsStressTest() const
+    {
+        LOG(INFO) << "Running CAN Communication Stress Test";
+        LOG(INFO) << "Motors will not be commanded; only NoOp and response-type "
+                     "query messages will be sent";
+
+        std::stringstream ss;
+        for (const MotorIndex motor : args_.enabled_motors)
+        {
+            ss << motor << " ";
+        }
+        LOG(INFO) << "Enabled motors: " << ss.str();
+
+        const auto motor_controller = std::make_unique<StSpinMotorController>(
+            robot_constants::createRobotConstants());
+
+        // Initialize motor status entries without calling setup(), which
+        // commands the motors and waits for encoder alignment.
+        for (const MotorIndex motor : reflective_enum::values<MotorIndex>())
+        {
+            motor_controller->motor_status_.try_emplace(motor);
+        }
+
+        struct MotorStressStats
+        {
+            uint64_t messages_sent    = 0;
+            uint64_t replies_received = 0;
+            uint64_t failures         = 0;
+            int64_t min_rtt_us        = std::numeric_limits<int64_t>::max();
+            int64_t max_rtt_us        = 0;
+            int64_t total_rtt_us      = 0;
+        };
+
+        std::unordered_map<MotorIndex, MotorStressStats> motor_stats;
+        for (const MotorIndex motor : args_.enabled_motors)
+        {
+            motor_stats.emplace(motor, MotorStressStats{});
+        }
+
+        const std::vector<StSpinMotorController::OutgoingMessage> messages = {
+            NoOpMessage{},
+            SetResponseTypeMessage{StSpinResponseType::SPEED_AND_FAULTS},
+            SetResponseTypeMessage{StSpinResponseType::IQ_AND_ID},
+            SetResponseTypeMessage{StSpinResponseType::VQ_AND_VD},
+            SetResponseTypeMessage{StSpinResponseType::PHASE_CURRENT_AND_VOLTAGE},
+            SetResponseTypeMessage{StSpinResponseType::IQ_AND_IQ_REF},
+            SetResponseTypeMessage{StSpinResponseType::ID_AND_ID_REF},
+            SetResponseTypeMessage{StSpinResponseType::SPEED_AND_SPEED_REF},
+            SetResponseTypeMessage{StSpinResponseType::MOTOR_STATE},
+        };
+
+        const auto end_time = std::chrono::steady_clock::now() +
+                              std::chrono::milliseconds(args_.stress_duration_ms);
+        size_t message_index    = 0;
+        uint64_t total_sent     = 0;
+        uint64_t total_replies  = 0;
+        uint64_t total_failures = 0;
+
+        LOG(INFO) << "Running communication stress test for "
+                  << args_.stress_duration_ms << " ms";
+
+        while (!g_stop_requested && std::chrono::steady_clock::now() < end_time)
+        {
+            for (const MotorIndex motor : args_.enabled_motors)
+            {
+                const auto& message = messages[message_index % messages.size()];
+                ++message_index;
+
+                const auto start = std::chrono::steady_clock::now();
+                const bool success =
+                    motor_controller->sendAndReceiveMessage(motor, message);
+                const auto rtt_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                                        std::chrono::steady_clock::now() - start)
+                                        .count();
+
+                auto& stats = motor_stats.at(motor);
+                ++stats.messages_sent;
+                ++total_sent;
+                if (success)
+                {
+                    ++stats.replies_received;
+                    ++total_replies;
+                    stats.min_rtt_us =
+                        std::min(stats.min_rtt_us, static_cast<int64_t>(rtt_us));
+                    stats.max_rtt_us =
+                        std::max(stats.max_rtt_us, static_cast<int64_t>(rtt_us));
+                    stats.total_rtt_us += rtt_us;
+                }
+                else
+                {
+                    ++stats.failures;
+                    ++total_failures;
+                }
+            }
+        }
+
+        LOG(INFO) << "CAN Communication Stress Test Complete";
+        for (const MotorIndex motor : args_.enabled_motors)
+        {
+            const auto& stats    = motor_stats.at(motor);
+            const double avg_rtt = stats.replies_received > 0
+                                       ? static_cast<double>(stats.total_rtt_us) /
+                                             static_cast<double>(stats.replies_received)
+                                       : 0.0;
+            const int64_t min_rtt = stats.replies_received > 0 ? stats.min_rtt_us : 0;
+
+            LOG(INFO) << "Motor " << motor << ": sent=" << stats.messages_sent
+                      << ", replies=" << stats.replies_received
+                      << ", failures=" << stats.failures << ", avg_rtt="
+                      << std::fixed << std::setprecision(1) << avg_rtt
+                      << " us, min_rtt=" << min_rtt
+                      << " us, max_rtt=" << stats.max_rtt_us << " us";
+        }
+        LOG(INFO) << "Totals: sent=" << total_sent << ", replies=" << total_replies
+                  << ", failures=" << total_failures;
+    }
+
    private:
     CommandLineArgs args_;
 };
@@ -215,11 +338,13 @@ int main(int argc, char** argv)
     desc.add_options()
         ("help,h", boost::program_options::bool_switch(&args.help), "Show help")
         ("mode", boost::program_options::value<std::string>(&args.mode),
-            "Control mode: speed | torque")
+            "Control mode: speed | torque | comms_stress")
         ("setpoints", boost::program_options::value<std::string>(),
-            "Comma-separated setpoints (required)")
+            "Comma-separated setpoints (required for speed and torque modes)")
         ("setpoint_duration", boost::program_options::value<int>(&args.setpoint_duration_ms),
             "Duration to hold each setpoint in milliseconds")
+        ("stress_duration", boost::program_options::value<int>(&args.stress_duration_ms),
+            "Duration to run the communication stress test in milliseconds")
         ("enabled_motors", boost::program_options::value<std::string>(),
             "Motors to enable: 'all' (default) or comma-separated list (e.g. 'fl,fr,bl,br')")
         ("torque_kp", boost::program_options::value<int16_t>(), "Torque PID Kp")
@@ -240,10 +365,23 @@ int main(int argc, char** argv)
         return 0;
     }
 
-    if (!vm.count("setpoints"))
+    if (args.mode != "speed" && args.mode != "torque" &&
+        args.mode != "comms_stress")
     {
-        std::cerr << "Error: setpoints not set" << std::endl;
+        std::cerr << "Error: invalid mode '" << args.mode
+                  << "' (expected speed, torque, or comms_stress)" << std::endl;
         return 1;
+    }
+
+    if (args.mode != "comms_stress")
+    {
+        if (!vm.count("setpoints"))
+        {
+            std::cerr << "Error: setpoints not set" << std::endl;
+            return 1;
+        }
+
+        args.setpoints = parseSetpoints(vm.at("setpoints").as<std::string>());
     }
 
     if (vm.count("enabled_motors"))
@@ -255,8 +393,6 @@ int main(int argc, char** argv)
     {
         args.enabled_motors = parseEnabledMotors("all");
     }
-
-    args.setpoints = parseSetpoints(vm.at("setpoints").as<std::string>());
 
     if (vm.count("torque_kp"))
     {
@@ -291,7 +427,14 @@ int main(int argc, char** argv)
     std::signal(SIGINT, [](int) { g_stop_requested = true; });
 
     StSpinMotorControllerTest stspin_motor_controller_test(args);
-    stspin_motor_controller_test.runMotorTest();
+    if (args.mode == "comms_stress")
+    {
+        stspin_motor_controller_test.runCommsStressTest();
+    }
+    else
+    {
+        stspin_motor_controller_test.runMotorTest();
+    }
 
     return 0;
 }
