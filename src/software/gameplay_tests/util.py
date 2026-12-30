@@ -179,14 +179,23 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
         type=float,
         default=0.0,
         help="The local-frame heading to drive at in degrees, 0 is forward and "
-        + "angles increase CCW (open loop angle field test only)",
+        + "positive angles increase CCW (open loop angle field test only)",
+    )
+    field_group.add_argument(
+        "--test_type",
+        action="store",
+        type=float,
+        default=0.0,
+        help="Sets the specified test out of presets, which is in "
+        + "~/SoftwareWorktrees/three/src/software/gameplay_tests/dribbler IDK TODO",
     )
     field_group.add_argument(
         "--csv_name",
         action="store",
         type=str,
         default=None,
-        help="Name of a CSV file in ~/Documents/open_loop_robot_testing to also log "
+        help="Name of a CSV file in ~/Documents/open_loop_robot_testing or "
+        + "~/Documents/dribbling_robot_testing to also log "
         + "the values sent to PlotJuggler to, appended to if it exists "
         + "(open loop field tests only)",
     )
