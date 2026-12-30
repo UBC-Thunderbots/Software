@@ -128,6 +128,7 @@ py_library(
     deps = [
         "//software/gameplay_tests:fixture",
         "//software/gameplay_tests:open_loop_field_test_runner",
+        "//software/gameplay_tests:dribbler_test_runner",
         "//software/gameplay_tests:util",
     ],
 )

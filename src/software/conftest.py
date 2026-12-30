@@ -2,6 +2,7 @@ import pytest  # noqa: F401
 from software.gameplay_tests.fixture import gameplay_test_runner  # noqa: F401
 from software.gameplay_tests.open_loop_field_test_runner import (  # noqa: F401
     open_loop_field_test_runner,
+    dribbler_test_runner,
 )
 
 # Pytest requires that all tests fixtures shared across a package be defined

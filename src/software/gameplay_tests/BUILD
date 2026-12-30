@@ -179,3 +179,52 @@ py_test(
         requirement("pytest"),
     ],
 )
+
+py_library(
+    name = "dribbler_test_runner",
+    srcs = [
+        "dribbler_test_runner.py",
+    ],
+    data = [
+        "//software:py_constants.so",
+        "//software:python_bindings.so",
+    ],
+    deps = [
+        ":csv_logger",
+        ":plotjuggler_sender",
+        ":util",
+        "//proto:import_all_protos",
+        "//software/logger:py_logger",
+        "//software/thunderscope",
+        "//software/thunderscope:config",
+        "//software/thunderscope:constants",
+        "//software/thunderscope:estop_helpers",
+        "//software/thunderscope:robot_communication",
+        "//software/thunderscope:thread_safe_buffer",
+        "//software/thunderscope:wifi_communication_manager",
+        requirement("pytest"),
+    ],
+)
+
+py_library(
+    name = "dribbler_test_helpers",
+    srcs = [
+        "dribbler_test_helpers.py",
+    ],
+    deps = [
+        ":dribbler_test_runner",
+        "//software/logger:py_logger",
+    ],
+)
+
+# py_test(
+#     name = "dribbler_test",
+#     srcs = [
+#         "dribbler_test.py",
+#     ],
+#     deps = [
+#         ":dribbler_test_helpers",
+#         "//software:conftest",
+#         requirement("pytest"),
+#     ],
+# )
