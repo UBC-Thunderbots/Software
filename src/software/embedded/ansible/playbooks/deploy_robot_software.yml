@@ -2,8 +2,10 @@
 - name: Remote flashing
   hosts: THUNDERBOTS_HOSTS
   vars:
-    all_services:
-      - thunderloop
+    # Temporarily disabled: don't flash or start/stop Thunderloop
+    all_services: []
+    # all_services:
+    #   - thunderloop
     all_actions:
       - stop
       - sync
