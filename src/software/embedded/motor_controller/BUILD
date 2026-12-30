@@ -20,18 +20,16 @@ cc_library(
         "motor_controller.h",
         "stspin_motor_controller.h",
     ],
-    # Uses Linux kernel headers (linux/spi/spidev.h); robot-only.
+    # Uses Linux socketcan headers (linux/can.h); robot-only.
     target_compatible_with = ["@platforms//os:linux"],
     deps = [
         ":motor_fault_indicator",
         ":motor_index",
         ":stspin_types",
         "//proto/message_translation:tbots_protobuf",
-        "//software/embedded:spi_utils",
         "//software/embedded/gpio",
         "//software/logger",
         "//software/physics:euclidean_to_wheel",
-        "@cppcrc",
     ],
 )
 

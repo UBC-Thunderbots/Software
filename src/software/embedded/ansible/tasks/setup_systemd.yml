@@ -40,6 +40,14 @@
         dest: /etc/systemd/system/
         mode: "0644"
 
+    - name: Sync can0 systemd file
+      become_method: ansible.builtin.sudo
+      become: true
+      ansible.builtin.copy:
+        src: ../../linux_configs/systemd/can0.service
+        dest: /etc/systemd/system/
+        mode: "0644"
+
     # NOTE: "Enabling systems" means they will start on boot
     - name: Enable system services
       become: true
@@ -48,6 +56,14 @@
         name: thunderloop
         enabled: true
         masked: false
+        daemon_reload: true
+
+    - name: Enable can0
+      become: true
+      become_method: ansible.builtin.sudo
+      ansible.builtin.systemd:
+        name: can0
+        enabled: true
         daemon_reload: true
 
     - name: Enable WiFi waiter service
