@@ -428,13 +428,10 @@ void StSpinMotorController::processRx(const MotorIndex motor,
             status.speed     = first;
             status.speed_ref = second;
             break;
-    }
-    case StSpinResponseType::MOTOR_STATE:
-    {
-        motor_status_[motor].state = static_cast<StSpinMotorState>(rx[opcode_index + 1]);
-
-        motor_status_[motor].aligned = rx[opcode_index + 2] != 0;
-        break;
+        case StSpinResponseType::MOTOR_STATE:
+            status.state   = static_cast<StSpinMotorState>(message[PAYLOAD_INDEX]);
+            status.aligned = message[PAYLOAD_INDEX + 1] != 0;
+            break;
     }
 }
 
