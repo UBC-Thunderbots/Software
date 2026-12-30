@@ -198,14 +198,19 @@ def field_test_runner(args):
             yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
             simulator_proto_unix_io=simulator_proto_unix_io,
         )
+
+        tscope_config, proto_configuration_widget = configure_field_test_view(
+            simulator_proto_unix_io=simulator_proto_unix_io,
+            blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
+            yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
+            yellow_is_friendly=args.run_yellow,
+        )
+
+        proto_configuration_widget.send_config(wait_for_ack=True)
+
         # Inject the proto unix ios into thunderscope and start the test
         tscope = Thunderscope(
-            configure_field_test_view(
-                simulator_proto_unix_io=simulator_proto_unix_io,
-                blue_fullsystem_proto_unix_io=blue_fullsystem_proto_unix_io,
-                yellow_fullsystem_proto_unix_io=yellow_fullsystem_proto_unix_io,
-                yellow_is_friendly=args.run_yellow,
-            ),
+            tscope_config,
             layout_path=None,
         )
 

@@ -284,11 +284,13 @@ if __name__ == "__main__":
     # send/recv packets over the provided multicast channel.
 
     elif args.run_blue or args.run_yellow or args.run_diagnostics:
-        tscope_config, robot_view_widget = config.configure_ai_or_diagnostics(
-            args.run_blue,
-            args.run_yellow,
-            args.run_diagnostics,
-            args.visualization_buffer_size,
+        tscope_config, robot_view_widget, proto_configuration_widget = (
+            config.configure_ai_or_diagnostics(
+                args.run_blue,
+                args.run_yellow,
+                args.run_diagnostics,
+                args.visualization_buffer_size,
+            )
         )
         tscope = Thunderscope(
             config=tscope_config,
@@ -362,6 +364,9 @@ if __name__ == "__main__":
                 ) as fullsystem:
                     fullsystem.setup_proto_unix_io(current_proto_unix_io)
 
+                    if proto_configuration_widget:
+                        proto_configuration_widget.send_config(wait_for_ack=True)
+
                     tscope.show()
             else:
                 tscope.show()
@@ -372,12 +377,13 @@ if __name__ == "__main__":
     #
     # Don't start any binaries and just replay a log.
     elif args.blue_log or args.yellow_log:
+        tscope_config, _, _ = config.configure_replay_view(
+            args.blue_log,
+            args.yellow_log,
+            args.visualization_buffer_size,
+        )
         tscope = Thunderscope(
-            config=config.configure_replay_view(
-                args.blue_log,
-                args.yellow_log,
-                args.visualization_buffer_size,
-            ),
+            config=tscope_config,
             layout_path=args.layout,
         )
         tscope.show()
@@ -391,10 +397,13 @@ if __name__ == "__main__":
     #
     # The async sim ticket ticks the simulator at a fixed rate.
     else:
+        (
+            tscope_config,
+            blue_proto_configuration_widget,
+            yellow_proto_configuration_widget,
+        ) = config.configure_two_ai_gamecontroller_view(args.visualization_buffer_size)
         tscope = Thunderscope(
-            config=config.configure_two_ai_gamecontroller_view(
-                args.visualization_buffer_size
-            ),
+            config=tscope_config,
             layout_path=args.layout,
         )
 
@@ -500,6 +509,9 @@ if __name__ == "__main__":
             yellow_fs.setup_proto_unix_io(
                 tscope.proto_unix_io_map[ProtoUnixIOTypes.YELLOW]
             )
+
+            blue_proto_configuration_widget.send_config(wait_for_ack=True)
+            yellow_proto_configuration_widget.send_config(wait_for_ack=True)
 
             if args.record_stats and blue_stats_logger and yellow_stats_logger:
                 tscope.register_refresh_function(blue_stats_logger.refresh)

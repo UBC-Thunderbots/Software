@@ -25,6 +25,10 @@ message ThunderbotsConfig
     required SensorFusionConfig sensor_fusion_config = 2;
 }
 
+message ThunderbotsConfigAck
+{
+    required ThunderbotsConfig config = 1;
+}
 
 message AiConfig
 {

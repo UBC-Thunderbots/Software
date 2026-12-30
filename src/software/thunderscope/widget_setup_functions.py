@@ -1,6 +1,6 @@
 import math
 import os
-from typing import Any, Optional
+from typing import Optional
 
 import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
@@ -243,18 +243,9 @@ def setup_parameter_widget(
                                    yellow (true) or blue (false) team's configuration
     :return: The proto configuration (parameter) widget
     """
-
-    def on_change_callback(
-        attr: Any, value: Any, updated_proto: protos.ThunderbotsConfig
-    ) -> None:
-        proto_unix_io.send_proto(protos.ThunderbotsConfig, updated_proto)
-        proto_unix_io.send_proto(
-            protos.NetworkConfig,
-            updated_proto.ai_config.ai_control_config.network_config,
-        )
-
     return ProtoConfigurationWidget(
-        on_change_callback, is_yellow=friendly_colour_yellow
+        proto_unix_io,
+        is_yellow=friendly_colour_yellow,
     )
 
 

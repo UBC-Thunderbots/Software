@@ -1,30 +1,27 @@
 import logging
 import os
-from typing import Any, Callable
+import queue
 
 import proto.import_all_protos as protos
 from pyqtgraph import parametertree
 from pyqtgraph.Qt import QtWidgets
-from pyqtgraph.Qt.QtCore import QTimer
-from software.py_constants import MILLISECONDS_PER_SECOND
 from software.thunderscope.common import proto_parameter_tree_util
 from software.thunderscope.constants import ProtoConfigurationConstant
+from software.thunderscope.proto_unix_io import ProtoUnixIO
+from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 
 
 class ProtoConfigurationWidget(QtWidgets.QWidget):
     """Creates a searchable parameter widget that can take any protobuf,
     and convert it into a pyqtgraph ParameterTree. This will allow users
     to modify the values.
-
-    NOTE: If this widget is initialized, it will send a config proto with params
     """
 
-    DELAYED_CONFIGURATION_TIMEOUT_S = 5
-    """How long to wait after startup to send the first configuration to our AI"""
+    CONFIG_ACK_RETRY_INTERVAL_S = 0.1
 
     def __init__(
         self,
-        on_change_callback: Callable[[Any, Any, protos.ThunderbotsConfig], None],
+        proto_unix_io: ProtoUnixIO,
         is_yellow: bool,
         search_filter_threshold: int = 60,
     ):
@@ -32,8 +29,7 @@ class ProtoConfigurationWidget(QtWidgets.QWidget):
 
         NOTE: This class handles the ParameterRangeOptions
 
-        :param on_change_callback: The callback to trigger on change
-                                    args: name, updated_value, updated_proto
+        :param proto_unix_io: The proto unix io connected to Fullsystem
         :param is_yellow: whether we are editing yellow or blue team's configuration
         :param search_filter_threshold: How close should the search query be?
                         100 is an exact match (not ideal), 0 lets everything through
@@ -42,7 +38,12 @@ class ProtoConfigurationWidget(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout()
         self.setLayout(layout)
 
-        self.on_change_callback = on_change_callback
+        self.proto_unix_io = proto_unix_io
+        self.proto_to_configure = protos.ThunderbotsConfig()
+        self.ack_buffer = ThreadSafeBuffer(1, protos.ThunderbotsConfigAck)
+        self.proto_unix_io.register_observer(
+            protos.ThunderbotsConfigAck, self.ack_buffer
+        )
 
         # Create search query bar
         self.search_query = QtWidgets.QLineEdit()
@@ -78,10 +79,39 @@ class ProtoConfigurationWidget(QtWidgets.QWidget):
         layout.addWidget(self.search_query)
         layout.addWidget(self.param_tree)
 
-        QTimer.singleShot(
-            int(self.DELAYED_CONFIGURATION_TIMEOUT_S * MILLISECONDS_PER_SECOND),
-            self.send_proto_to_fullsystem,
+    def send_config(self, wait_for_ack: bool = False) -> None:
+        """Send the configuration proto to Fullsystem
+
+        :param wait_for_ack: If True, block and resend until Fullsystem acknowledges
+                             reception of the proto on the response path
+        """
+        self.proto_unix_io.send_proto(protos.ThunderbotsConfig, self.proto_to_configure)
+        self.proto_unix_io.send_proto(
+            protos.NetworkConfig,
+            self.proto_to_configure.ai_config.ai_control_config.network_config,
         )
+
+        if not wait_for_ack:
+            return
+
+        while True:
+            try:
+                ack = self.ack_buffer.get(
+                    block=True,
+                    timeout=self.CONFIG_ACK_RETRY_INTERVAL_S,
+                    return_cached=False,
+                )
+                if ack.config == self.proto_to_configure:
+                    return
+            except queue.Empty:
+                pass
+
+            logging.warning(
+                "Timed out waiting for Fullsystem to acknowledge dynamic params; retrying"
+            )
+            self.proto_unix_io.send_proto(
+                protos.ThunderbotsConfig, self.proto_to_configure
+            )
 
     def create_widget(self) -> tuple[QtWidgets.QHBoxLayout, QtWidgets.QHBoxLayout]:
         """Creating widgets that are used to load, save parameters
@@ -132,14 +162,6 @@ class ProtoConfigurationWidget(QtWidgets.QWidget):
                 self.is_yellow
             )
 
-    def send_proto_to_fullsystem(self) -> None:
-        """Sending the default configuration protobufs to Fullsystem at startup.
-        Also updates the widget at the same time.
-        """
-        self.update_proto_from_file(self.path_to_file)
-        self.on_change_callback(None, None, self.proto_to_configure)
-        self.update_widget()
-
     def save_proto_callback(self) -> None:
         """Callback for a button that saves the current protobuf to disk"""
         try:
@@ -187,7 +209,7 @@ class ProtoConfigurationWidget(QtWidgets.QWidget):
 
             self.update_widget()
             # this callback send the proto to unix Fullsystem
-            self.on_change_callback(None, None, self.proto_to_configure)
+            self.send_config()
         except Exception as e:
             logging.warning(
                 "cannot load configuration from {}. Error: {} Are you sure it is a configuration proto?".format(
@@ -222,7 +244,7 @@ class ProtoConfigurationWidget(QtWidgets.QWidget):
         self.build_proto(self.proto_to_configure)
         self.update_widget()
 
-        self.on_change_callback(None, None, self.proto_to_configure)
+        self.send_config()
 
     def __handle_search_query_changed(self, search_term) -> None:
         """Given a new search term, reconfigure the parameter tree with parameters
@@ -267,7 +289,7 @@ class ProtoConfigurationWidget(QtWidgets.QWidget):
             except (TypeError, NameError):
                 exec(f"self.proto_to_configure.{child_name} = data")
 
-            self.on_change_callback(child_name, data, self.proto_to_configure)
+            self.send_config()
 
     def config_proto_to_param_dict(self, message, search_term=None):
         """Converts a protobuf to a pyqtgraph parameter tree dictionary

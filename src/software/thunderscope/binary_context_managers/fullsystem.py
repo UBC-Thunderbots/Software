@@ -12,6 +12,7 @@ import proto.import_all_protos as protos
 from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 from software.py_constants import (
     DYNAMIC_PARAMETER_UPDATE_REQUEST_PATH,
+    DYNAMIC_PARAMETER_UPDATE_RESPONSE_PATH,
     MAX_TIME_TO_EXIT_FULLSYSTEM_SEC,
     PLAY_OVERRIDE_PATH,
     PRIMITIVE_PATH,
@@ -259,6 +260,11 @@ gdb --args bazel-bin/{" ".join(self.fullsystem_cmd)}
         )
         proto_unix_io.attach_unix_receiver(
             self.fullsystem_runtime_dir, PRIMITIVE_PATH, protos.PrimitiveSet
+        )
+        proto_unix_io.attach_unix_receiver(
+            self.fullsystem_runtime_dir,
+            DYNAMIC_PARAMETER_UPDATE_RESPONSE_PATH,
+            protos.ThunderbotsConfigAck,
         )
 
         # Inputs to Fullsystem
