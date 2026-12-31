@@ -44,16 +44,6 @@ void StSpinMotorController::setup()
         motor_status_[motor].enabled = true;
     }
 
-    for (const MotorIndex motor : driveMotors())
-    {
-        sendAndReceiveMessage(motor,
-                              SetPidSpeedKpKiMessage{.kp = SPEED_PID_PROPORTIONAL_GAIN,
-                                                     .ki = SPEED_PID_INTEGRAL_GAIN});
-        sendAndReceiveMessage(motor,
-                              SetPidTorqueKpKiMessage{.kp = TORQUE_PID_PROPORTIONAL_GAIN,
-                                                      .ki = TORQUE_PID_INTEGRAL_GAIN});
-    }
-
     waitUntilAlignedAndRunning();
 
     for (const MotorIndex motor : driveMotors())
