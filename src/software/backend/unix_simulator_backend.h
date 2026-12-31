@@ -63,8 +63,8 @@ class UnixSimulatorBackend : public Backend, public Subject<TbotsProto::Thunderb
     // Outputs
     std::unique_ptr<ThreadedProtoUnixSender<TbotsProto::World>> world_output;
     std::unique_ptr<ThreadedProtoUnixSender<TbotsProto::PrimitiveSet>> primitive_output;
-    std::unique_ptr<ThreadedProtoUnixSender<TbotsProto::ThunderbotsConfig>>
-        dynamic_parameter_update_respone_sender;
+    std::unique_ptr<ThreadedProtoUnixSender<TbotsProto::ThunderbotsConfigAck>>
+        dynamic_parameter_update_response_sender;
 
     std::shared_ptr<ProtoLogger> proto_logger;
 

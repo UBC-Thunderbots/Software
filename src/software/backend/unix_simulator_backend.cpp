@@ -75,8 +75,8 @@ UnixSimulatorBackend::UnixSimulatorBackend(
     primitive_output.reset(new ThreadedProtoUnixSender<TbotsProto::PrimitiveSet>(
         runtime_dir + PRIMITIVE_PATH, proto_logger));
 
-    dynamic_parameter_update_respone_sender.reset(
-        new ThreadedProtoUnixSender<TbotsProto::ThunderbotsConfig>(
+    dynamic_parameter_update_response_sender.reset(
+        new ThreadedProtoUnixSender<TbotsProto::ThunderbotsConfigAck>(
             runtime_dir + DYNAMIC_PARAMETER_UPDATE_RESPONSE_PATH, proto_logger));
 }
 
@@ -85,8 +85,10 @@ void UnixSimulatorBackend::receiveThunderbotsConfig(TbotsProto::ThunderbotsConfi
     // Send new config to all observers
     Subject<TbotsProto::ThunderbotsConfig>::sendValueToObservers(request);
 
-    // Echo back the request as an acknowledge
-    dynamic_parameter_update_respone_sender->sendProto(request);
+    // Echo back the request as an acknowledgement
+    TbotsProto::ThunderbotsConfigAck ack;
+    ack.mutable_config()->CopyFrom(request);
+    dynamic_parameter_update_response_sender->sendProto(ack);
 }
 
 void UnixSimulatorBackend::onValueReceived(TbotsProto::PrimitiveSet primitives)

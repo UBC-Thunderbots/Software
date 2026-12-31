@@ -7,6 +7,10 @@ py_library(
     name = "proto_configuration_widget",
     srcs = ["proto_configuration_widget.py"],
     deps = [
+        "//proto:import_all_protos",
+        "//software/thunderscope:constants",
+        "//software/thunderscope:proto_unix_io",
+        "//software/thunderscope:thread_safe_buffer",
         "//software/thunderscope/common:proto_parameter_tree_util",
     ],
 )
