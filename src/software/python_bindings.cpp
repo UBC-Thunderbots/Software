@@ -289,6 +289,8 @@ PYBIND11_MODULE(python_bindings, m)
                        &robot_constants::RobotConstants::front_wheel_angle_deg)
         .def_readwrite("back_wheel_angle_deg",
                        &robot_constants::RobotConstants::back_wheel_angle_deg)
+        .def_readwrite("fr_distance_meters",
+                       &robot_constants::RobotConstants::fr_distance_meters)
         .def_readwrite("front_of_robot_width_meters",
                        &robot_constants::RobotConstants::front_of_robot_width_meters)
         .def_readwrite("dribbler_width_meters",

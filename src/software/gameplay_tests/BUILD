@@ -217,14 +217,14 @@ py_library(
     ],
 )
 
-# py_test(
-#     name = "dribbler_test",
-#     srcs = [
-#         "dribbler_test.py",
-#     ],
-#     deps = [
-#         ":dribbler_test_helpers",
-#         "//software:conftest",
-#         requirement("pytest"),
-#     ],
-# )
+py_test(
+    name = "dribbler_test",
+    srcs = [
+        "dribbler_test.py",
+    ],
+    deps = [
+        ":dribbler_test_helpers",
+        "//software:conftest",
+        requirement("pytest"),
+    ],
+)

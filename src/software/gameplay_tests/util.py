@@ -179,15 +179,46 @@ def load_command_line_arguments(allow_unrecognized: bool = False):
         type=float,
         default=0.0,
         help="The local-frame heading to drive at in degrees, 0 is forward and "
-        + "positive angles increase CCW (open loop angle field test only)",
+        + "positive angles increase CCW (open loop angle field test, "
+        + "and linear and brake dribbler tests)",
     )
     field_group.add_argument(
         "--test_type",
         action="store",
+        choices=["spin", "linear", "brake", "pickup"],
+        default=None,
+        help="Which dribbler test to run, see dribbler_test.py for what each one "
+        + "does and the arguments it needs (dribbler test only)",
+    )
+    field_group.add_argument(
+        "--duration_s",
+        action="store",
         type=float,
-        default=0.0,
-        help="Sets the specified test out of presets, which is in "
-        + "~/SoftwareWorktrees/three/src/software/gameplay_tests/dribbler IDK TODO",
+        default=None,
+        help="How long to speed up for (spin and linear), or to drive for before "
+        + "braking (brake), in seconds (dribbler test only)",
+    )
+    field_group.add_argument(
+        "--speed_m_per_s",
+        action="store",
+        type=float,
+        default=None,
+        help="The speed to drive at (brake and pickup dribbler tests only)",
+    )
+    field_group.add_argument(
+        "--acceleration_m_per_s_2",
+        action="store",
+        type=float,
+        default=None,
+        help="How quickly to speed up (linear dribbler test only)",
+    )
+    field_group.add_argument(
+        "--angular_acceleration_deg_per_s_2",
+        action="store",
+        type=float,
+        default=None,
+        help="How quickly to speed up the spin, positive is CCW and negative is CW "
+        + "(spin dribbler test only)",
     )
     field_group.add_argument(
         "--csv_name",
