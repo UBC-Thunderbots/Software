@@ -11,7 +11,6 @@ import argparse
 import contextlib
 import logging
 import os
-import sys
 import threading
 
 import google.protobuf
@@ -43,9 +42,8 @@ from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.robot_communication import RobotCommunication
 from software.thunderscope.thunderscope import Thunderscope
 from software.thunderscope.util import (
-    async_sim_ticker,
     exit_poller,
-    realtime_sim_ticker,
+    sim_ticker,
     sync_simulation,
 )
 from software.thunderscope.wifi_communication_manager import WifiCommunicationManager
@@ -403,37 +401,16 @@ if __name__ == "__main__":
             args.enable_autogc = True
             args.enable_autoref = True
 
-        def __ticker(tick_rate_ms: int) -> None:
-            """Setup the world and tick simulation forever
-
-            :param tick_rate_ms: The tick rate of the simulation
-
-            """
-            sync_simulation(
-                tscope,
-                0 if args.empty else DIV_B_NUM_ROBOTS,
-            )
-
-            if args.ci_mode:
-                async_sim_ticker(
-                    tick_rate_ms,
-                    tscope.proto_unix_io_map[ProtoUnixIOTypes.BLUE],
-                    tscope.proto_unix_io_map[ProtoUnixIOTypes.YELLOW],
-                    tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM],
-                    tscope,
-                )
-            else:
-                realtime_sim_ticker(
-                    tick_rate_ms, tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM], tscope
-                )
-
         # Fetch the AI runtime/backends
         runtime_config = runtime_manager_instance.fetch_runtime_config()
 
         # Launch all binaries
         with (
             Simulator(
-                args.simulator_runtime_dir, args.debug_simulator, args.enable_realism
+                args.simulator_runtime_dir,
+                args.debug_simulator,
+                args.enable_realism,
+                args.enable_autoref,
             ) as simulator,
             Fullsystem(
                 path_to_binary=runtime_config.get_blue_runtime_path(),
@@ -493,10 +470,7 @@ if __name__ == "__main__":
         ):
             tscope.register_refresh_function(gamecontroller.refresh)
 
-            autoref_proto_unix_io = ProtoUnixIO()
-
             blue_fs.setup_proto_unix_io(tscope.proto_unix_io_map[ProtoUnixIOTypes.BLUE])
-
             yellow_fs.setup_proto_unix_io(
                 tscope.proto_unix_io_map[ProtoUnixIOTypes.YELLOW]
             )
@@ -504,6 +478,14 @@ if __name__ == "__main__":
             if args.record_stats and blue_stats_logger and yellow_stats_logger:
                 tscope.register_refresh_function(blue_stats_logger.refresh)
                 tscope.register_refresh_function(yellow_stats_logger.refresh)
+
+            if autoref is not None:
+                autoref_proto_unix_io = ProtoUnixIO()
+                autoref.setup_ssl_wrapper_packets(
+                    autoref_proto_unix_io,
+                )
+            else:
+                autoref_proto_unix_io = None
 
             simulator.setup_proto_unix_io(
                 tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM],
@@ -521,17 +503,32 @@ if __name__ == "__main__":
                 autoref_proto_unix_io=autoref_proto_unix_io,
                 simulator_proto_unix_io=tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM],
             )
-            if args.enable_autoref:
-                autoref.setup_ssl_wrapper_packets(
-                    autoref_proto_unix_io,
+
+            blue_fs.wait_until_ready()
+            yellow_fs.wait_until_ready()
+            simulator.wait_until_ready()
+
+            def ticker():
+                # Send initial simulation state to simulator
+                sync_simulation(tscope, 0 if args.empty else DIV_B_NUM_ROBOTS)
+
+                # Wait until thunderscope is open
+                while not tscope.is_open():
+                    pass
+
+                # Continuously send simulator ticks
+                sim_ticker(
+                    tscope,
+                    DEFAULT_SIMULATOR_TICK_RATE_MILLISECONDS_PER_TICK,
+                    ci_mode=args.ci_mode,
                 )
 
             # Start the simulator
             sim_ticker_thread = threading.Thread(
-                target=__ticker,
-                args=(DEFAULT_SIMULATOR_TICK_RATE_MILLISECONDS_PER_TICK,),
-                daemon=True,
+                target=ticker,
             )
+
+            sim_ticker_thread.start()
 
             if args.enable_autoref and args.ci_mode:
                 # In CI mode, we want AI vs AI to end automatically after a given time (CI_DURATION_S). The exiter
@@ -549,19 +546,8 @@ if __name__ == "__main__":
                     daemon=True,
                 )
 
-                exiter_thread.start()  # start the exit countdown
-                sim_ticker_thread.start()  # start the simulation ticking
+                # start the exit countdown
+                exiter_thread.start()
 
-                tscope.show()  # blocking!
-
-                # these resource cleanups occur after tscope.close() is called by the exiter_thread
-                exiter_thread.join()
-                sim_ticker_thread.join()
-
-                sys.exit(0)
-            else:
-                sim_ticker_thread.start()  # start the simulation ticking
-                tscope.show()  # blocking!
-
-                # resource cleanup occurs after Thunderscope is closed by the user
-                sim_ticker_thread.join()
+            tscope.show()  # blocking!
+            sim_ticker_thread.join()

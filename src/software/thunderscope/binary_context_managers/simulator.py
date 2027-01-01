@@ -13,8 +13,8 @@ from software.py_constants import (
     BLUE_ROBOT_STATUS_PATH,
     BLUE_SENSOR_PROTO_PATH,
     BLUE_WORLD_PATH,
-    SIMULATION_TICK_PATH,
     SIMULATOR_STATE_PATH,
+    SIMULATOR_TICK_PATH,
     SSL_WRAPPER_PATH,
     WORLD_STATE_PATH,
     WORLD_STATE_RECEIVED_TRIGGER_PATH,
@@ -43,6 +43,7 @@ class Simulator:
         simulator_runtime_dir: os.PathLike = None,
         debug_simulator: bool = False,
         enable_realism: bool = False,
+        enable_autoref: bool = False,
     ) -> None:
         """Run Simulator
 
@@ -58,12 +59,13 @@ class Simulator:
             # We keep the path relative to match processes that might have been
             # started in different working directories, but keep the runtime dir
             # the same as this one so we don't kill other force simulators
-            "er_force_simulator_main",
-            "--runtime_dir={}".format(self.simulator_runtime_dir),
+            "software/er_force_simulator_main",
+            f"--runtime_dir={self.simulator_runtime_dir}",
         ]
         self.debug_simulator = debug_simulator
         self.er_force_simulator_proc = None
         self.enable_realism = enable_realism
+        self.enable_autoref = enable_autoref
 
     def __enter__(self) -> Simulator:
         """Enter the simulator context manager.
@@ -80,12 +82,13 @@ class Simulator:
             pass
         clear_ready_marker(self.simulator_runtime_dir)
 
-        simulator_command = "software/er_force_simulator_main --runtime_dir={}".format(
-            self.simulator_runtime_dir
-        )
+        simulator_command = self.generic_command
 
         if self.enable_realism:
-            simulator_command += " --enable_realism"
+            simulator_command.append("--enable_realism")
+
+        if self.enable_autoref:
+            simulator_command.append("--enable_autoref")
 
         if self.debug_simulator:
             # We don't want to check the exact command because this binary could
@@ -103,7 +106,7 @@ Debugging Simulator ==============
 
 2. Run the following binary from src to debug the simulator:
 
-gdb --args bazel-bin/{simulator_command}
+gdb --args bazel-bin/{" ".join(simulator_command)}
 
 3. Rerun this binary once the gdb instance is setup
 """
@@ -115,7 +118,7 @@ gdb --args bazel-bin/{simulator_command}
                     time.sleep(1)
         else:
             kill_cmd_if_running(self.generic_command)
-            self.er_force_simulator_proc = Popen(simulator_command.split(" "))
+            self.er_force_simulator_proc = Popen(simulator_command)
 
         return self
 
@@ -139,7 +142,7 @@ gdb --args bazel-bin/{simulator_command}
         simulator_proto_unix_io: ProtoUnixIO,
         blue_fullsystem_proto_unix_io: ProtoUnixIO,
         yellow_fullsystem_proto_unix_io: ProtoUnixIO,
-        autoref_proto_unix_io: ProtoUnixIO = None,
+        autoref_proto_unix_io: ProtoUnixIO | None = None,
     ) -> None:
         """Setup the proto unix io for the simulator
 
@@ -150,7 +153,7 @@ gdb --args bazel-bin/{simulator_command}
         """
         # inputs to er_force_simulator_main
         for arg in [
-            (SIMULATION_TICK_PATH, protos.SimulatorTick),
+            (SIMULATOR_TICK_PATH, protos.SimulatorTick),
             (WORLD_STATE_PATH, protos.WorldState),
         ]:
             simulator_proto_unix_io.attach_unix_sender(self.simulator_runtime_dir, *arg)
@@ -213,6 +216,7 @@ gdb --args bazel-bin/{simulator_command}
 
         Thread(target=forward_simulator_state, daemon=True).start()
 
-        autoref_proto_unix_io.attach_unix_receiver(
-            self.simulator_runtime_dir, SSL_WRAPPER_PATH, protos.SSL_WrapperPacket
-        )
+        if autoref_proto_unix_io is not None:
+            autoref_proto_unix_io.attach_unix_receiver(
+                self.simulator_runtime_dir, SSL_WRAPPER_PATH, protos.SSL_WrapperPacket
+            )

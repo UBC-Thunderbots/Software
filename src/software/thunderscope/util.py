@@ -1,14 +1,15 @@
+import logging
 import platform
-from typing import TYPE_CHECKING, Callable, NoReturn
+from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
     from software.thunderscope.thunderscope import Thunderscope
 
-import queue
 import time
 
 import proto.import_all_protos as protos
 import software.python_bindings as tbots_cpp
+from extlibs.er_force_sim.src.protobuf.world_pb2 import SimulatorState
 from proto.message_translation import tbots_protobuf
 from pyqtgraph.Qt import QtGui
 from software.py_constants import (
@@ -16,7 +17,6 @@ from software.py_constants import (
     SECONDS_PER_MILLISECOND,
 )
 from software.thunderscope.constants import ProtoUnixIOTypes
-from software.thunderscope.proto_unix_io import ProtoUnixIO
 from software.thunderscope.thread_safe_buffer import ThreadSafeBuffer
 from software.thunderscope.time_provider import time_provider_instance
 
@@ -25,7 +25,7 @@ def exit_poller(
     exit_duration_s: float,
     on_exit: Callable[[], None],
     poll_duration_s: float = 0.5,
-) -> NoReturn:
+) -> None:
     """Calls the on_exit callback once the elapsed exit_duration has passed from the start of this function call,
     polling every poll_duration using system time
 
@@ -40,94 +40,50 @@ def exit_poller(
     on_exit()
 
 
-def async_sim_ticker(
-    tick_rate_ms: int,
-    blue_proto_unix_io: ProtoUnixIO,
-    yellow_proto_unix_io: ProtoUnixIO,
-    sim_proto_unix_io: ProtoUnixIO,
+def sim_ticker(
     tscope: "Thunderscope",
-    buffer_timeout_s: int = 1,
-) -> None:
-    """Tick simulation as fast as possible, waiting for the Blue and Yellow AIs to process the vision packet before ticking next.
-
-    :param tick_rate_ms:            the interval between consequent ticks (ms)
-    :param blue_proto_unix_io:      ProtoUnixIO for the Blue Fullsystem
-    :param yellow_proto_unix_io:    ProtoUnixIO for the Yellow Fullsystem
-    :param sim_proto_unix_io:       ProtoUnixIO for the Simulation
-    :param tscope:                  Thunderscope instance that is tied to the simulation ticking
-    :param buffer_timeout_s:        How long to wait for a response from the AI before assuming that the AI missed the
-                                    SSL Vision packet
-    """
-    blue_primitive_set_buffer = ThreadSafeBuffer(
-        buffer_size=1, protobuf_type=protos.PrimitiveSet
-    )
-    yellow_primitive_set_buffer = ThreadSafeBuffer(
-        buffer_size=1, protobuf_type=protos.PrimitiveSet
-    )
-
-    blue_proto_unix_io.register_observer(protos.PrimitiveSet, blue_primitive_set_buffer)
-    yellow_proto_unix_io.register_observer(
-        protos.PrimitiveSet, yellow_primitive_set_buffer
-    )
-
-    while tscope.is_open():
-        # flush primitive set buffers before sending the next tick
-        while (
-            blue_primitive_set_buffer.get(block=False, return_cached=False) is not None
-            or yellow_primitive_set_buffer.get(block=False, return_cached=False)
-            is not None
-        ):
-            pass
-
-        # Tick simulation
-        tick = protos.SimulatorTick(milliseconds=tick_rate_ms)
-        sim_proto_unix_io.send_proto(protos.SimulatorTick, tick)
-        time_provider_instance.tick_ns(tick_rate_ms * NANOSECONDS_PER_MILLISECOND)
-
-        while True:
-            try:
-                blue_primitive_set_buffer.get(block=True, timeout=buffer_timeout_s)
-                break
-            except queue.Empty:
-                sim_proto_unix_io.send_proto(protos.SimulatorTick, tick)
-                time_provider_instance.tick_ns(
-                    tick_rate_ms * NANOSECONDS_PER_MILLISECOND
-                )
-
-        while True:
-            try:
-                yellow_primitive_set_buffer.get(block=True, timeout=buffer_timeout_s)
-                break
-            except queue.Empty:
-                sim_proto_unix_io.send_proto(protos.SimulatorTick, tick)
-                time_provider_instance.tick_ns(
-                    tick_rate_ms * NANOSECONDS_PER_MILLISECOND
-                )
-
-
-def realtime_sim_ticker(
-    tick_rate_ms: int, sim_proto_unix_io: ProtoUnixIO, tscope: "Thunderscope"
+    tick_rate_ms: int,
+    ci_mode: bool,
 ) -> None:
     """Tick simulation in real-time. Requires Thunderscope to be open.
 
-    :param tick_rate_ms:        the interval between consequent ticks (ms) and delay between sending Vision messages
-    :param sim_proto_unix_io:   ProtoUnixIO for the Simulation
-    :param tscope:              Thunderscope instance that is tied to the simulation ticking
+    :param tscope: Thunderscope instance that is tied to the simulation ticking.
+    :param tick_rate_ms: The duration of each simulator tick.
+    :param ci_mode: If true, run simulation ticks as quick as possible.
     """
+    sim_proto_unix_io = tscope.proto_unix_io_map[ProtoUnixIOTypes.SIM]
+
     simulation_state_buffer = ThreadSafeBuffer(5, protos.SimulationState)
     sim_proto_unix_io.register_observer(protos.SimulationState, simulation_state_buffer)
-    per_tick_delay_s = tick_rate_ms * SECONDS_PER_MILLISECOND
 
-    # Tick simulation if Thundersocpe is open
+    simulator_state_buffer = ThreadSafeBuffer(1, SimulatorState)
+    sim_proto_unix_io.register_observer(SimulatorState, simulator_state_buffer)
+
+    # Tick simulation if Thunderscope is open
     while tscope.is_open():
-        simulation_state_message = simulation_state_buffer.get()
+        start = time.monotonic()
 
-        if simulation_state_message.is_playing:
-            tick = protos.SimulatorTick(milliseconds=tick_rate_ms)
-            sim_proto_unix_io.send_proto(protos.SimulatorTick, tick)
-            time_provider_instance.tick_ns(tick_rate_ms * NANOSECONDS_PER_MILLISECOND)
+        simulation_state = simulation_state_buffer.get()
 
-        time.sleep(per_tick_delay_s / simulation_state_message.simulation_speed)
+        if simulation_state.is_playing:
+            tick_duration_ms = tick_rate_ms * simulation_state.simulation_speed
+            sim_proto_unix_io.send_proto(
+                protos.SimulatorTick,
+                protos.SimulatorTick(milliseconds=tick_duration_ms),
+            )
+            time_provider_instance.tick_ns(
+                tick_duration_ms * NANOSECONDS_PER_MILLISECOND
+            )
+            simulator_state_buffer.get(block=True, return_cached=False)
+
+        elapsed = time.monotonic() - start
+
+        if not ci_mode:
+            # Sleep to run at real-time speed
+            if elapsed < tick_rate_ms * SECONDS_PER_MILLISECOND:
+                time.sleep(tick_rate_ms * SECONDS_PER_MILLISECOND - elapsed)
+            else:
+                logging.warning("Simulation running slower than real-time")
 
 
 def sync_simulation(
@@ -146,21 +102,8 @@ def sync_simulation(
     )
     world_state = tbots_protobuf.create_default_world_state(num_robots)
 
-    while True:
-        sim_proto_unix_io.send_proto(protos.WorldState, world_state)
-
-        try:
-            world_state_received_buffer.get(block=True, timeout=timeout_s)
-        except queue.Empty:
-            # Did not receive a response within timeout period
-            continue
-        else:
-            # Received a response from the simulator
-            break
-
-    # Wait for Thunderscope to launch
-    while not tscope.is_open():
-        time.sleep(timeout_s)
+    sim_proto_unix_io.send_proto(protos.WorldState, world_state)
+    world_state_received_buffer.get(block=True, return_cached=False)
 
 
 def color_from_gradient(
