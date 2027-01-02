@@ -26,7 +26,7 @@ class BallFilterTest : public ::testing::Test
     void SetUp() override
     {
         // Use a constant seed to results are deterministic
-        random_generator.seed(1);
+        random_generator.seed(DEFAULT_SEED);
     }
 
     /**

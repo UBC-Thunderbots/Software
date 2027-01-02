@@ -4,6 +4,7 @@
 
 #include "proto/message_translation/tbots_protobuf.h"
 #include "proto/parameters.pb.h"
+#include "shared/constants.h"
 #include "software/ai/passing/cost_function.h"
 #include "software/ai/passing/field_pitch_division.h"
 #include "software/ai/passing/pass.h"
@@ -113,7 +114,7 @@ class ReceiverPositionGenerator
     std::mt19937 random_num_gen_;
 
     // The random seed to initialize the random number generator
-    static constexpr int RNG_SEED = 1010;
+    static constexpr int RNG_SEED = DEFAULT_SEED;
 };
 
 template <class ZoneEnum>

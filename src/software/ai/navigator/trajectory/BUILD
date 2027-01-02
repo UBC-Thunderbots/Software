@@ -136,6 +136,7 @@ cc_test(
     srcs = ["bang_bang_trajectory_2d_test.cpp"],
     deps = [
         ":bang_bang_trajectory_2d",
+        "//shared:constants",
         "//shared/test_util:tbots_gtest_main",
         "//software/logger",
         "//software/test_util",

@@ -8,4 +8,7 @@ cc_library(
         ["*.cpp"],
     ),
     hdrs = glob(["*.h"]),
+    deps = [
+        "//shared:constants",
+    ],
 )
